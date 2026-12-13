@@ -1,0 +1,91 @@
+(() => {
+  const section = document.querySelector('.rug-fan');
+  const selection = section.querySelector('.rug-fan__selection');
+  const still = section.querySelector('.rug-fan__still');
+  const controls = section.querySelector('.rug-fan__controls');
+  const skip = section.querySelector('.rug-fan__skip');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const centerStart = (31 - 1) / 24;
+  const rowFrame = 142 - 1;
+  const rowTime = rowFrame / 24;
+  const rowProgress = rowFrame / 166;
+  let focusOnArrival = false;
+  let videoFailed = false;
+
+  function showPicker(visible) {
+    if (selection.inert === !visible) return;
+    if (!visible) {
+      controls.hidden = false;
+      if (selection.contains(document.activeElement)) skip.focus({ preventScroll: true });
+    }
+    selection.inert = !visible;
+    selection.setAttribute('aria-hidden', String(!visible));
+    if (visible && (focusOnArrival || document.activeElement === skip)) {
+      focusOnArrival = false;
+      const choice = selection.querySelector('[aria-current="true"], input:checked') ||
+        selection.querySelector('[data-rug], input');
+      choice.focus({ preventScroll: true });
+    }
+    controls.hidden = visible;
+  }
+
+  function ease(t) {
+    const value = Math.max(0, Math.min(1, t));
+    return value * value * (3 - 2 * value);
+  }
+
+  function showStill() {
+    section.classList.add('sv-static');
+    if (still) still.hidden = false;
+    showPicker(true);
+  }
+
+  function syncFrame(video) {
+    if (!video?.matches('video') || section.classList.contains('sv-static')) return;
+    // The landing's final row is made of independent renders. Direct links and
+    // the skip button can show it even while the MP4 is still downloading.
+    const atRow = !still && section.scrollVideo?.sp >= rowProgress;
+    const time = atRow ? rowTime : video.currentTime;
+    // Keep the entering edge flush with the viewport until the rug is fully visible.
+    const center = ease((time - centerStart) / 1.04);
+    section.style.setProperty('--fan-media-y', `${100 - 50 * center}%`);
+    section.style.setProperty('--fan-intro-opacity', String(1 - ease((time - 0.43) / 0.8)));
+    showPicker(time >= rowTime);
+  }
+
+  function updateMotion() {
+    if (reducedMotion.matches || videoFailed || typeof window.ScrollVideo !== 'function') {
+      showStill();
+      return;
+    }
+    if (still) still.hidden = true;
+    showPicker(false);
+    section.classList.remove('sv-static');
+    if (section.scrollVideo) {
+      section.scrollVideo.measure();
+      syncFrame(section.scrollVideo.video);
+    } else {
+      section.scrollVideo = new window.ScrollVideo(section);
+    }
+  }
+
+  section.addEventListener('sv:error', () => {
+    videoFailed = true;
+    showStill();
+  }, { once: true });
+  section.addEventListener('loadeddata', event => syncFrame(event.target), true);
+  section.addEventListener('seeked', event => syncFrame(event.target), true);
+  if (!still) {
+    section.addEventListener('sv:progress', event => {
+      const needsPicker = event.detail.smooth >= rowProgress;
+      if (needsPicker !== !selection.inert) syncFrame(section.scrollVideo?.video);
+    });
+  }
+  skip.addEventListener('click', () => {
+    focusOnArrival = true;
+    const rect = section.getBoundingClientRect();
+    scrollTo({ top: scrollY + rect.bottom - innerHeight, behavior: 'instant' });
+  });
+  reducedMotion.addEventListener('change', updateMotion);
+  updateMotion();
+})();

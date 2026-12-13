@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111111">
+  <meta name="description" content="Кототок — ковёр для дома, где живёт электрический кот. Пока кот играет, ковёр снимает заряд с шерсти. Выберите цвет и аксессуары.">
+  <title>Кототок — Быть ближе</title>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:title" content="Кототок — Быть ближе">
+  <meta property="og:description" content="Один день на мягком ковре. От утренних гонок с роботом-пылесосом до вечера вдвоём.">
+  <meta property="og:url" content="https://pentaoo.github.io/kototok-site/">
+  <meta property="og:image" content="https://pentaoo.github.io/kototok-site/assets/kototok/photo-draft/hero.jpg">
+  <meta property="og:image:alt" content="Кот на мягком ковре">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
+  <link rel="preload" as="image" href="./assets/kototok/photo-draft/hero.jpg">
+  <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
+  <link rel="stylesheet" href="./rug-fan.css">
+  <link rel="stylesheet" href="./landing.css">
+  <script defer src="./vendor/scroll-video/scroll-video.js"></script>
+  <script defer src="./src/rug-fan.js"></script>
+  <script defer src="./src/landing.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M4.6 7.5h14.8l1 13H3.6l1-13Z"/><path d="M8.5 9V6a3.5 3.5 0 0 1 7 0v3"/></symbol>
+  </svg>
+  <a class="skip" href="#about">К описанию ковра</a>
+  <header id="header">
+    <a class="wordmark" href="#home" aria-label="Кототок, в начало">Кототок</a>
+    <nav id="navigation" aria-label="Разделы">
+      <a href="#about">О ковре</a>
+      <a href="#day">В интерьере</a>
+      <a href="#modules">Аксессуары</a>
+      <a href="#questions">Вопросы</a>
+    </nav>
+    <div class="actions">
+      <a class="choose" href="#shades">Выбрать ковёр <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <button class="cart-button" data-open-cart aria-label="Корзина" aria-haspopup="dialog">
+        <svg class="icon" aria-hidden="true"><use href="#bag"/></svg><span hidden></span>
+      </button>
+      <button class="menu" aria-label="Меню" aria-expanded="false" aria-controls="navigation"></button>
+    </div>
+  </header>
+  <main>
+    <section class="hero" id="home" aria-labelledby="hero-title">
+      <div class="frames">
+        <img class="current" src="./assets/kototok/photo-draft/hero.jpg" alt="Кот обернулся к вам, стоя на мягком ковре" fetchpriority="high">
+        <img src="./assets/kototok/photo-draft/paw.jpg" alt="Кот вытягивает лапы и цепляется когтями за ворс" aria-hidden="true" fetchpriority="low">
+        <img src="./assets/kototok/photo-draft/pet.jpg" alt="Кот прикрыл глаза и подставил голову под ладонь" aria-hidden="true" fetchpriority="low">
+      </div>
+      <div class="intro">
+        <div aria-live="polite" aria-atomic="true">
+          <h1 id="hero-title">Быть ближе</h1>
+          <p id="hero-copy">Ковёр, который снимает заряд с шерсти кота.</p>
+        </div>
+        <button id="story"><span class="play-icon" aria-hidden="true"></span><span>Смотреть историю</span></button>
+      </div>
+      <div class="hero-bottom">
+        <div class="counter"><span id="current-frame">01</span><span class="track"><i></i></span>03</div>
+        <a class="down" href="#about" aria-label="Об устройстве ковра"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <div class="arrows">
+          <button aria-label="Предыдущий кадр"><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button aria-label="Следующий кадр"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="split space" id="about" aria-labelledby="about-title">
+      <div class="text">
+        <p class="label">Технология</p>
+        <h2 id="about-title">Прикосновение<br>без искры</h2>
+        <p>В мире Кототока кошки накапливают электричество. Пока кот потягивается и точит когти, волокна ковра отводят заряд. Свет в кромке подскажет, когда кота можно погладить.</p>
+      </div>
+      <figure id="indicator" data-state="active">
+        <div class="indicator-frame">
+          <img src="./assets/kototok/indicator/off.jpg" width="1120" height="630" alt="Световая полоска в кромке ковра" loading="lazy">
+          <img class="light charging" src="./assets/kototok/indicator/active.jpg" alt="" loading="lazy">
+          <img class="light ready" src="./assets/kototok/indicator/ready.jpg" alt="" loading="lazy">
+        </div>
+        <figcaption>
+          <div class="switch" role="group" aria-label="Состояние индикатора">
+            <button data-light="off" aria-pressed="false">Покой</button>
+            <button data-light="active" aria-pressed="true">Разрядка</button>
+            <button data-light="ready" aria-pressed="false">Готово</button>
+          </div>
+          <p role="status">Янтарный свет означает, что ковёр принимает заряд.</p>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="day" class="room" aria-label="Один день с Кототоком">
+      <div class="room-stage">
+        <div class="room-scene">
+          <div class="room-copy">
+            <div>
+              <h2>Утренние гонки</h2>
+              <p>У пылесоса по плану уборка. У кота — ещё один круг. Пока он бегает, ворс снимает заряд с шерсти.</p>
+            </div>
+          </div>
+          <video muted loop playsinline preload="none" data-film="chase" aria-label="Полосатый кот обегает робота-пылесоса и уносится прочь"></video>
+        </div>
+        <div class="room-scene" aria-hidden="true">
+          <div class="room-copy">
+            <div>
+              <h2>Первые шаги</h2>
+              <p>Ещё шажок — и мама поймает. Под босыми пятками мягко пружинит густой ворс.</p>
+            </div>
+          </div>
+          <video muted loop playsinline preload="none" data-film="steps" aria-label="Малыш шагает по ковру к маме. Она обнимает его и снова раскрывает руки"></video>
+        </div>
+        <div class="room-scene" aria-hidden="true">
+          <div class="room-copy">
+            <div>
+              <h2>Вечер вдвоём</h2>
+              <p>Диван сегодня пустует. По краю ковра тянется тёплая полоска света. На неё хватило утренних гонок.</p>
+            </div>
+          </div>
+          <video muted loop playsinline preload="none" data-film="wine" aria-label="Двое с бокалами вина сидят на ковре. По краю светится янтарная полоска"></video>
+        </div>
+        <div class="room-scene room-care" aria-hidden="true">
+          <div class="room-copy">
+            <div>
+              <h2>Если пролили</h2>
+              <p>Промокните пятно мягкой салфеткой. Не трите ворс. Если остался след, используйте средство для ковров.</p>
+            </div>
+          </div>
+          <video muted playsinline preload="none" data-film="care" aria-label="Каплю вина на светлом ворсе промокают салфеткой"></video>
+        </div>
+        <div class="room-tools">
+          <div class="switch" role="group" aria-label="Сюжеты о ковре">
+            <button aria-pressed="true">Утро</button>
+            <button aria-pressed="false">День</button>
+            <button aria-pressed="false">Вечер</button>
+            <button aria-pressed="false">Уход</button>
+          </div>
+          <button class="room-play" aria-label="Воспроизвести видео"><span class="play-icon" aria-hidden="true"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="rug-fan sv sv-static" id="rug" aria-labelledby="rug-title"
+      data-sv-init="manual" data-alpha="stacked" data-length="304" data-timemap="0:0.072,0.25:0.25,1:1" data-fit="contain" data-smooth="1" data-reduced="static" data-preload-margin="45% 0px"
+      data-src="./assets/kototok/rug-fan/clip.mp4?v=08" data-src-mobile="./assets/kototok/rug-fan/clip-m.mp4?v=08"
+      data-poster="./assets/kototok/rug-fan/clip.png?v=07" data-poster-mobile="./assets/kototok/rug-fan/clip-m.png?v=07">
+      <span id="shades" aria-hidden="true"></span>
+      <div class="rug-fan__sticky sv-sticky">
+        <div class="rug-fan__intro">
+          <h2 id="rug-title">Четыре оттенка</h2>
+          <p>Выберите цвет для своего интерьера.</p>
+        </div>
+        <div class="rug-fan__stage sv-frame">
+          <div class="rug-fan__selection">
+            <fieldset class="rug-fan__picker">
+              <legend>Выберите ковёр для настройки</legend>
+              <div class="rug-fan__options">
+                <button class="rug-fan__choice" data-rug="milk" aria-haspopup="dialog">
+                  <img class="rug-photo" src="./assets/kototok/rug-fan/milk.webp" width="800" height="1200" alt="" loading="lazy">
+                  <span class="rug-fan__chip" style="--swatch:#e6d3b2" aria-hidden="true"></span>
+                  <span>Тёплый молочный</span>
+                </button>
+                <button class="rug-fan__choice" data-rug="clover" aria-haspopup="dialog">
+                  <img class="rug-photo" src="./assets/kototok/rug-fan/clover.webp" width="800" height="1200" alt="" loading="lazy">
+                  <span class="rug-fan__chip" style="--swatch:#748d52" aria-hidden="true"></span>
+                  <span>Клевер</span>
+                </button>
+                <button class="rug-fan__choice" data-rug="lavender" aria-haspopup="dialog">
+                  <img class="rug-photo" src="./assets/kototok/rug-fan/lavender.webp" width="800" height="1200" alt="" loading="lazy">
+                  <span class="rug-fan__chip" style="--swatch:#9d7bbf" aria-hidden="true"></span>
+                  <span>Лаванда</span>
+                </button>
+                <button class="rug-fan__choice" data-rug="black" aria-haspopup="dialog">
+                  <img class="rug-photo" src="./assets/kototok/rug-fan/black.webp" width="800" height="1200" alt="" loading="lazy">
+                  <span class="rug-fan__chip" style="--swatch:#242128" aria-hidden="true"></span>
+                  <span>Чёрный</span>
+                </button>
+              </div>
+            </fieldset>
+            <p class="rug-fan__legacy" id="legacy-fan-color" hidden>В вашем комплекте сохранён цвет «Закат».</p>
+            <button class="button button-small button-dark rug-fan__action" type="button" data-open-kit>Собрать комплект</button>
+          </div>
+        </div>
+        <div class="rug-fan__controls" hidden>
+          <span>Прокрутите для просмотра</span>
+          <button class="rug-fan__skip" type="button">К выбору цвета <span aria-hidden="true">↓</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="split space accessories" id="modules" aria-labelledby="modules-title">
+      <img class="detail" src="./assets/kototok/photo-draft/paw.jpg" alt="Кот цепляется когтями за ворс" loading="lazy" width="1536" height="1024">
+      <div class="text">
+        <p class="label">Аксессуары</p>
+        <h2 id="modules-title">Для игры</h2>
+        <div class="accessory-list">
+          <button data-module="chase" aria-pressed="false"><span>Круговая дорожка<small>Мяч движется по кольцу и остаётся на ковре.</small></span></button>
+          <button data-module="scratch" aria-pressed="false"><span>Когтеточка<small>Изогнутая опора, чтобы потянуться во весь рост.</small></span></button>
+          <button data-module="tease" aria-pressed="false"><span>Подвесная игрушка<small>Гибкая дуга с подвеской, которая отзывается на касание.</small></span></button>
+        </div>
+        <button class="button" data-open-kit>Посмотреть комплект</button>
+      </div>
+    </section>
+
+    <section class="split space faq" id="questions" aria-labelledby="questions-title">
+      <h2 id="questions-title">Вопросы</h2>
+      <div>
+        <details><summary>Как часто коту нужно играть на ковре?</summary><p>В среднем раз в три дня. В зависимости от породы и веса кота разрядки хватает на два–четыре дня.</p></details>
+        <details><summary>Как понять, что кота можно погладить?</summary><p>Индикатор на кромке сменит янтарный свет на ровный зелёный. Одновременно прозвучит короткий сигнал.</p><button class="link" id="hear-signal">Послушать сигнал</button></details>
+        <details><summary>Куда уходит электричество?</summary><p>Ковёр передаёт энергию в накопитель. От него можно зарядить телефон или включить лампу у дивана.</p></details>
+        <details><summary>Обязательно ли добавлять аксессуары?</summary><p>Нет. Ковёр работает по всей поверхности. Если кот любит охотиться или тянуться вверх, можно добавить одну или несколько игрушек.</p></details>
+        <details id="care"><summary>Как ухаживать за ворсом?</summary><p>Если пролили чай, промокните пятно мягкой салфеткой и обработайте средством для чистки ковров.</p>
+          <div class="frames">
+            <img class="current" loading="lazy" src="./assets/kototok/photo-draft/care-before.jpg" alt="Чай на ворсе">
+            <img loading="lazy" src="./assets/kototok/photo-draft/care-after.jpg" aria-hidden="true" alt="Ворс после чистки">
+          </div>
+          <div class="switch" role="group" aria-label="Чистка ковра"><button aria-pressed="true">До чистки</button><button aria-pressed="false">После</button></div>
+        </details>
+        <details><summary>В каком виде доставляют ковёр?</summary><p>Ковёр свёрнут в рулон и упакован в тубус. Разверните его в комнате и дайте ворсу расправиться.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div><a class="wordmark" href="#home">Кототок</a><a href="#home">Наверх <svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+    <div><span>© Кототок, 2026</span><span>Концепт для вымышленного мира, где коты вырабатывают электричество.</span></div>
+  </footer>
+
+  <dialog id="kit-dialog" aria-labelledby="kit-title">
+    <div class="kit-stage">
+      <div class="kit-surface"></div>
+      <button type="button" id="close-kit" autofocus><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg>Назад</button>
+      <div id="kit-preview" role="img"></div>
+      <div class="kit-gallery">
+        <button type="button" data-step="-1" aria-label="Предыдущий цвет"><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <span id="kit-color" aria-live="polite"></span>
+        <button type="button" data-step="1" aria-label="Следующий цвет"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+    </div>
+    <button class="cart-button" data-open-cart aria-label="Корзина" aria-haspopup="dialog">
+      <svg class="icon" aria-hidden="true"><use href="#bag"/></svg><span hidden></span>
+    </button>
+    <form id="kit-form">
+      <h2 id="kit-title">Кототок</h2>
+      <p class="kit-material">Шёлк <span aria-hidden="true">·</span> Ворс 11 мм</p>
+      <fieldset>
+        <legend>Цвет ковра</legend>
+        <div class="colors">
+          <label><input type="radio" name="color" value="milk"><span style="--swatch:#e6d3b2"></span>Тёплый молочный</label>
+          <label><input type="radio" name="color" value="clover"><span style="--swatch:#748d52"></span>Клевер</label>
+          <label><input type="radio" name="color" value="lavender" checked><span style="--swatch:#9d7bbf"></span>Лаванда</label>
+          <label><input type="radio" name="color" value="black"><span style="--swatch:#242128"></span>Чёрный</label>
+          <label id="legacy-rug-color" hidden><input type="radio" name="color" value="sunset"><span style="--swatch:#ec9d9b"></span>Закат</label>
+        </div>
+      </fieldset>
+      <fieldset class="kit-additions">
+        <legend>Аксессуары</legend>
+        <label><svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><ellipse cx="16" cy="17" rx="14" ry="8"/><ellipse cx="16" cy="17" rx="9" ry="4"/><circle cx="23" cy="10" r="3" fill="white"/></svg>Круговая дорожка<input type="checkbox" name="module" value="chase"></label>
+        <label><svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M2 25c7-1 6-17 14-17s7 16 14 17H2Zm6 0c4-5 4-13 8-13s4 8 8 13"/></svg>Когтеточка<input type="checkbox" name="module" value="scratch"></label>
+        <label><svg class="icon" aria-hidden="true" viewBox="0 0 32 32"><path d="M3 28h10M8 28V12a8 8 0 0 1 16 0v6"/><circle cx="24" cy="22" r="4"/></svg>Подвесная игрушка<input type="checkbox" name="module" value="tease"></label>
+      </fieldset>
+      <button type="submit" class="button">Добавить в корзину <svg class="icon" aria-hidden="true"><use href="#bag"/></svg></button>
+    </form>
+  </dialog>
+  <dialog id="cart-dialog" aria-labelledby="cart-title">
+    <form method="dialog">
+      <button class="cart-close" aria-label="Закрыть корзину" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+      <h2 id="cart-title">Корзина</h2>
+      <p id="cart-status" role="status"></p>
+      <ul id="cart-items"></ul>
+      <p id="cart-note">Это демо. Заказ и оплата не оформляются.</p>
+      <button class="button">Продолжить выбор</button>
+    </form>
+  </dialog>
+  <template id="cart-item">
+    <li>
+      <img alt="" width="800" height="1200">
+      <div>
+        <h3></h3><p></p>
+        <div class="cart-quantity">
+          <button type="button" data-cart="less" aria-label="Уменьшить количество">−</button>
+          <span></span>
+          <button type="button" data-cart="more" aria-label="Увеличить количество">+</button>
+        </div>
+      </div>
+      <button type="button" class="cart-close" data-cart="remove" aria-label="Убрать из корзины"><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+    </li>
+  </template>
+  <div id="toast" role="status"></div>
+</body>
+</html>

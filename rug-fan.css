@@ -1,0 +1,257 @@
+.rug-fan {
+  --fan-ink: var(--ink, #1a1c21);
+  --fan-paper: var(--paper, #fbf9f2);
+  --fan-muted: #625e65;
+  --fan-gutter: var(--gutter, clamp(18px, 4vw, 72px));
+  --fan-header: 96px;
+  border-block-start: 1px solid var(--line, #1a1c2129);
+  color: var(--fan-ink);
+  background: var(--fan-paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+.rug-fan .rug-fan__sticky {
+  height: 100svh;
+  height: 100dvh;
+}
+
+.rug-fan__intro,
+.rug-fan__controls {
+  width: min(calc(100% - var(--fan-gutter) * 2), 1280px);
+  margin-inline: auto;
+}
+
+.rug-fan__intro {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  inset-block-start: calc(var(--fan-header, 0px) + clamp(14px, 2.8svh, 36px));
+  text-align: center;
+  opacity: var(--fan-intro-opacity, 1);
+  pointer-events: none;
+}
+
+.rug-fan__intro h2 {
+  margin: 0;
+  font: 700 clamp(38px, 6vw, 83px)/.98 Kototok, Arial, sans-serif;
+  letter-spacing: -.055em;
+  text-wrap: balance;
+}
+
+.rug-fan__intro p {
+  margin: 10px 0 0;
+  color: var(--fan-muted);
+  font-size: clamp(14px, 1.6vw, 17px);
+  text-wrap: pretty;
+}
+
+.rug-fan__stage {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  isolation: isolate;
+  container-type: size;
+}
+
+.rug-fan__stage .sv-media,
+.rug-fan__still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center var(--fan-media-y, 100%);
+  z-index: 0;
+  transition: none;
+}
+
+.rug-fan__still[hidden] { display: none; }
+
+.rug-fan__selection {
+  /* Match the four centers in the contained video frame. */
+  --frame-width: min(100cqw, 177.7778cqh);
+  --frame-height: min(100cqh, 56.25cqw);
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 50%;
+  inset-block-start: calc(50% + var(--frame-height) * .16);
+  inline-size: calc(var(--frame-width) * .848);
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 2.2svh, 22px);
+  transform: translateX(-50%);
+}
+
+.rug-fan__picker {
+  inline-size: 100%;
+  min-inline-size: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.rug-fan:not(.sv-static) .rug-fan__selection:not([inert]) {
+  transition: opacity 160ms ease-out, transform 180ms ease-out;
+}
+
+.rug-fan__selection[inert] {
+  opacity: 0;
+  transform: translate(-50%, 5px);
+}
+
+.rug-fan__legacy {
+  margin: 0;
+  color: var(--fan-muted);
+  text-align: center;
+  font-size: 13px;
+}
+
+.rug-fan__action { justify-self: center; }
+
+.kit-colors--fan { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kit-colors--fan label { text-align: center; text-wrap: balance; }
+.kit-colors--fan label[hidden] { display: none; }
+
+.rug-fan__picker legend,
+.rug-fan__choice input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.rug-fan__options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.rug-fan__choice {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  min-block-size: 44px;
+  padding: 4px 2px;
+  text-align: center;
+  font-size: clamp(11px, 2.8vw, 15px);
+  font-weight: 550;
+  line-height: 1.2;
+  text-wrap: balance;
+  cursor: pointer;
+}
+
+.rug-fan__choice::before {
+  /* The rug directly above the swatch is part of the same radio target. */
+  content: "";
+  position: absolute;
+  inset-inline: 8%;
+  inset-block-end: 100%;
+  block-size: calc(var(--frame-height) * .49);
+}
+
+.rug-fan__chip {
+  inline-size: clamp(17px, 4vw, 22px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--swatch);
+  border: 1px solid rgb(0 0 0 / 15%);
+  transition: scale 130ms ease-out;
+}
+
+.rug-fan__choice input:checked + .rug-fan__chip {
+  box-shadow: 0 0 0 2px var(--fan-paper), 0 0 0 3px var(--fan-ink);
+}
+
+.rug-fan__choice input:focus-visible + .rug-fan__chip {
+  outline: 2px solid #5843bd;
+  outline-offset: 5px;
+}
+
+.rug-fan__choice:active .rug-fan__chip { scale: .96; }
+
+.rug-fan__controls {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  inset-block-end: max(clamp(10px, 2.4svh, 25px), env(safe-area-inset-bottom));
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  color: var(--fan-muted);
+  font-size: clamp(12px, 2.3vw, 14px);
+  pointer-events: none;
+}
+
+.rug-fan__controls[hidden] { display: none; }
+
+.rug-fan__controls > span,
+.rug-fan__skip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 5px 13px;
+  border: 1px solid var(--line, #1a1c2129);
+  border-radius: 22px;
+  background: var(--fan-paper);
+  line-height: 1.2;
+}
+
+.rug-fan__skip {
+  gap: 5px;
+  color: var(--fan-ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .23em;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.rug-fan.sv-static { height: auto; }
+
+.rug-fan.sv-static .rug-fan__sticky {
+  --fan-media-y: 50%;
+  --fan-intro-opacity: 1;
+  position: static;
+  height: auto;
+  overflow: visible;
+  padding-block: clamp(36px, 6vw, 82px) 48px;
+}
+
+.rug-fan.sv-static .rug-fan__intro { position: static; }
+
+.rug-fan.sv-static .rug-fan__stage {
+  position: relative;
+  width: min(calc(100% - var(--fan-gutter) * 2), 1176px);
+  margin: clamp(12px, 2svh, 26px) auto 0;
+  aspect-ratio: 16 / 9;
+}
+
+.rug-fan.sv-static .sv-media,
+.rug-fan.sv-static .rug-fan__controls { display: none; }
+
+@media (max-width: 700px) {
+  .rug-fan { --fan-header: 78px; }
+  .rug-fan.sv-static .rug-fan__sticky { padding-block-end: 88px; }
+}
+
+@media (max-width: 450px) {
+  .kit-colors--fan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-height: 450px) and (orientation: landscape) {
+  .rug-fan__intro { inset-block-start: calc(var(--fan-header, 0px) + 8px); }
+  .rug-fan__intro h2 { font-size: clamp(26px, 7svh, 44px); }
+  .rug-fan__intro p { display: none; }
+  .rug-fan__selection { inset-block-start: calc(50% + var(--frame-height) * .13); gap: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rug-fan:not(.sv-static) .rug-fan__selection:not([inert]),
+  .rug-fan__chip { transition: none; }
+}
