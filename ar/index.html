@@ -17,21 +17,21 @@
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="./assets/kototok/photo-draft/hero.jpg">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
-  <link rel="stylesheet" href="./rug-fan.css?v=7ed564f14a">
-  <link rel="stylesheet" href="./landing.css?v=7ed564f14a">
+  <link rel="stylesheet" href="./rug-fan.css?v=29f48dc5a2">
+  <link rel="stylesheet" href="./landing.css?v=29f48dc5a2">
   <script defer src="./vendor/scroll-video/scroll-video.js"></script>
-  <link rel="stylesheet" href="variant.css?v=7ed564f14a">
-  <script defer src="landing.js?v=7ed564f14a"></script>
-  <script defer src="variant.js?v=7ed564f14a"></script>
-  <link rel="stylesheet" href="mobile.css?v=7ed564f14a">
-  <link rel="stylesheet" href="kit.css?v=7ed564f14a">
-  <link rel="stylesheet" href="fit-handles.css?v=7ed564f14a">
-  <link rel="stylesheet" href="sizes.css?v=7ed564f14a">
-  <link rel="stylesheet" href="entry.css?v=7ed564f14a">
-  <script defer src="kit.js?v=7ed564f14a"></script>
-  <script defer src="room.js?v=7ed564f14a"></script>
-  <script defer src="mobile.js?v=7ed564f14a"></script>
-  <script defer src="fan.js?v=7ed564f14a"></script>
+  <link rel="stylesheet" href="variant.css?v=29f48dc5a2">
+  <script defer src="landing.js?v=29f48dc5a2"></script>
+  <script defer src="variant.js?v=29f48dc5a2"></script>
+  <link rel="stylesheet" href="mobile.css?v=29f48dc5a2">
+  <link rel="stylesheet" href="kit.css?v=29f48dc5a2">
+  <link rel="stylesheet" href="fit-handles.css?v=29f48dc5a2">
+  <link rel="stylesheet" href="sizes.css?v=29f48dc5a2">
+  <link rel="stylesheet" href="entry.css?v=29f48dc5a2">
+  <script defer src="kit.js?v=29f48dc5a2"></script>
+  <script defer src="room.js?v=29f48dc5a2"></script>
+  <script defer src="mobile.js?v=29f48dc5a2"></script>
+  <script defer src="fan.js?v=29f48dc5a2"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -166,7 +166,6 @@
           <span class="rug-in-room" aria-hidden="true"></span>
           <span class="room-action"><svg class="icon" aria-hidden="true"><use href="#room-cube"/></svg><span class="entry-label">Примерить в комнате</span></span>
         </button>
-        <p id="banner-entry-note" class="entry-note" role="status"></p>
       </div>
     </section>
 
@@ -252,6 +251,7 @@
     <div><span>© Кототок, 2026</span><span>Концепт для вымышленного мира, где коты вырабатывают электричество.</span></div>
   </footer>
 
+  <div id="banner-entry-note" class="entry-note" role="status" aria-atomic="true"></div>
   <dialog id="kit-dialog" aria-label="Собрать комплект">
     <div class="kit-stage">
       <div class="kit-surface"></div>
@@ -277,7 +277,6 @@
         <button type="button" class="room-action" data-preview-room aria-describedby="kit-entry-note">
           <svg class="icon" aria-hidden="true"><use href="#room-cube"/></svg><span class="entry-label">Примерить в комнате</span>
         </button>
-        <p id="kit-entry-note" class="entry-note" role="status"></p>
         <div class="pile-field" role="radiogroup" aria-label="Длина ворса">
           <span class="pile-key">Ворс</span>
           <div class="pile-options">
@@ -307,6 +306,7 @@
         </div>
       </div>
     </form>
+    <div id="kit-entry-note" class="entry-note" role="status" aria-atomic="true"></div>
   </dialog>
   <dialog id="toy-dialog" aria-labelledby="toy-title">
     <button class="dismiss" aria-label="Закрыть настройки игрушки" autofocus><svg class="icon"><use href="#cross"/></svg></button>

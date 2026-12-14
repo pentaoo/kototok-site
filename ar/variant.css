@@ -1,4 +1,28 @@
 /* Two unpinned interactions. The site typography and the film controls stay shared. */
+:root { --pill: 999px }
+:where(button:not(.rug-fan__choice, .kit-card, [data-module]), .button, .choose, .try, .down),
+.rug-fan__controls .rug-fan__skip, #toast { border-radius: var(--pill) }
+:is(.cart-close, .cart-quantity button, .cart-button, .menu, .room-play) { border-radius: 50% }
+:is(input, label, summary, [tabindex]) { -webkit-tap-highlight-color: transparent }
+:root[data-touch] :focus, :root[data-touch] .shade-nav button:focus::before {
+  outline: none !important;
+}
+:root[data-touch] #xr-hud button:focus { box-shadow: none }
+.switch, .room-tools .switch { gap: 4px }
+.switch button { padding-inline: 16px; min-height: 44px }
+.switch button::after { content: none }
+.switch button[aria-pressed=true] { background: #f1f1f2 }
+.room-tools .switch button {
+  padding-inline: clamp(6px, 3.5vw - 5px, 18px);
+  transition: scale .14s;
+}
+.room-tools .switch button[aria-pressed=true] { background: #fffcf6df; color: #20211f }
+.accessory-list button { position: relative; padding-right: 9px; gap: 24px }
+.accessory-list button::before {
+  content: ""; position: absolute; right: 0; width: 36px; height: 36px;
+  background: #f3f3f4; border-radius: 50%;
+}
+.accessory-list button::after { position: relative }
 .hero .frames img:first-child { object-position: 55% 47% }
 .try { display: inline-flex; gap: 16px; align-items: center; min-height: 48px; margin-top: clamp(24px, 4.5svh, 52px); font-size: 16px }
 .try b { font-weight: 400 }

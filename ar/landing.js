@@ -5,6 +5,16 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const header = $('#header');
 const menu = $('.menu');
 
+// Touch can leave :focus-visible on the opener after a native dialog or AR.
+// Keep real focus for assistive tech and restore its indicator on keyboard navigation.
+const pageRoot = document.documentElement;
+document.addEventListener('pointerdown', event => {
+  pageRoot.toggleAttribute('data-touch', event.pointerType === 'touch' || event.pointerType === 'pen');
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Tab' || event.key.startsWith('Arrow')) pageRoot.removeAttribute('data-touch');
+}, true);
+
 function setMenu(open) {
   header.classList.toggle('open', open);
   menu.setAttribute('aria-expanded', String(open));

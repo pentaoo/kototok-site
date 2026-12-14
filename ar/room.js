@@ -5,7 +5,6 @@
   const kitNote=$('#kit-entry-note'),bannerNote=$('#banner-entry-note');
   const params=new URLSearchParams(location.search);
   const direct=params.get('ar')==='1';
-  const phone=(window.top===window&&location.protocol!=='file:'&&navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse) and (max-width:1024px)').matches);
   const canApple=!!ar.relList.supports?.('ar')&&(navigator.maxTouchPoints>0||/iPhone|iPod|iPad/.test(navigator.userAgent));
   const permissions=document.permissionsPolicy||document.featurePolicy;
   const permitted=feature=>window.isSecureContext&&permissions?.allowsFeature?.(feature)!==false;
@@ -21,13 +20,37 @@
   // flag when synchronising a model outside the kit and pausing preview light.
   panel.hidden=true;
   download.type='button';
-  kitNote.after(download);
+  card.after(download);
   cube.setAttribute('aria-describedby',kitNote.id);
-  function message(text){
-    const note=dialog.open?kitNote:bannerNote;
-    note.textContent=text;
-    if(text)note.scrollIntoView({block:'nearest'});
+  // Modal dialogs make the rest of the page inert. Use the live region in
+  // the current surface, without taking focus or scrolling to the message.
+  let visibleNote, hideTimer, clearTimer;
+  function dismissNote(){
+    clearTimeout(hideTimer);
+    clearTimeout(clearTimer);
+    if(!visibleNote)return;
+    const note=visibleNote;
+    note.classList.remove('visible');
+    clearTimer=setTimeout(()=>{
+      note.textContent='';
+      visibleNote=null;
+    },200);
   }
+  function message(text,kind='error'){
+    const note=dialog.open?kitNote:bannerNote;
+    clearTimeout(hideTimer);
+    clearTimeout(clearTimer);
+    if(visibleNote&&visibleNote!==note){
+      visibleNote.classList.remove('visible');
+      visibleNote.textContent='';
+    }
+    visibleNote=note;
+    note.dataset.kind=kind;
+    note.textContent=text;
+    note.classList.add('visible');
+    hideTimer=setTimeout(dismissNote,5000);
+  }
+  dialog.addEventListener('focusin',()=>{if(visibleNote===bannerNote)dismissNote()});
   function loading(button){
     if(busy){
       busy.removeAttribute('aria-busy');
@@ -64,13 +87,13 @@
       generation++;
       releaseFile();loading(null);
     }
-    bannerNote.textContent=kitNote.textContent='';
+    dismissNote();
     download.hidden=true;
   });
   function loadExporter(){
     if(!exporter)exporter=new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src='kit-apple.js?v=7ed564f14a';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
+      s.src='kit-apple.js?v=29f48dc5a2';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
     });
     return exporter;
   }
@@ -110,24 +133,23 @@
     card.focus({preventScroll:true});
   }
   function unavailable(){
-    message(phone||!dialog.open?
-      'Здесь AR недоступна. Откройте страницу в Safari на iPhone или в Chrome на Android с ARCore.':
-      'Для примерки откройте страницу на телефоне. Для iPhone можно сохранить 3D-файл.');
-    if(dialog.open&&!phone){
-      download.hidden=false;
-      download.scrollIntoView({block:'nearest'});
+    if(!dialog.open||banner.getClientRects().length){
+      message('Здесь AR недоступна. Попробуйте Safari или Chrome.');
+      return;
     }
+    message('Откройте примерку на телефоне или сохраните модель для iPhone.','info');
+    download.hidden=false;
   }
   function failure(error,request){
     if(!supported)return unavailable();
     if(request&&!basicXR&&['NotSupportedError','TypeError'].includes(error.name)){
       basicXR=true;
-      message('Часть датчиков недоступна. Нажмите ещё раз для примерки 1:1 без проверки границ пола.');
+      message('Часть датчиков недоступна. Нажмите ещё раз для примерки без проверки границ пола.');
       return;
     }
     message(['NotAllowedError','SecurityError'].includes(error.name)?
-      'Разрешите сайту доступ к дополненной реальности в настройках браузера и попробуйте ещё раз.':
-      'Не удалось открыть AR. Проверьте поддержку ARCore и разрешения камеры в Chrome.');
+      'Разрешите доступ к AR в настройках браузера.':
+      'Не удалось открыть AR. Проверьте доступ к камере и поддержку ARCore.');
   }
 
   // Keep the last confirmed pair off the preview renderer until XR has ended.
@@ -242,7 +264,7 @@
     const stock={'57x86':preset,'120x160':'rug-120x160.usdz','160x230':'rug-160x230.usdz'};
     const readyFile=preset&&current.color==='lavender'&&current.pile===8&&!current.modules.length&&stock[key];
     if(!readyFile)return;
-    let src=readyFile+'?v=7ed564f14a';
+    let src=readyFile+'?v=29f48dc5a2';
     // A static host may serve USDZ as application/octet-stream. Quick Look
     // needs model/vnd.usdz+zip. Use a typed blob and fall back to local export.
     if(document.documentElement.hasAttribute('data-static-rug')){
@@ -279,7 +301,7 @@
         ar.href=src+'#allowsContentScaling=0';
       }
       if(navigator.userActivation?.isActive===false){
-        message('Ковёр готов. Нажмите «Примерить в комнате» ещё раз.');
+        message('Ковёр готов. Нажмите «Примерить в комнате» ещё раз.','info');
         return;
       }
     }
@@ -288,7 +310,7 @@
   }
   async function open(){
     if(away||busy||attempt||(dialog.open&&!kitViewer.validate(true)))return;
-    message('');
+    dismissNote();
     if(!canApple&&!supported)return unavailable();
     loading(dialog.open?card:banner);
     if(!canApple)return startXR();
@@ -304,10 +326,11 @@
   }
   dialog.addEventListener('close',()=>{
     if(!dialog.open){
-      cancel();kitNote.textContent='';download.hidden=true;
+      cancel();dismissNote();download.hidden=true;
     }
   });
   window.addEventListener('pagehide',()=>{
+    dismissNote();
     away=true;
     if(attempt)stopXR();
     else cancel();

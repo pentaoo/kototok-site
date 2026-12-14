@@ -13,7 +13,7 @@
 }
 .room-action {
   display: flex; align-items: center; justify-content: center; gap: 10px;
-  width: 100%; min-height: 52px; padding: 10px 12px; border-radius: 16px;
+  width: 100%; min-height: 52px; padding: 10px 12px; border-radius: var(--pill);
   background: #e5ede2; color: #233323; font-size: 16px; line-height: 1.25;
 }
 .room-action .icon {
@@ -25,12 +25,30 @@
   margin-top: 22px; padding: var(--inset); border-radius: calc(26px + var(--inset));
   background: #72523b;
 }
-#try-room .room-action { position: relative; border-radius: 26px; background: white }
-.entry-note:empty { display: none }
-#try-room .entry-note, #kit-entry-note { font-size: 15px; line-height: 1.4 }
-#kit-entry-note { color: var(--muted); scroll-margin-block: 12px }
+#try-room .room-action { position: relative; background: white }
+.entry-note {
+  --offset: max(16px, env(safe-area-inset-bottom) + 8px);
+  position: fixed; z-index: 20; bottom: var(--offset); inset-inline: 0;
+  margin-inline: auto; width: fit-content; max-width: min(360px, 100% - 32px);
+  padding: 13px 22px; border-radius: var(--pill); pointer-events: none;
+  background: #cc3037; color: white; text-align: center; text-wrap: balance;
+  font-size: 15px; line-height: 1.28; letter-spacing: -.012em; font-weight: 500;
+  box-shadow: 0 2px 6px #3104070a, 0 6px 20px #31040715;
+  visibility: hidden; opacity: 0; transform: translateY(14px);
+  transition: opacity .16s ease-out, transform .16s ease-out, visibility 0s .16s;
+}
+.entry-note[data-kind=info] { background: var(--ink) }
+.entry-note.visible {
+  visibility: visible; opacity: 1; transform: none;
+  transition: opacity .16s ease-out, transform .3s cubic-bezier(.2,.8,.2,1);
+}
+.entry-note:empty { transform: translateY(calc(100% + var(--offset) + 32px)) }
+@media (prefers-reduced-motion: reduce) {
+  .entry-note, .entry-note.visible { transition: none }
+}
 [data-preview-room][aria-busy=true], #turn-kit[aria-busy=true] { cursor: progress }
 #kit-form #get-usdz { margin-block: 0 }
+#kit-entry-note { --offset: calc(var(--buy-height) + var(--safe) + 10px) }
 /* The photo spans 336 cm. Allow for the transparent binding around the thumbnail. */
 #try-room .rug-in-room { width: 38.86%; top: 22.7%; left: 56% }
 #try-room .mini-rug { aspect-ratio: 120 / 160 }
@@ -38,8 +56,10 @@
 /* Reserve the colour and size rows, fitting button and padding above the
    sticky purchase bar. On taller phones include the pile row and its margin. */
 @media (max-width: 599px), (max-aspect-ratio: 1/1) {
+  #kit-entry-note {
+    width: min(440px, 100% - var(--side) * 2); max-width: none;
+  }
   #kit-dialog .kit-stage {
-    --buy-height: clamp(48px,6.6dvh,58px);
     --controls-height: 215px;
     max-height: max(180px, 100dvh - var(--controls-height) - 3 * var(--gap)
       - var(--buy-height) - var(--safe) - var(--warning-height, 0px));

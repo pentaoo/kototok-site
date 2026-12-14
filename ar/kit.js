@@ -226,7 +226,7 @@ const kitViewer = (() => {
     if(loading || preview.dataset.color==='sunset')return loading;
     loading=new Promise(resolve=>{
       const script=document.createElement('script');
-      script.src='kit-3d.js?v=7ed564f14a';
+      script.src='kit-3d.js?v=29f48dc5a2';
       script.onerror=()=>{flatFallback();resolve(null)};
       script.onload=()=>{
         try{
