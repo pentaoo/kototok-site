@@ -20,15 +20,18 @@
   <link rel="stylesheet" href="./rug-fan.css">
   <link rel="stylesheet" href="./landing.css">
   <script defer src="./vendor/scroll-video/scroll-video.js"></script>
-  <link rel="stylesheet" href="variant.css">
-  <script defer src="landing.js"></script>
-  <script defer src="variant.js"></script>
-  <link rel="stylesheet" href="mobile.css">
-  <link rel="stylesheet" href="kit.css">
-  <script defer src="kit.js"></script>
-  <script defer src="room.js"></script>
-  <script defer src="mobile.js"></script>
-  <script defer src="fan.js"></script>
+  <link rel="stylesheet" href="variant.css?v=ar3">
+  <script defer src="landing.js?v=ar3"></script>
+  <script defer src="variant.js?v=ar3"></script>
+  <link rel="stylesheet" href="mobile.css?v=ar3">
+  <link rel="stylesheet" href="kit.css?v=ar3">
+  <link rel="stylesheet" href="fit-handles.css?v=ar3">
+  <link rel="stylesheet" href="sizes.css?v=ar3">
+  <link rel="stylesheet" href="entry.css?v=ar3">
+  <script defer src="kit.js?v=ar3"></script>
+  <script defer src="room.js?v=ar3"></script>
+  <script defer src="mobile.js?v=ar3"></script>
+  <script defer src="fan.js?v=ar3"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -158,14 +161,14 @@
 
     <section id="try-room" aria-labelledby="try-heading">
       <div class="room-text">
-        <h2 id="try-heading">А у вас дома?</h2>
-        <p>Наведите камеру телефона на пол. Ковёр появится в комнате в натуральную величину.</p>
-        <button type="button" class="try" data-preview-room><span><svg class="icon" aria-hidden="true"><use href="#room-cube"/></svg></span><b>Примерить у себя</b></button>
+        <h2 id="try-heading">А у вас дома?</h2>
+        <p>Посмотрите через камеру телефона, как ковёр ляжет на пол, и подберите размер.</p>
+        <button type="button" class="room-window" data-preview-room aria-haspopup="dialog" aria-controls="room-dialog">
+          <img src="parts/floor.webp" alt="" width="1536" height="1305" loading="lazy">
+          <span class="rug-in-room" aria-hidden="true"></span>
+          <span class="room-action"><svg class="icon" aria-hidden="true"><use href="#room-cube"/></svg>Примерить в комнате</span>
+        </button>
       </div>
-      <button type="button" class="room-window" data-preview-room aria-label="Примерить ковёр в комнате">
-        <img src="parts/floor.webp" alt="" loading="lazy">
-        <span class="rug-in-room"></span>
-      </button>
     </section>
 
     <section class="rug-fan sv sv-static" id="rug" aria-labelledby="rug-title"
@@ -267,11 +270,14 @@
     <form id="kit-form" novalidate>
       <div class="kit-normal">
         <div class="spec-row">
-          <label>Ширина<span><input inputmode="decimal" autocomplete="off" type="text" name="widthCm" value="57" aria-label="Ширина в сантиметрах" aria-describedby="size-warning">см</span></label>
+          <label>Ширина<span><input inputmode="decimal" autocomplete="off" type="text" name="widthCm" value="120" aria-label="Ширина в сантиметрах" aria-describedby="size-warning">см</span></label>
           <span aria-hidden="true">×</span>
-          <label>Длина<span><input inputmode="decimal" autocomplete="off" type="text" name="lengthCm" value="86" aria-label="Длина в сантиметрах" aria-describedby="size-warning">см</span></label>
+          <label>Длина<span><input inputmode="decimal" autocomplete="off" type="text" name="lengthCm" value="160" aria-label="Длина в сантиметрах" aria-describedby="size-warning">см</span></label>
         </div>
         <p id="size-warning" role="status" hidden></p>
+        <button type="button" class="room-action" data-preview-room aria-haspopup="dialog" aria-controls="room-dialog">
+          <svg class="icon" aria-hidden="true"><use href="#room-cube"/></svg>Примерить в комнате
+        </button>
         <div class="pile-field" role="radiogroup" aria-label="Длина ворса">
           <span class="pile-key">Ворс</span>
           <div class="pile-options">

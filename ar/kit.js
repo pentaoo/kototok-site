@@ -35,15 +35,46 @@ const kitViewer = (() => {
   };
   const keys=Object.keys(catalog), partName=key=>catalog[key]?.[0]||'';
   const toneName=(key,index)=>catalog[key]?.[3][index]||'';
-  const definedSize=v=>Number.isFinite(v)&&v>=50&&v<=400;
-  const from = (item={}) => ({
-    widthCm:definedSize(item?.widthCm)?item.widthCm:57,
-    lengthCm:definedSize(item?.lengthCm)?item.lengthCm:86,
+  const presets=[
+    {key:'cat',name:'Для кота',widthCm:57,lengthCm:86},
+    {key:'medium',name:'Средний',widthCm:120,lengthCm:160},
+    {key:'large',name:'Большой',widthCm:160,lengthCm:230}
+  ];
+  const definedSize=v=>Number.isFinite(v)&&v>=50&&v<=400&&Number.isInteger(v*10);
+  // Cart entries from before the size controls used the original cat rug.
+  const from = (item={},fallback=presets[0]) => ({
+    widthCm:definedSize(item?.widthCm)?item.widthCm:fallback.widthCm,
+    lengthCm:definedSize(item?.lengthCm)?item.lengthCm:fallback.lengthCm,
     pile:[3,8,16].includes(item?.pile)?item.pile:8,
     tones:Object.fromEntries(keys.map(k=>[k,[1,2].includes(item?.tones?.[k])?item.tones[k]:0]))
   });
-  const spec=from(saved);
+  const spec=from(saved,presets[1]);
   width.value=spec.widthCm;length.value=spec.lengthCm;form.elements.pile.value=spec.pile;
+  const sizes=document.createElement('div');
+  sizes.className='size-options';
+  sizes.setAttribute('role','radiogroup');
+  sizes.setAttribute('aria-label','Размер ковра в сантиметрах');
+  for(const {key,name,widthCm,lengthCm} of [...presets,{key:'custom',name:'Свой размер'}]){
+    const label=document.createElement('label');
+    const caption=widthCm?widthCm+' × '+lengthCm+' см':'50–400 см';
+    label.innerHTML='<input type="radio" name="rugSize" value="'+key+'"><span>'+name+'<small>'+caption+'</small></span>';
+    sizes.append(label);
+  }
+  form.querySelector('.kit-normal .spec-row').before(sizes);
+  function selectSize(w,l){
+    form.elements.rugSize.value=presets.find(p=>p.widthCm===w&&p.lengthCm===l)?.key||'custom';
+  }
+  selectSize(spec.widthCm,spec.lengthCm);
+  sizes.addEventListener('change',event=>{
+    // setSize already updates the scene. Skip the form-wide colour refresh.
+    event.stopPropagation();
+    const preset=presets.find(p=>p.key===event.target.value);
+    if(preset)setSize(preset.widthCm,preset.lengthCm);
+  });
+  sizes.addEventListener('click',event=>{
+    // Arrow keys stay in the group. A tap opens the decimal keyboard directly.
+    if(event.detail&&event.target.value==='custom')width.focus();
+  });
   const specCopy=()=>from(spec);
   const enabled=()=>accessories.filter(a=>a.checked).map(a=>a.value);
   const partInput=k=>accessories.find(a=>a.value===k);
@@ -63,17 +94,21 @@ const kitViewer = (() => {
     el.style.setProperty('--ratio',s.widthCm/s.lengthCm);
   }
   function decorate(el,s,modules) {
-    el.querySelectorAll('.kit-flat').forEach(e=>e.remove());
+    // Resizing changes the toy footprints on screen, not their images.
+    const images=el.querySelectorAll('.kit-flat');
+    let count=0;
     fabric(el,s);
     for(const k of modules){
       if(!keys.includes(k))continue;
-      const i=new Image(),{x,y}=position(k,s);
-      i.className='kit-flat';i.alt='';i.src=src(k,s.tones[k],true);
+      const i=images[count++]||new Image(),{x,y}=position(k,s);
+      const url=src(k,s.tones[k],true);
+      if(i.getAttribute('src')!==url)i.src=url;
       i.style.setProperty('--x',(50+x/(s.widthCm*.109))+'%');
       i.style.setProperty('--y',(50-y/(s.lengthCm*.108))+'%');
       i.style.setProperty('--size',(278/(s.widthCm*.109))+'%');
-      el.append(i);
+      if(!i.parentNode){i.className='kit-flat';i.alt='';el.append(i)}
     }
+    for(;count<images.length;count++)images[count].remove();
   }
   function thumbnail(item) {
     const wrap=document.createElement('div'), rug=portrait(item.color);
@@ -128,8 +163,22 @@ const kitViewer = (() => {
   form.addEventListener('kit-sync',sync);
   sync();
 
-  function validate(report=false) {
-    let bad=null,changed=false;
+  function applySize(w,l){
+    selectSize(w,l);
+    if(w===spec.widthCm&&l===spec.lengthCm)return;
+    spec.widthCm=w;spec.lengthCm=l;
+    try { localStorage.setItem(storageKey,JSON.stringify(current())) }
+    catch { /* The current tab still keeps the selection. */ }
+    sync();
+  }
+  function setSize(widthCm,lengthCm){
+    if(!definedSize(widthCm)||!definedSize(lengthCm))return false;
+    width.value=widthCm;length.value=lengthCm;
+    return validate(false,true);
+  }
+  function validate(report=false,edited=false) {
+    let bad=null;
+    const values=[];
     for(const input of [width,length]){
       input.style.setProperty('--digits',Math.min(5.2,Math.max(3.1,input.value.length+.05))+'ch');
       const raw=input.value.trim().replace(',','.');
@@ -137,19 +186,25 @@ const kitViewer = (() => {
       const valid=/^\d{1,3}([.]\d)?$/.test(raw)&&definedSize(value);
       input.setAttribute('aria-invalid',String(!valid && (report || document.activeElement!==input)));
       if(!valid){bad??=input;continue}
-      if(spec[input.name]!==value){spec[input.name]=value;changed=true}
+      values.push(value);
     }
     const error=$('#size-warning');
     error.hidden=!bad||(!report&&bad===document.activeElement);
     if(bad)error.textContent='Укажите размер от 50 до 400 см. Можно с одной цифрой после запятой.';
     if(bad&&report)bad.focus();
-    if(changed)sync();
+    if(bad)selectSize();
+    else if(edited||values[0]!==spec.widthCm||values[1]!==spec.lengthCm)applySize(...values);
     return !bad;
   }
   for(const input of [width,length]){
-    input.addEventListener('input',()=>validate());
+    input.addEventListener('input',()=>validate(false,true));
     input.addEventListener('focus',()=>input.select());
-    input.addEventListener('blur',()=>{validate();if(input.getAttribute('aria-invalid')==='false')input.value=spec[input.name]});
+    input.addEventListener('blur',e=>{
+      // A preset replaces both values. Reporting an error during this blur
+      // would move the radio group out from under the pointer before click.
+      if(sizes.contains(e.relatedTarget))return;
+      if(validate())input.value=spec[input.name];
+    });
     input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur();validate(true)}});
   }
   for(const option of form.elements.pile)option.addEventListener('change',()=>{
@@ -171,7 +226,7 @@ const kitViewer = (() => {
     if(loading || preview.dataset.color==='sunset')return loading;
     loading=new Promise(resolve=>{
       const script=document.createElement('script');
-      script.src='kit-3d.js';
+      script.src='kit-3d.js?v=ar3';
       script.onerror=()=>{flatFallback();resolve(null)};
       script.onload=()=>{
         try{
@@ -229,5 +284,5 @@ const kitViewer = (() => {
   $('#toy-dialog .dismiss').onclick=()=>toy.close();
   $('#save-toy').onclick=()=>{spec.tones[active]=choice;partInput(active).checked=true;syncKit();toy.close()};
   $('#drop-toy').onclick=()=>{partInput(active).checked=false;syncKit();toy.close()};
-  return {open,front,sameKit,from,partName,toneName,thumbnail,current,start3D,validate,scene:()=>scene};
+  return {open,front,sameKit,from,partName,toneName,thumbnail,current,start3D,setSize,validate,scene:()=>scene};
 })();

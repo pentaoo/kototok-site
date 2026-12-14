@@ -1,0 +1,95 @@
+/* Only the DOM overlay for a placed rug owns these controls. */
+#xr-hud .fit-enter {
+  margin-top:auto;
+  background:#d9edbe;
+  font-weight:500;
+}
+#xr-hud .fit-enter:not([hidden]) ~ .xr-controls {margin-top:0}
+#xr-hud.is-fitting .xr-controls {display:none}
+#xr-hud :is(.fit-enter,.fit-panel button) {touch-action:manipulation}
+#xr-hud .fit-panel {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin-top:auto;
+  width:min(100%,370px);
+  font-size:clamp(13px,3.8vw,15px);
+  user-select:none;
+}
+#xr-hud .fit-step {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  height:48px;
+  padding:2px;
+  background:#171719e6;
+  border-radius:24px;
+}
+#xr-hud .fit-adjust {
+  flex:none;
+  width:44px;
+  min-height:44px;
+  padding:0;
+  border-radius:22px;
+  font:400 23px/1 Arial,sans-serif;
+  background:transparent;
+  color:white;
+}
+#xr-hud .fit-adjust:active {background:#fff3;scale:1}
+#xr-hud .fit-adjust:disabled {opacity:.4;cursor:default}
+#xr-hud .fit-apply {background:#d9edbe;font-weight:500}
+#xr-hud .fit-status {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+
+/* The 48px target stays axis-aligned. Only its direction indicator rotates. */
+#xr-hud .fit-handle {
+  position:absolute;
+  left:0;
+  top:0;
+  width:48px;
+  height:48px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  background:transparent;
+  touch-action:none;
+  cursor:grab;
+  user-select:none;
+  scale:1;
+  transition:none;
+}
+#xr-hud .fit-handle svg {
+  width:30px;
+  height:30px;
+  padding:5px;
+  border-radius:50%;
+  color:#141414;
+  background:white;
+  box-shadow:0 0 0 1px #0002,0 0 6px #0004;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+  pointer-events:none;
+}
+#xr-hud .fit-handle.is-dragging {cursor:grabbing}
+#xr-hud .fit-handle.is-dragging svg {background:#d9edbe}
+#xr-hud :is(.fit-enter,.fit-panel button,.fit-handle):focus-visible {
+  outline:2px solid #141414;
+  outline-offset:0;
+  box-shadow:0 0 0 4px white;
+}
+@media (max-width:355px) {
+  #xr-hud .fit-panel {gap:6px}
+  #xr-hud .xr-controls button {padding-inline:10px}
+}
+@media (prefers-reduced-motion:reduce) {
+  #xr-hud :is(.fit-enter,.fit-panel button) {transition:none;scale:1}
+}

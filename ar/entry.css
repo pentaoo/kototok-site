@@ -1,0 +1,52 @@
+/* Keep the fitting link in the kit on every screen. */
+#try-room { display: none }
+@media (max-width: 760px), (pointer: coarse) and (max-width: 1024px) {
+  #try-room { display: block; scroll-margin-top: 0 }
+}
+#try-room .room-text {
+  max-width: 540px; margin-inline: auto; padding: clamp(30px,8vw,48px) var(--gutter);
+}
+#try-room h2 { font-size: clamp(38px,11vw,60px) }
+#try-room p {
+  max-width: 37ch; margin-top: 12px; font-size: clamp(16px,4.2vw,19px);
+  line-height: 1.4; letter-spacing: -.012em;
+}
+.room-action {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; min-height: 52px; padding: 10px 12px; border-radius: 16px;
+  background: #e5ede2; color: #233323; font-size: 16px; line-height: 1.25;
+}
+.room-action .icon {
+  width: 21px; height: 21px; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
+}
+#try-room .room-window {
+  --inset: 12px;
+  display: flex; align-items: end; width: 100%; aspect-ratio: 1536 / 1305;
+  margin-top: 22px; padding: var(--inset); border-radius: calc(26px + var(--inset));
+  background: #72523b;
+}
+#try-room .room-action { position: relative; border-radius: 26px; background: white }
+/* The photo spans 336 cm. Allow for the transparent binding around the thumbnail. */
+#try-room .rug-in-room { width: 38.86%; top: 22.7%; left: 56% }
+#try-room .mini-rug { aspect-ratio: 120 / 160 }
+
+/* Reserve the colour and size rows, fitting button and padding above the
+   sticky purchase bar. On taller phones include the pile row and its margin. */
+@media (max-width: 599px), (max-aspect-ratio: 1/1) {
+  #kit-dialog .kit-stage {
+    --buy-height: clamp(48px,6.6dvh,58px);
+    --controls-height: 215px;
+    max-height: max(180px, 100dvh - var(--controls-height) - 3 * var(--gap)
+      - var(--buy-height) - var(--safe) - var(--warning-height, 0px));
+  }
+  /* The warning appears on blur, between pointer down and click. Keep the
+     action under the finger so the existing validator can focus the field. */
+  #kit-dialog:has(#size-warning:not([hidden])) .kit-stage { --warning-height: 44px }
+  @media (min-height: 700px) {
+    #kit-dialog .kit-stage { --controls-height: calc(215px + 44px + 14px) }
+  }
+}
+@media (hover: hover) {
+  #kit-form .room-action:hover { background: #d7e4d3 }
+  #try-room .room-window:hover .room-action { background: #f0f4ee }
+}
