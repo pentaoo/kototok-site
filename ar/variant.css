@@ -1,0 +1,104 @@
+/* Two unpinned interactions. The site typography and the film controls stay shared. */
+.hero .frames img:first-child { object-position: 55% 47% }
+.try { display: inline-flex; gap: 16px; align-items: center; min-height: 48px; margin-top: clamp(24px, 4.5svh, 52px); font-size: 16px }
+.try b { font-weight: 400 }
+.try span {
+  width: 48px; height: 48px; display: grid; place-items: center;
+  border: 1px solid currentColor; border-radius: 50%;
+  transition: color .2s, background-color .2s, border-color .2s;
+}
+.try .icon { width: 21px; height: 21px; transition: rotate .35s ease-out }
+.hero .try .icon, .interlude .icon { rotate: 90deg }
+.hero .try { color: white; transition: scale .14s }
+.hero .try:active { scale: .96 }
+.touch, #lamp {
+  padding: clamp(54px, 5.8vw, 125px) calc(var(--gutter) + 2vw);
+  display: grid; align-items: center; grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr);
+  gap: 5vw;
+}
+.touch-copy h2, .lamp-copy h2 { font-size: clamp(44px, 5.6vw, 110px); max-width: 10ch }
+.touch-copy p, .lamp-copy p {
+  margin-top: 24px; color: var(--muted); line-height: 1.45;
+  max-width: 35ch; font-size: clamp(16px, 1.32vw, 22px); letter-spacing: -.012em;
+}
+/* Overlap both readings so a shorter answer never moves the picture under the finger. */
+.touch-copy :is(h2,p) { display: grid }
+.touch-copy :is(h2,p) span { grid-area: 1/1 }
+.touch-copy span[aria-hidden=true] { visibility: hidden }
+.touch-scene, .lamp-scene {
+  position: relative; aspect-ratio: 3/2; cursor: pointer; user-select: none;
+  background: #e8dfd3; outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px;
+}
+.touch-scene { touch-action: pan-y pinch-zoom }
+.touch-frame, .lamp-scene img { position: absolute; inset: 0 }
+/* The poses do not align. A wipe keeps a single clear silhouette on each side. */
+.touch-frame.pet { clip-path: inset(0 100% 0 0); transition: clip-path .36s cubic-bezier(.45,0,.25,1) }
+/* Attach each LED to the actual section of binding in these uncropped photos. */
+.touch-frame::after {
+  content: ""; position: absolute; border-radius: 100px;
+  left: 86.38%; top: 93.35%; width: 8.73%; height: 1.48%; rotate: 3deg;
+  background: #fff3bb; box-shadow: 0 0 6px 2px #ffc55c, 0 0 20px 4px #f89116;
+}
+.touch-frame.pet::after {
+  left: 74.4%; top: 93.2%; width: 5.97%; height: 1.26%; rotate: 8deg;
+  background: #c1ffbb; box-shadow: 0 0 6px 2px #85ff79, 0 0 20px 4px #5fe663;
+}
+.touch-caption {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  margin-top: 14px; gap: 6px; font-size: 15px; color: var(--muted);
+}
+#charge-state { display: inline-flex; gap: 10px; align-items: center; color: var(--ink) }
+#charge-state::before { content: ""; width: 38px; height: 6px; border-radius: 100px; background: #eda13b; transition: background-color .3s }
+.touch[data-state="ready"] #charge-state::before { background: #49a45e }
+.touch[data-state="ready"] .touch-frame.pet { clip-path: inset(0) }
+.touch[data-state="ready"] .icon { rotate: 180deg }
+.interlude {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0 calc(var(--gutter) + 2vw); min-height: clamp(68px, 6vw, 98px);
+  border-top: 1px solid var(--line); font-size: clamp(16px,1.4vw,24px); letter-spacing: -.016em;
+}
+.interlude .icon { transition: translate .22s }
+#lamp {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  gap: 8vw; background: #f3efe9;
+}
+.lamp-copy { grid-area: 1/2 }
+.lamp-copy h2 { font-size: clamp(40px, 4.9vw, 92px) }
+.lamp-copy p { color: inherit; opacity: .8 }
+.lamp-copy .try { transition: scale .14s }
+.lamp-scene { grid-area: 1/1; overflow: hidden }
+.lamp-scene img { width: 100%; height: 100%; object-fit: cover; scale: 1.43; transform-origin: 92% 38% }
+.lamp-scene img:last-child { opacity: 0; transition: opacity .6s ease }
+#lamp.on { background: #261b14; color: #fff8e7 }
+#lamp.on .lamp-scene img:last-child { opacity: 1 }
+.lamp-link { text-decoration: underline; text-underline-offset: .15em }
+@media (max-aspect-ratio: 9/10) {
+  .early-fan:not(.sv-static):has(.rug-fan__selection[inert]) .rug-fan__intro {
+    opacity: clamp(0, 1.6 - var(--p,0) * 5, 1);
+  }
+}
+@media (hover: hover) {
+  .interlude:hover .icon { translate: 0 4px }
+  .try:hover span { color: white; background: var(--ink); border-color: var(--ink) }
+  .hero .try:hover span, #lamp.on .try:hover span { background: white; color: var(--ink); border-color: white }
+}
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  .hero .frames img:first-child { object-position: 68% center }
+  .touch, #lamp { padding: clamp(38px, 6svh, 66px) var(--gutter); grid-template-columns: 1fr; gap: 26px }
+  .try { margin-top: 18px; font-size: 15px; gap: 12px }
+  .try span { width: 44px; height: 44px }
+  .touch-copy h2, .lamp-copy h2 { max-width: none; font-size: clamp(38px, 11vw, 64px) }
+  .touch-copy h2 { max-width: 10ch }
+  .touch-copy p, .lamp-copy p { margin-top: 15px; max-width: 42ch; font-size: clamp(16px, 3.8vw, 19px) }
+  .touch-caption { font-size: clamp(12px,3.55vw,16px); margin-top: 12px }
+  #charge-state { gap: 6px }
+  #charge-state::before { width: 22px; height: 5px }
+  .interlude { margin-inline: var(--gutter) }
+  .lamp-scene, .lamp-copy { grid-area: auto }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .touch, #lamp { grid-template-columns: 1fr 1fr; padding: 32px var(--gutter); gap: 3vw }
+  .touch-copy h2, .lamp-copy h2 { font-size: clamp(32px, 4.7vw, 42px); max-width: none }
+  .touch-copy p, .lamp-copy p { margin-top: 14px; font-size: 15px }
+  .try { margin-top: 12px }
+}

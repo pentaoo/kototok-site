@@ -1,0 +1,233 @@
+// A small repeatable pile map. Fibres crossing an edge continue in the next tile.
+window.kotoFibres=(()=>{
+  const cache=new Map();
+  return height=>{
+    if(cache.has(height))return cache.get(height);
+    const canvas=document.createElement('canvas');
+    const w=256;canvas.width=canvas.height=w;
+    const c=canvas.getContext('2d');
+    let seed=105;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    c.lineCap='round';
+    for(let i=0;i<(height===3?8700:3600);i++){
+      const x=w*random(),y=w*random(),angle=Math.sin(x*Math.PI/64)*.34+random()*.97-.42;
+      const len=(height===3?2.4:11)*(.55+random());
+      c.lineWidth=.85+random()*.7;
+      c.strokeStyle=random()<.51?'rgba(26,22,18,.27)':'rgba(255,255,255,.32)';
+      const left=x<17?[0,w]:x>w-17?[0,-w]:[0],top=y<17?[0,w]:[0];
+      c.beginPath();
+      for(const dx of left)for(const dy of top){
+        c.moveTo(x+dx,y+dy);
+        c.lineTo(x+dx+Math.sin(angle)*len,y+dy-Math.cos(angle)*len);
+      }
+      c.stroke();
+    }
+    cache.set(height,canvas);return canvas;
+  };
+})();
+const kitViewer = (() => {
+  const turn = $('#angle-kit'), media = $('.kit-media');
+  const toy = $('#toy-dialog'), width = form.elements.widthCm, length = form.elements.lengthCm;
+  const catalog = {
+    chase:['Круговая дорожка','Мяч свободно катится по желобу. Кот подталкивает его лапой и ловит с другой стороны.','Цвет мяча',['Терракота','Синий','Зелёный'],['#e3673d','#557992','#758650']],
+    scratch:['Когтеточка','Кот тянется через изогнутый мостик и цепляется когтями за ребристую поверхность.','Оплётка',['Песочная','Корица','Графит'],['#deb581','#9c613e','#70716e']],
+    tease:['Подвесная игрушка','Шарик на гибкой дуге раскачивается от прикосновения. Его можно достать, не вставая с ковра.','Цвет шарика',['Мандарин','Сирень','Мята'],['#ed8139','#be85cc','#67a19e']]
+  };
+  const keys=Object.keys(catalog), partName=key=>catalog[key]?.[0]||'';
+  const toneName=(key,index)=>catalog[key]?.[3][index]||'';
+  const definedSize=v=>Number.isFinite(v)&&v>=50&&v<=400;
+  const from = (item={}) => ({
+    widthCm:definedSize(item?.widthCm)?item.widthCm:57,
+    lengthCm:definedSize(item?.lengthCm)?item.lengthCm:86,
+    pile:[3,8,16].includes(item?.pile)?item.pile:8,
+    tones:Object.fromEntries(keys.map(k=>[k,[1,2].includes(item?.tones?.[k])?item.tones[k]:0]))
+  });
+  const spec=from(saved);
+  width.value=spec.widthCm;length.value=spec.lengthCm;form.elements.pile.value=spec.pile;
+  const specCopy=()=>from(spec);
+  const enabled=()=>accessories.filter(a=>a.checked).map(a=>a.value);
+  const partInput=k=>accessories.find(a=>a.value===k);
+  const slot = {tease:[-1,1],scratch:[-1,-1],chase:[1,-1]};
+  function position(key,size=spec){
+    // Accessories retain physical size. For the smallest rug use a two-by-two arrangement.
+    const [sx,sy]=slot[key],w=size.widthCm*10,h=size.lengthCm*10;
+    return {x:sx*w*.245,y:sy*h*(h>=740?.30:.25)};
+  }
+  const src=(k,index,top=false)=>'parts/'+k+(index?'-'+index:'')+(top?'-top':'')+'.webp';
+  const tileURL=new Map();
+  function fabric(el,s) {
+    if(s.pile!==8&&!tileURL.has(s.pile))tileURL.set(s.pile,window.kotoFibres(s.pile).toDataURL());
+    el.style.setProperty('--fiber',s.pile===8?'none':'url('+tileURL.get(s.pile)+')');
+    el.style.setProperty('--grain','33%');
+    el.style.setProperty('--loft',s.pile===8?'0':'1');
+    el.style.setProperty('--ratio',s.widthCm/s.lengthCm);
+  }
+  function decorate(el,s,modules) {
+    el.querySelectorAll('.kit-flat').forEach(e=>e.remove());
+    fabric(el,s);
+    for(const k of modules){
+      if(!keys.includes(k))continue;
+      const i=new Image(),{x,y}=position(k,s);
+      i.className='kit-flat';i.alt='';i.src=src(k,s.tones[k],true);
+      i.style.setProperty('--x',(50+x/(s.widthCm*.109))+'%');
+      i.style.setProperty('--y',(50-y/(s.lengthCm*.108))+'%');
+      i.style.setProperty('--size',(278/(s.widthCm*.109))+'%');
+      el.append(i);
+    }
+  }
+  function thumbnail(item) {
+    const wrap=document.createElement('div'), rug=portrait(item.color);
+    wrap.className='mini-rug';rug.loading='eager';
+    wrap.append(rug);decorate(wrap,from(item),item.modules);
+    return wrap;
+  }
+  const current=()=>({...specCopy(),color:form.elements.color.value,modules:enabled()});
+  const sameKit=(a,b)=>{
+    const prior=from(a);
+    return ['widthCm','lengthCm','pile'].every(k=>prior[k]===b[k]) && b.modules.every(k=>prior.tones[k]===b.tones[k]);
+  };
+  let scene,loading=false,rotated=false;
+  const cards={};
+  const allButton=$('#all-parts');
+  const svg='<svg aria-hidden="true" class="icon"><use href="#cross"/></svg>';
+  for(const key of keys){
+    const cell=document.createElement('div');
+    cell.className='toy-cell';
+    cell.innerHTML='<button type="button" class="kit-card" aria-haspopup="dialog"><img alt=""><span></span></button><button type="button" class="add-one">'+svg+'</button>';
+    const [detail,toggle]=cell.querySelectorAll('button');
+    detail.dataset.item=key;detail.querySelector('span').textContent=partName(key);
+    detail.addEventListener('click',()=>edit(key));
+    toggle.addEventListener('click',()=>{
+      const input=partInput(key);input.checked=!input.checked;syncKit();
+    });
+    cards[key]={detail,toggle};
+    $('.kit-cards').append(cell);
+  }
+  allButton.addEventListener('click',()=>{
+    const add=enabled().length!==keys.length;
+    accessories.forEach(a=>a.checked=add);syncKit();
+  });
+  function sync(){
+    const selected=enabled();
+    for(const key of keys){
+      const on=selected.includes(key),{detail,toggle}=cards[key];
+      const img=detail.querySelector('img'),url=src(key,spec.tones[key]);
+      if(img.getAttribute('src')!==url)img.src=url;
+      toggle.setAttribute('aria-pressed',String(on));
+      toggle.setAttribute('aria-label',(on?'Убрать':'Добавить')+' «'+partName(key)+'»');
+      toggle.querySelector('use').setAttribute('href',on?'#tick':'#cross');
+    }
+    allButton.textContent=selected.length===keys.length?'Убрать все':'Добавить все';
+    preview.style.setProperty('--ratio',spec.widthCm/spec.lengthCm);
+    decorate(media,spec,selected);
+    const color=preview.dataset.color;
+    preview.setAttribute('aria-label',colorName(color)+', '+spec.widthCm+' на '+spec.lengthCm+' см, ворс '+spec.pile+' мм');
+    document.dispatchEvent(new Event('koto-config'));
+    if(scene && (dialog.open||$('#room-dialog').open))scene.update(color,selected,position,specCopy());
+  }
+  form.addEventListener('kit-sync',sync);
+  sync();
+
+  function validate(report=false) {
+    let bad=null,changed=false;
+    for(const input of [width,length]){
+      input.style.setProperty('--digits',Math.min(5.2,Math.max(3.1,input.value.length+.05))+'ch');
+      const raw=input.value.trim().replace(',','.');
+      const value=Number(raw);
+      const valid=/^\d{1,3}([.]\d)?$/.test(raw)&&definedSize(value);
+      input.setAttribute('aria-invalid',String(!valid && (report || document.activeElement!==input)));
+      if(!valid){bad??=input;continue}
+      if(spec[input.name]!==value){spec[input.name]=value;changed=true}
+    }
+    const error=$('#size-warning');
+    error.hidden=!bad||(!report&&bad===document.activeElement);
+    if(bad)error.textContent='Укажите размер от 50 до 400 см. Можно с одной цифрой после запятой.';
+    if(bad&&report)bad.focus();
+    if(changed)sync();
+    return !bad;
+  }
+  for(const input of [width,length]){
+    input.addEventListener('input',()=>validate());
+    input.addEventListener('focus',()=>input.select());
+    input.addEventListener('blur',()=>{validate();if(input.getAttribute('aria-invalid')==='false')input.value=spec[input.name]});
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur();validate(true)}});
+  }
+  for(const option of form.elements.pile)option.addEventListener('change',()=>{
+    spec.pile=Number(option.value);sync();
+  });
+  function setRotation(state){
+    rotated=state;
+    turn.setAttribute('aria-pressed',String(state));
+    turn.querySelector('span').textContent=state?'Сверху':'3D';
+    turn.setAttribute('aria-label',state?'Вернуть вид сверху':'Повернуть ковёр');
+  }
+  function flatFallback(){
+    preview.classList.remove('can-orbit','is-3d');
+    preview.removeAttribute('tabindex');
+    preview.removeAttribute('aria-description');
+    turn.hidden=true;scene=null;
+  }
+  function start3D(){
+    if(loading || preview.dataset.color==='sunset')return loading;
+    loading=new Promise(resolve=>{
+      const script=document.createElement('script');
+      script.src='kit-3d.js';
+      script.onerror=()=>{flatFallback();resolve(null)};
+      script.onload=()=>{
+        try{
+          scene=window.createKitScene(preview,portraits,setRotation,flatFallback);
+          if(scene){
+            preview.classList.add('can-orbit');preview.tabIndex=0;
+            preview.setAttribute('aria-description','Поверните пальцем или клавишами со стрелками. Home возвращает вид сверху.');
+            turn.hidden=false;
+            sync();
+          }
+        }catch(e){flatFallback();console.warn('Оставлен вид сверху.',e)}
+        resolve(scene);
+      };
+      document.head.append(script);
+    });
+    return loading;
+  }
+  function front(instant=true){scene?.angle(0,0,instant)}
+  function open(){front();validate();sync();turn.hidden=!scene;start3D()}
+  turn.addEventListener('click',()=>rotated?front(false):scene?.angle(-.52,.68));
+  preview.addEventListener('keydown',e=>{
+    if(!scene || e.target!==preview)return;
+    const d={ArrowLeft:[-.27,0],ArrowRight:[.27,0],ArrowUp:[0,.22],ArrowDown:[0,-.22]};
+    if (e.key==='Home')front(false);
+    else if(d[e.key])scene.nudge(...d[e.key]);
+    else return;
+    e.preventDefault();
+  });
+  let active,choice,topView;
+  const views=all('.toy-views button');
+  function showToy(){
+    $('.toy-object img').src=src(active,choice,topView);
+    views.forEach((v,i)=>v.setAttribute('aria-pressed',String(i===Number(topView))));
+    all('.toy-tones button').forEach((v,i)=>v.setAttribute('aria-pressed',String(i===choice)));
+  }
+  views.forEach((v,i)=>v.addEventListener('click',()=>{topView=!!i;showToy()}));
+  function edit(key){
+    active=key;choice=spec.tones[key];topView=false;
+    const [title,copy,option,names,shades]=catalog[key];
+    $('#toy-title').textContent=title;
+    $('#toy-dialog p').textContent=copy;
+    $('.toy-tones span').textContent=option;
+    const palette=$('.toy-tones div');
+    palette.setAttribute('aria-label',option);
+    palette.replaceChildren();
+    names.forEach((name,i)=>{
+      const b=document.createElement('button');
+      b.type='button';b.setAttribute('aria-label',name);b.title=name;
+      b.style.setProperty('--tone',shades[i]);b.addEventListener('click',()=>{choice=i;showToy()});palette.append(b);
+    });
+    $('#save-toy').textContent=partInput(key).checked?'Готово':'Добавить';
+    $('#drop-toy').hidden=!partInput(key).checked;
+    showToy();toy.showModal();toy.scrollTop=0;
+  }
+  $('#toy-dialog .dismiss').onclick=()=>toy.close();
+  $('#save-toy').onclick=()=>{spec.tones[active]=choice;partInput(active).checked=true;syncKit();toy.close()};
+  $('#drop-toy').onclick=()=>{partInput(active).checked=false;syncKit();toy.close()};
+  return {open,front,sameKit,from,partName,toneName,thumbnail,current,start3D,validate,scene:()=>scene};
+})();

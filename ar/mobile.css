@@ -1,0 +1,84 @@
+.shade-nav { display: none }
+
+/* Only the portrait treatment is new. Keep the desktop film and row intact. */
+#rug.mobile {
+  --travel: min(32svh, 280px);
+  --card: min(61vw, max(120px, 58svh - 150px));
+  height: calc(100svh + var(--travel));
+}
+#rug.mobile #shades { height: 100svh; scroll-margin-top: calc(-1 * var(--header)) }
+#rug.mobile .rug-fan__sticky {
+  position: sticky; top: 0; height: 100svh; overflow: hidden;
+  padding: var(--header) 0 env(safe-area-inset-bottom);
+  display: flex; flex-direction: column; justify-content: center; gap: clamp(12px, 4svh, 46px);
+}
+#rug.mobile .rug-fan__intro { position: static; opacity: 1 }
+#rug.mobile h2 { font-size: min(11vw, 6.7svh, 78px) }
+#rug.mobile .rug-fan__stage {
+  position: relative; inset: auto; container-type: normal; aspect-ratio: auto;
+  width: 100%; margin: 0; max-width: none; translate: none;
+}
+#rug.mobile .rug-fan__selection {
+  position: static; transform: none; width: 100%; gap: clamp(10px, 2.8svh, 36px);
+  grid-template-columns: minmax(0, 1fr);
+}
+#rug.mobile .rug-fan__options {
+  position: relative; height: calc(var(--card) * 1.73); width: 100%;
+  touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none;
+}
+#rug.mobile .rug-fan__choice {
+  position: absolute; left: 50%; top: 50%; width: var(--card); aspect-ratio: 2 / 3;
+  transform-origin: center; will-change: transform;
+}
+#rug.mobile .rug-photo {
+  width: 100%; pointer-events: none; transform: none;
+  filter: drop-shadow(0 6px 6px #32293b16);
+  transition: filter .32s ease-out;
+}
+#rug.mobile .rug-fan__choice[aria-current] .rug-photo {
+  filter: drop-shadow(0 16px 14px #2c20341c) drop-shadow(0 5px 4px #2c20340e);
+}
+#rug.mobile .shade-nav {
+  position: relative; display: flex; align-items: center; gap: 10px;
+}
+.shade-nav button {
+  display: grid; place-items: center; height: 44px; border-radius: 50%;
+  touch-action: manipulation;
+}
+.shade-nav [data-change] { width: 44px }
+.shade-nav button::before, .shade-nav .icon { grid-area: 1 / 1 }
+.shade-nav button::before {
+  content: ""; border-radius: 50%;
+  transition: background-color .18s ease-out, scale .18s ease-out;
+}
+.shade-nav [data-change]::before { width: 32px; height: 32px; background: #f2f2f3 }
+.shade-nav .icon {
+  position: relative; width: 16px; height: 16px;
+  stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+}
+.shade-dots { display: flex }
+.shade-dots button { width: 26px }
+.shade-dots button::before { width: 8px; height: 8px; background: #c9c9cd; scale: .8 }
+.shade-dots [aria-checked="true"]::before { background: var(--ink); scale: 1 }
+.shade-nav button:focus-visible { outline: none }
+.shade-nav button:focus-visible::before { outline: 2px solid var(--ink); outline-offset: 4px }
+@media (hover: hover) {
+  .shade-nav [data-change]:hover::before { background: #e6e6e8 }
+  .shade-dots [aria-checked="false"]:hover::before { background: #86868b; scale: 1 }
+}
+.shade-nav [data-change]:active::before { background: #dcdce0 }
+#shade-name {
+  position: absolute; width: 1px; height: 1px;
+  overflow: hidden; white-space: nowrap; clip-path: inset(50%);
+}
+#rug.mobile .rug-fan__action { min-width: 195px }
+@media (prefers-reduced-motion: reduce) {
+  #rug.mobile { --travel: 0px }
+  #rug.mobile .rug-photo, .shade-nav button, .shade-nav button::before { transition: none }
+}
+@media (max-height: 770px) {
+  #rug.mobile { --card: min(61vw, max(120px, 53svh - 130px)) }
+  #rug.mobile .rug-fan__options { height: calc(var(--card) * 1.65) }
+  #rug.mobile .rug-fan__sticky { gap: max(10px, 2.3svh) }
+  #rug.mobile .rug-fan__selection { gap: max(9px, 1.8svh) }
+}
