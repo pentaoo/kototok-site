@@ -86,6 +86,23 @@
   .room-scene::before { background: linear-gradient(0deg, #1d140f 0%, #211610e6 29%, #25191299 42%, transparent 58%) }
 }
 @media (max-aspect-ratio: 1/1) {
+  #day {
+    --stage: 100svh;
+    --stage: 100dvh;
+    scroll-margin-top: calc(-1 * var(--header));
+  }
+  #day .room-stage { top: 0 }
+  /* The film, including the wipe between shots, continues behind the wordmark. */
+  #day .room-stage::after {
+    content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--header) * 1.8);
+    pointer-events: none;
+    background: linear-gradient(#1b120b99, #1b120b61 45%, transparent);
+  }
+  #header.over-film:not(.open) {
+    background: transparent; color: white; box-shadow: none;
+  }
+  #header.over-film:not(.open) .cart-button span { background: white; color: var(--ink) }
+  #header.over-film .choose { border-color: #ffffffb3 }
   /* The mobile overhead shot is locked. The seam is at x=30/800 and
      the sofa starts at y=464/800 of the frame width. Keep the light on the rug. */
   .room-evening::after {

@@ -1,7 +1,6 @@
 (() => {
   const section = document.querySelector('#rug');
   const stage = section.querySelector('.rug-fan__options');
-  const pin = section.querySelector('.rug-fan__sticky');
   const mobile = matchMedia('(max-aspect-ratio: 9/10) and (max-width: 900px)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const status = section.querySelector('#shade-name');
@@ -19,25 +18,24 @@
   const wrap = value => (value % length + length) % length;
   const distance = value => wrap(value + length / 2) - length / 2;
   const clamp = value => Math.max(0, Math.min(1, value));
-  let selected, position, step, card, travel, spread;
-  let frame, pointer, skipClick, holdOpen = false;
-  let progress = 0, previewAnchor;
+  let selected, position, step, card, stride, spread=1;
+  let frame, pointer, skipClick;
+  section.addEventListener('rug-spread',event=>{
+    spread=event.detail;
+    if(mobile.matches)paint();
+  });
 
   // Position is continuous, even when crossing from the last shade to the first.
   function paint() {
-    const t = progress * progress * (3 - 2 * progress);
     rugs.forEach((button, index) => {
       const d = distance(index - position);
       const depth = clamp(Math.abs(d));
-      const slot = distance(index - selected) + .5;
-      const x = slot * spread * (1 - t) + d * step * t;
-      const lift = (.115 * depth - .062) * t;
-      const y = card * (lift + (.048 * slot * slot) * (1 - t));
-      const angle = slot * 17 * (1 - t);
-      const scale = .68 * (1 - t) + (1 - .095 * depth) * t;
-      button.style.transform = 'translate(-50%, -50%) translate3d(' + x + 'px,' + y + 'px,0) rotate(' + angle + 'deg) scale(' + scale + ')';
+      const x = (index-1.5)*stride*(1-spread) + d*step*spread;
+      const y = card * (.115 * depth - .062)*spread;
+      const scale = (stride*.62/.69/card)*(1-spread)+(1-.095*depth)*spread;
+      button.style.transform = 'translate(-50%, -50%) translate3d(' + x + 'px,' + y + 'px,0) scale(' + scale + ')';
       button.style.zIndex = String(Math.round(100 - 30 * Math.abs(d)));
-      button.style.opacity = String(1 - t * clamp((Math.abs(d) - 1.4) / .6));
+      button.style.opacity = String(1 - spread*clamp((Math.abs(d) - 1.4) / .6));
     });
   }
 
@@ -60,28 +58,13 @@
     });
   }
 
-  function scrollFrame(force = false) {
-    if (!mobile.matches) return;
-    const top = section.getBoundingClientRect().top;
-    if (window.self !== window.top) {
-      previewAnchor = Math.abs(top + travel) < 2 ? 'shades' : Math.abs(top) < 2 ? 'rug' : null;
-    }
-    if (top > pin.offsetHeight || top <= -travel + 1) holdOpen = false;
-    const t = reduced.matches || !travel || holdOpen || pointer?.dragging || frame ? 1 : clamp(-top / travel);
-    if (force || t !== progress) {
-      progress = t;
-      paint();
-    }
-  }
-
   function measure() {
     if (!mobile.matches) return;
     card = rugs[0].offsetWidth;
     const width = stage.clientWidth;
+    stride = width/4;
     step = width / 2 + card * .905 / 2 - Math.max(44, width * .13);
-    spread = width * .133;
-    travel = section.offsetHeight - pin.offsetHeight;
-    scrollFrame(true);
+    paint();
   }
 
   function settle() {
@@ -96,7 +79,6 @@
       if (t === 1) {
         position = selected;
         frame = null;
-        scrollFrame();
       } else frame = requestAnimationFrame(tick);
       paint();
     }
@@ -107,8 +89,6 @@
   }
 
   function choose(index) {
-    holdOpen ||= progress < .99;
-    progress = 1;
     selected = wrap(index);
     form.elements.color.value = rugs[selected].dataset.rug;
     syncKit();
@@ -160,8 +140,7 @@
         return;
       }
       pointer.dragging = true;
-      holdOpen ||= progress < .99;
-      progress = 1;
+      section.dispatchEvent(new Event('rug-interact'));
       cancelAnimationFrame(frame);
       frame = null;
       stage.setPointerCapture(event.pointerId);
@@ -186,7 +165,7 @@
     if (!mobile.matches) return;
     const index = rugs.indexOf(event.target.closest('[data-rug]'));
     const blocked = skipClick && event.detail > 0;
-    if (!blocked && index === selected && progress >= .99) return;
+    if (!blocked && index === selected) return;
     event.preventDefault();
     event.stopPropagation();
     if (!blocked && index >= 0) choose(index);
@@ -195,7 +174,7 @@
   function switchLayout() {
     cancelAnimationFrame(frame);
     frame = pointer = null;
-    holdOpen = skipClick = false;
+    skipClick = false;
     section.classList.toggle('mobile', mobile.matches);
     if (mobile.matches) {
       selected = position = Math.max(0, rugs.indexOf(currentRug()));
@@ -214,12 +193,7 @@
   }
   mobile.addEventListener('change', switchLayout);
   reduced.addEventListener('change', measure);
-  window.addEventListener('scroll', () => scrollFrame(), {passive:true});
-  window.addEventListener('resize', () => {
-    // When the presentation window is resized, keep the same panel in the phone preview.
-    if (mobile.matches && previewAnchor) document.getElementById(previewAnchor).scrollIntoView();
-    measure();
-  });
+  window.addEventListener('resize',measure);
   window.addEventListener('pageshow', measure);
   new ResizeObserver(measure).observe(section);
   switchLayout();

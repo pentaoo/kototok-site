@@ -1,10 +1,10 @@
 .shade-nav { display: none }
+#rug { position: relative }
 
 /* Only the portrait treatment is new. Keep the desktop film and row intact. */
 #rug.mobile {
-  --travel: min(32svh, 280px);
   --card: min(61vw, max(120px, 58svh - 150px));
-  height: calc(100svh + var(--travel));
+  height: 100svh;
 }
 #rug.mobile #shades { height: 100svh; scroll-margin-top: calc(-1 * var(--header)) }
 #rug.mobile .rug-fan__sticky {
@@ -73,7 +73,6 @@
 }
 #rug.mobile .rug-fan__action { min-width: 195px }
 @media (prefers-reduced-motion: reduce) {
-  #rug.mobile { --travel: 0px }
   #rug.mobile .rug-photo, .shade-nav button, .shade-nav button::before { transition: none }
 }
 @media (max-height: 770px) {
@@ -82,3 +81,17 @@
   #rug.mobile .rug-fan__sticky { gap: max(10px, 2.3svh) }
   #rug.mobile .rug-fan__selection { gap: max(9px, 1.8svh) }
 }
+
+/* The rendered row is 2.76 m across a 3.26 m film frame. Its centre sits
+   0.19 m above the optical axis. Keep the raster and interactive row aligned. */
+.rug-fan__options { position: relative }
+#rug.unfolding .rug-fan__sticky { position: sticky; top: 0; overflow: hidden }
+#rug.unfolding #shades { height: var(--pin-height); scroll-margin-top: calc(-1 * var(--header)) }
+.rug-flight {
+  position: absolute; width: 118.11594%; aspect-ratio: 16 / 9;
+  left: 50%; top: 50%; translate: -50% -39.64%; transform-origin: 50% 39.64%;
+  border: none; pointer-events: none;
+}
+#rug.arriving .rug-fan__choice { opacity: 0 !important; pointer-events: none }
+#rug.arriving .shade-nav, #rug.arriving .rug-fan__action { opacity: 0; pointer-events: none }
+#rug .shade-nav { transition: opacity .22s ease-out }

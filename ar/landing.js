@@ -141,11 +141,14 @@ function setupRoom() {
     scheduled = false;
     const rect = room.getBoundingClientRect();
     const height = stage.offsetHeight;
+    const inset = portrait.matches ? 0 : header.offsetHeight;
+    header.classList.toggle('over-film', portrait.matches &&
+      rect.top <= header.offsetHeight / 2 && rect.bottom > header.offsetHeight);
     const distance = rect.height - height;
     if (viewportWidth === innerWidth) {
-      pinned = rect.top <= header.offsetHeight + 2 && rect.bottom >= header.offsetHeight + height - 2;
+      pinned = rect.top <= inset + 2 && rect.bottom >= inset + height - 2;
     }
-    progress = reduced.matches || !distance ? active : last * clamp((header.offsetHeight - rect.top) / distance);
+    progress = reduced.matches || !distance ? active : last * clamp((inset - rect.top) / distance);
     // The subjects in the overhead mobile shots are above the sofa. Switch
     // the caption as the wipe crosses them, in either scroll direction.
     const edge = i => clamp((i - .2 - progress) / .6);
@@ -177,7 +180,7 @@ function setupRoom() {
   }
   function jumpTo(i, behavior) {
     const rect = room.getBoundingClientRect();
-    const start = scrollY + rect.top - header.offsetHeight;
+    const start = scrollY + rect.top - (portrait.matches ? 0 : header.offsetHeight);
     if (reduced.matches) {
       active = i;
       paint();
@@ -219,10 +222,9 @@ function setupRoom() {
   }, {rootMargin:'320px 0px'}).observe(stage);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (visible) paint();
-    else updatePlayback();
+    paint();
   }).observe(stage);
-  addEventListener('scroll', () => { if (visible && !reduced.matches) schedule(); }, {passive:true});
+  addEventListener('scroll', () => { if (visible || header.classList.contains('over-film')) schedule(); }, {passive:true});
   addEventListener('resize', () => {
     // The sections above us resize too. Anchor to the same chapter on rotation.
     const retain = viewportWidth !== innerWidth && visible && pinned;
@@ -341,7 +343,7 @@ function fly(rect, reverse) {
   animate(dialog, { backgroundColor: ['transparent', '#fff'] }, .46, reverse ? .54 : 0);
   animate($('.kit-surface'), { opacity: [0, 1] }, .67, reverse ? .33 : 0);
   animate(form, { opacity: [0, 1], transform: ['translateY(22px)', 'none'] }, .68, reverse ? 0 : .32);
-  for (const control of all('#close-kit, #turn-kit, #angle-kit')) {
+  for (const control of all('#close-kit')) {
     animate(control, { opacity: [0, 1] }, .55, reverse ? 0 : .32);
   }
   return flight[0].finished;
@@ -353,7 +355,7 @@ function endFlight() {
   rugs.forEach(rug => rug.classList.remove('in-flight'));
 }
 
-function openKit(trigger) {
+function openKit(trigger, gesture=false) {
   fromRow = !!trigger.closest('.rug-fan__selection');
   if (trigger.dataset.rug) form.elements.color.value = trigger.dataset.rug;
   syncKit();
@@ -361,7 +363,7 @@ function openKit(trigger) {
   trigger.focus({ preventScroll: true });
   dialog.showModal();
   dialog.scrollTop = 0;
-  kitViewer.open();
+  kitViewer.open(gesture);
   if (canMove()) fly(rect, false).then(endFlight);
 }
 
@@ -382,7 +384,7 @@ async function closeKit() {
   closing = false;
 }
 
-all('[data-rug], [data-open-kit]').forEach(button => button.addEventListener('click', () => openKit(button)));
+all('[data-rug], [data-open-kit]').forEach(button => button.addEventListener('click', event => openKit(button,event.isTrusted)));
 $('#close-kit').addEventListener('click', closeKit);
 dialog.addEventListener('cancel', event => {
   event.preventDefault();

@@ -1,7 +1,7 @@
 (() => {
   const panel=$('#room-dialog'),ar=$('#ios-open'),download=$('#get-usdz');
   const banner=$('#try-room [data-preview-room]'),card=$('#kit-form [data-preview-room]');
-  const cube=$('#turn-kit'),root=$('#xr-hud');
+  const root=$('#xr-hud');
   const kitNote=$('#kit-entry-note'),bannerNote=$('#banner-entry-note');
   const params=new URLSearchParams(location.search);
   const direct=params.get('ar')==='1';
@@ -21,7 +21,6 @@
   panel.hidden=true;
   download.type='button';
   card.after(download);
-  cube.setAttribute('aria-describedby',kitNote.id);
   // Modal dialogs make the rest of the page inert. Use the live region in
   // the current surface, without taking focus or scrolling to the message.
   let visibleNote, hideTimer, clearTimer;
@@ -55,12 +54,10 @@
     if(busy){
       busy.removeAttribute('aria-busy');
       busy.querySelector('.entry-label').textContent='Примерить в комнате';
-      cube.removeAttribute('aria-busy');
     }
     busy=button;
     if(!busy)return;
     busy.setAttribute('aria-busy','true');
-    if(busy===card)cube.setAttribute('aria-busy','true');
     busy.querySelector('.entry-label').textContent='Открываем камеру…';
   }
   function refreshBanner(){
@@ -93,7 +90,7 @@
   function loadExporter(){
     if(!exporter)exporter=new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src='kit-apple.js?v=29f48dc5a2';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
+      s.src='kit-apple.js?v=4c7bf1b40f';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
     });
     return exporter;
   }
@@ -264,7 +261,7 @@
     const stock={'57x86':preset,'120x160':'rug-120x160.usdz','160x230':'rug-160x230.usdz'};
     const readyFile=preset&&current.color==='lavender'&&current.pile===8&&!current.modules.length&&stock[key];
     if(!readyFile)return;
-    let src=readyFile+'?v=29f48dc5a2';
+    let src=readyFile+'?v=4c7bf1b40f';
     // A static host may serve USDZ as application/octet-stream. Quick Look
     // needs model/vnd.usdz+zip. Use a typed blob and fall back to local export.
     if(document.documentElement.hasAttribute('data-static-rug')){
@@ -339,7 +336,6 @@
     away=false;
     if(attempt?.ready)finish(attempt);
   });
-  cube.onclick=open;
   all('[data-preview-room]').forEach(button=>button.onclick=open);
   // A QR navigation has no user gesture. Land on the same one-tap entry.
   if(direct)document.addEventListener('DOMContentLoaded',()=>{

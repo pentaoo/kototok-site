@@ -26,7 +26,7 @@ window.kotoFibres=(()=>{
   };
 })();
 const kitViewer = (() => {
-  const turn = $('#angle-kit'), media = $('.kit-media');
+  const media = $('.kit-media');
   const toy = $('#toy-dialog'), width = form.elements.widthCm, length = form.elements.lengthCm;
   const catalog = {
     chase:['Круговая дорожка','Мяч свободно катится по желобу. Кот подталкивает его лапой и ловит с другой стороны.','Цвет мяча',['Терракота','Синий','Зелёный'],['#e3673d','#557992','#758650']],
@@ -121,9 +121,8 @@ const kitViewer = (() => {
     const prior=from(a);
     return ['widthCm','lengthCm','pile'].every(k=>prior[k]===b[k]) && b.modules.every(k=>prior.tones[k]===b.tones[k]);
   };
-  let scene,loading=false,rotated=false;
+  let scene,loading=false;
   const cards={};
-  const allButton=$('#all-parts');
   const svg='<svg aria-hidden="true" class="icon"><use href="#cross"/></svg>';
   for(const key of keys){
     const cell=document.createElement('div');
@@ -138,10 +137,6 @@ const kitViewer = (() => {
     cards[key]={detail,toggle};
     $('.kit-cards').append(cell);
   }
-  allButton.addEventListener('click',()=>{
-    const add=enabled().length!==keys.length;
-    accessories.forEach(a=>a.checked=add);syncKit();
-  });
   function sync(){
     const selected=enabled();
     for(const key of keys){
@@ -152,7 +147,6 @@ const kitViewer = (() => {
       toggle.setAttribute('aria-label',(on?'Убрать':'Добавить')+' «'+partName(key)+'»');
       toggle.querySelector('use').setAttribute('href',on?'#tick':'#cross');
     }
-    allButton.textContent=selected.length===keys.length?'Убрать все':'Добавить все';
     preview.style.setProperty('--ratio',spec.widthCm/spec.lengthCm);
     decorate(media,spec,selected);
     const color=preview.dataset.color;
@@ -210,31 +204,24 @@ const kitViewer = (() => {
   for(const option of form.elements.pile)option.addEventListener('change',()=>{
     spec.pile=Number(option.value);sync();
   });
-  function setRotation(state){
-    rotated=state;
-    turn.setAttribute('aria-pressed',String(state));
-    turn.querySelector('span').textContent=state?'Сверху':'3D';
-    turn.setAttribute('aria-label',state?'Вернуть вид сверху':'Повернуть ковёр');
-  }
   function flatFallback(){
     preview.classList.remove('can-orbit','is-3d');
     preview.removeAttribute('tabindex');
     preview.removeAttribute('aria-description');
-    turn.hidden=true;scene=null;
+    scene=null;
   }
   function start3D(){
     if(loading || preview.dataset.color==='sunset')return loading;
     loading=new Promise(resolve=>{
       const script=document.createElement('script');
-      script.src='kit-3d.js?v=29f48dc5a2';
+      script.src='kit-3d.js?v=4c7bf1b40f';
       script.onerror=()=>{flatFallback();resolve(null)};
       script.onload=()=>{
         try{
-          scene=window.createKitScene(preview,portraits,setRotation,flatFallback);
+          scene=window.createKitScene(preview,portraits,null,flatFallback);
           if(scene){
             preview.classList.add('can-orbit');preview.tabIndex=0;
             preview.setAttribute('aria-description','Поверните пальцем или клавишами со стрелками. Home возвращает вид сверху.');
-            turn.hidden=false;
             sync();
           }
         }catch(e){flatFallback();console.warn('Оставлен вид сверху.',e)}
@@ -244,9 +231,54 @@ const kitViewer = (() => {
     });
     return loading;
   }
-  function front(instant=true){scene?.angle(0,0,instant)}
-  function open(){front();validate();sync();turn.hidden=!scene;start3D()}
-  turn.addEventListener('click',()=>rotated?front(false):scene?.angle(-.52,.68));
+  // Calibrate against the way this person holds the phone. Ignore compass
+  // heading, and never apply the preview pose to the meter-scale AR model.
+  const orientation=window.DeviceOrientationEvent;
+  const motionSurface=matchMedia('(any-pointer:coarse)');
+  const room=$('#room-dialog'),basket=$('#cart-dialog');
+  let neutral,permission=orientation?.requestPermission?'prompt':'granted';
+  let listening=false;
+  function sense({beta,gamma}){
+    if(!scene||!Number.isFinite(beta)||!Number.isFinite(gamma))return;
+    const a=screen.orientation?.angle??window.orientation??0;
+    if(!neutral||neutral.a!==a)neutral={a,beta,gamma};
+    // Fold the Euler angle discontinuity when the phone crosses vertical.
+    const delta=n=>((n+540)%360)-180;
+    const x=delta(gamma-neutral.gamma),y=delta(beta-neutral.beta);
+    if(Math.abs(x)>100||Math.abs(y)>100){neutral=null;return}
+    const r=a*Math.PI/180;
+    const limit=v=>Math.sign(v)*Math.min(1,Math.max(0,Math.abs(v)-.65)/25);
+    scene.tilt(limit(x*Math.cos(r)+y*Math.sin(r)),limit(y*Math.cos(r)-x*Math.sin(r)));
+  }
+  function trackMotion(){
+    const enabled=!!(orientation&&dialog.open&&!closing&&!room.open&&!toy.open&&!basket.open&&
+      !document.hidden&&motionSurface.matches&&!reduced.matches&&permission==='granted');
+    if(enabled===listening)return;
+    neutral=null;
+    listening=enabled;
+    if(enabled)window.addEventListener('deviceorientation',sense);
+    else{
+      window.removeEventListener('deviceorientation',sense);
+      scene?.tilt(null);
+    }
+  }
+  const surfaces=new MutationObserver(trackMotion);
+  for(const item of [dialog,room,toy,basket])surfaces.observe(item,{attributeFilter:['open']});
+  for(const mode of [reduced,motionSurface])mode.addEventListener('change',trackMotion);
+  document.addEventListener('visibilitychange',trackMotion);
+  function front(instant=true){scene?.angle(0,0,instant);neutral=null}
+  function open(gesture){
+    front();validate();sync();start3D();
+    if(gesture&&permission==='prompt'&&motionSurface.matches&&!reduced.matches){
+      permission='pending';
+      try{
+        orientation.requestPermission().then(result=>{
+          permission=result;trackMotion();
+        }).catch(()=>{permission='denied'});
+      }catch{permission='denied'}
+    }
+    trackMotion();
+  }
   preview.addEventListener('keydown',e=>{
     if(!scene || e.target!==preview)return;
     const d={ArrowLeft:[-.27,0],ArrowRight:[.27,0],ArrowUp:[0,.22],ArrowDown:[0,-.22]};
@@ -255,16 +287,13 @@ const kitViewer = (() => {
     else return;
     e.preventDefault();
   });
-  let active,choice,topView;
-  const views=all('.toy-views button');
+  let active,choice;
   function showToy(){
-    $('.toy-object img').src=src(active,choice,topView);
-    views.forEach((v,i)=>v.setAttribute('aria-pressed',String(i===Number(topView))));
+    $('.toy-object img').src=src(active,choice);
     all('.toy-tones button').forEach((v,i)=>v.setAttribute('aria-pressed',String(i===choice)));
   }
-  views.forEach((v,i)=>v.addEventListener('click',()=>{topView=!!i;showToy()}));
   function edit(key){
-    active=key;choice=spec.tones[key];topView=false;
+    active=key;choice=spec.tones[key];
     const [title,copy,option,names,shades]=catalog[key];
     $('#toy-title').textContent=title;
     $('#toy-dialog p').textContent=copy;

@@ -1,4 +1,4 @@
-/* One scroll surface keeps the rug and controls usable with the phone keyboard open. */
+/* Keep the preview on screen while the options scroll beneath it. */
 #kit-dialog {
   --buy-height: clamp(48px,6.6dvh,58px);
   --side: clamp(16px,5.5vw,36px); --safe: max(12px,env(safe-area-inset-bottom));
@@ -10,7 +10,7 @@
 #kit-dialog[open] { display: block; background: white; isolation: isolate }
 #kit-dialog .kit-stage {
   display:grid; position: relative; height: clamp(max(318px,min(117vw,65dvh)),100dvh - 310px,157vw);
-  padding: calc(var(--top) + 32px) 0 0; container-type: size; isolation: isolate;
+  padding: calc(var(--top) + 20px) 0 0; container-type: size; isolation: isolate;
 }
 #kit-dialog .kit-surface {
   background: radial-gradient(ellipse at 50% 25%,var(--tone,#f8f7f5),#fff 81%); z-index: -1;
@@ -45,9 +45,6 @@
   z-index:1; width:19px;height:19px;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;
 }
 #kit-dialog #close-kit { left:calc(var(--side) - 5px) }
-#kit-dialog #turn-kit { right:calc(var(--side) - 5px) }
-#angle-kit { display:flex;gap:4px;position:absolute;top:var(--top);align-items:center;height:44px;font-size:13px;letter-spacing:-.02em;color:#413c43;z-index:2;border-radius:var(--pill);padding:0 12px }
-#angle-kit .icon {width:21px;height:21px;stroke-linecap:round;stroke-linejoin:round}
 #kit-dialog #kit-form { width:min(calc(100% - var(--side)*2),440px);padding:0;margin:0 auto;position:relative;z-index:2 }
 .kit-normal { display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap);padding-top:5px }
 #kit-form fieldset { margin:0;padding:0;border:0;min-width:0 }
@@ -92,19 +89,18 @@
 .extras {border-top:1px solid #e8e7e5;margin-top:3px;padding-top:4px}
 .extras-title,.toy-tones,.room-measure {display:flex;align-items:center;justify-content:space-between}
 .extras-title h2 {font:400 29px/1 var(--display);letter-spacing:-.032em}
-#all-parts,#back-to-kit,#kit-form #get-usdz {font-size:14px;min-height:44px;padding:0 16px;text-decoration:none;background:#f5f5f6}
+#back-to-kit,#kit-form #get-usdz {font-size:14px;min-height:44px;padding:0 16px;text-decoration:none;background:#f5f5f6}
 .kit-cards {display:flex;gap:12px;margin:6px calc(-1 * var(--side)) 0;padding:4px var(--side) 6px;overflow:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:var(--side);overscroll-behavior-inline:contain}
 .kit-cards::-webkit-scrollbar,#kit-dialog::-webkit-scrollbar { display:none }
 /* The card radius and the control's center share a single value. */
-.toy-cell {--corner:27px;position:relative;flex:0 0 clamp(148px,42%,192px);scroll-snap-align:start;isolation:isolate;border-radius:var(--corner);background:#f5f4f3}
-.toy-cell:has(.add-one[aria-pressed=true]) {box-shadow:inset 0 0 0 1.5px var(--ink);background:#faf9f7}
+.toy-cell {--corner:27px;position:relative;flex:0 0 clamp(148px,42%,192px);scroll-snap-align:start;isolation:isolate;border-radius:var(--corner)}
 .kit-card {width:100%;height:100%;border-radius:inherit;display:grid;grid-template-rows:1fr 54px;text-align:left;align-items:center}
 .kit-card img {width:73%;height:106px;object-fit:contain;justify-self:center;filter:drop-shadow(0 5px 3px #4123171c);pointer-events:none;margin-top:8px}
 .kit-card[data-item=chase] img {scale:1.25}
 .kit-card span {margin:0 46px 0 15px;line-height:1.13;font-size:14px;letter-spacing:-.025em}
 .add-one {position:absolute;bottom:calc(var(--corner) - 22px);right:calc(var(--corner) - 22px);width:44px;height:44px;display:grid;place-items:center;border-radius:50%;z-index:1}
 .add-one::before,.add-one svg {grid-area:1/1}
-.add-one::before {content:"";width:32px;height:32px;border-radius:50%;background:white;box-shadow:0 1px 4px #211b1410}
+.add-one::before {content:"";width:32px;height:32px;border-radius:50%;background:#f2f2f3}
 .add-one .icon {width:18px;height:18px;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .add-one[aria-pressed=true]::before {background:var(--ink)}
 .add-one[aria-pressed=true] svg {color:white}
@@ -129,11 +125,9 @@
 #cart-dialog .button {border-radius:999px}
 #cart-items .mini-rug {max-width:calc(165px * var(--ratio));justify-self:center}
 .dismiss svg {rotate:45deg}
-.toy-object {display:grid;place-items:center;height:clamp(144px,30dvh,315px);background:#f6f5f3;border-radius:calc(var(--corner) - 12px);margin:-12px}
-.toy-object img {width:76%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 6px 5px #4123171c)}
-.toy-views {display:flex;gap:8px;justify-content:center;margin:20px 0 14px}
-.toy-views button {font-size:14px;min-height:42px;padding:0 16px;border-radius:22px}
-.toy-views [aria-pressed=true] {background:#efefef}
+#toy-dialog .dismiss::before { content:none }
+.toy-object {display:grid;place-items:center;height:clamp(144px,30dvh,315px);margin:0 0 14px}
+.toy-object img {width:78%;height:100%;min-height:0;object-fit:contain;filter:drop-shadow(0 6px 5px #4123171c)}
 #toy-title,.room-head h2 {font:400 clamp(27px,7.6vw,36px)/1.05 var(--display);letter-spacing:-.035em}
 #toy-dialog p,.room-info {font-size:15px;line-height:1.4;margin:10px 0;color:#59595e}
 .toy-tones {margin:10px 0 15px;gap:8px;font-size:14px}
@@ -146,7 +140,7 @@
   #kit-form .spec-row label {display:flex;flex-direction:column;justify-content:center;font-size:12px}
   .pile-options span {font-size:12px}
   #kit-form .pile-field {gap:6px}
-  #toy-dialog {padding:20px}.toy-object {margin:-8px}
+  #toy-dialog {padding:20px}
 }
 @media (min-aspect-ratio:11/10) and (min-width:600px) {
   #kit-dialog[open] {display:grid;grid-template-columns:1fr minmax(300px,42%);align-items:start}

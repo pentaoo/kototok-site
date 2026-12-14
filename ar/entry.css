@@ -46,7 +46,7 @@
 @media (prefers-reduced-motion: reduce) {
   .entry-note, .entry-note.visible { transition: none }
 }
-[data-preview-room][aria-busy=true], #turn-kit[aria-busy=true] { cursor: progress }
+[data-preview-room][aria-busy=true] { cursor: progress }
 #kit-form #get-usdz { margin-block: 0 }
 #kit-entry-note { --offset: calc(var(--buy-height) + var(--safe) + 10px) }
 /* The photo spans 336 cm. Allow for the transparent binding around the thumbnail. */
@@ -55,20 +55,34 @@
 
 /* Reserve the colour and size rows, fitting button and padding above the
    sticky purchase bar. On taller phones include the pile row and its margin. */
-@media (max-width: 599px), (max-aspect-ratio: 1/1) {
+@media (max-width: 599px), (aspect-ratio < 11/10) {
   #kit-entry-note {
     width: min(440px, 100% - var(--side) * 2); max-width: none;
   }
-  #kit-dialog .kit-stage {
+  #kit-dialog {
     --controls-height: 215px;
-    max-height: max(180px, 100dvh - var(--controls-height) - 3 * var(--gap)
-      - var(--buy-height) - var(--safe) - var(--warning-height, 0px));
+    --stage-limit: calc(100dvh - var(--controls-height) - 3 * var(--gap)
+      - var(--buy-height) - var(--safe));
+    --stage-height: max(min(180px, 36dvh), min(53dvh, var(--stage-limit)));
+    scroll-padding-top: calc(var(--stage-height) + 10px);
+    overflow-anchor: none;
   }
-  /* The warning appears on blur, between pointer down and click. Keep the
-     action under the finger so the existing validator can focus the field. */
-  #kit-dialog:has(#size-warning:not([hidden])) .kit-stage { --warning-height: 44px }
+  #kit-dialog .kit-stage {
+    position: sticky; top: 0; height: var(--stage-height); z-index: 4;
+    background: white;
+  }
+  #kit-dialog .kit-stage::after {
+    content: ""; pointer-events: none; position: absolute;
+    inset: 100% 0 auto; height: 18px;
+    background: linear-gradient(white, #ffffff00);
+  }
+  #kit-dialog .kit-cards { padding-bottom: 20px }
+  @media (max-height: 540px) {
+    #kit-dialog { --stage-height: 35dvh }
+    #kit-dialog .kit-stage { padding-top: var(--top) }
+  }
   @media (min-height: 700px) {
-    #kit-dialog .kit-stage { --controls-height: calc(215px + 44px + 14px) }
+    #kit-dialog { --controls-height: calc(215px + 44px + 14px) }
   }
 }
 @media (hover: hover) {
