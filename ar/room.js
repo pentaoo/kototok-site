@@ -1,20 +1,45 @@
 (() => {
-  const panel=$('#room-dialog'), info=$('.room-info'), stage=$('#room-stage');
-
-  const overlay=$('#room-rug'),ar=$('#ios-open'),xr=$('#webxr-open');
-  const download=$('#get-usdz'),loading=$('#ready-ar'),copy=$('#copy-room');
+  const panel=$('#room-dialog'),ar=$('#ios-open'),download=$('#get-usdz');
+  const banner=$('#try-room [data-preview-room]'),card=$('#kit-form [data-preview-room]');
+  const cube=$('#turn-kit'),root=$('#xr-hud');
+  const kitNote=$('#kit-entry-note'),bannerNote=$('#banner-entry-note');
   const params=new URLSearchParams(location.search);
   const direct=params.get('ar')==='1';
-  const phone=direct||(window.top===window&&location.protocol!=='file:'&&navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse) and (max-width:1024px)').matches);
+  const phone=(window.top===window&&location.protocol!=='file:'&&navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse) and (max-width:1024px)').matches);
   const canApple=!!ar.relList.supports?.('ar')&&(navigator.maxTouchPoints>0||/iPhone|iPod|iPad/.test(navigator.userAgent));
   const permissions=document.permissionsPolicy||document.featurePolicy;
   const permitted=feature=>window.isSecureContext&&permissions?.allowsFeature?.(feature)!==false;
-  const canXR=!!navigator.xr&&location.protocol!=='file:'&&permitted('xr-spatial-tracking');
+  const canXR=!!navigator.xr?.requestSession&&location.protocol!=='file:'&&permitted('xr-spatial-tracking');
 
-  let basicXR=false,away=false,attempt;
-  let x=.55,y=.24,angle=90,assetURL,exporter,generation=0,bannerKey;
-  const message=text=>info.textContent=text;
-  const clip=(n,a,b)=>Math.max(a,Math.min(n,b));
+  let basicXR=false,away=false,attempt,busy,assetURL,stockTask,exporter,generation=0,bannerKey;
+  // Probe without requesting the camera. Never await the probe in the tap handler.
+  let supported=canXR;
+  if(canXR&&!canApple&&navigator.xr.isSessionSupported){
+    navigator.xr.isSessionSupported('immersive-ar').then(ok=>{supported=ok}).catch(()=>{});
+  }
+  // The old sample dialog is never presented. The viewer still reads its open
+  // flag when synchronising a model outside the kit and pausing preview light.
+  panel.hidden=true;
+  download.type='button';
+  kitNote.after(download);
+  cube.setAttribute('aria-describedby',kitNote.id);
+  function message(text){
+    const note=dialog.open?kitNote:bannerNote;
+    note.textContent=text;
+    if(text)note.scrollIntoView({block:'nearest'});
+  }
+  function loading(button){
+    if(busy){
+      busy.removeAttribute('aria-busy');
+      busy.querySelector('.entry-label').textContent='Примерить в комнате';
+      cube.removeAttribute('aria-busy');
+    }
+    busy=button;
+    if(!busy)return;
+    busy.setAttribute('aria-busy','true');
+    if(busy===card)cube.setAttribute('aria-busy','true');
+    busy.querySelector('.entry-label').textContent='Открываем камеру…';
+  }
   function refreshBanner(){
     const detail=kitViewer.current();
     const key=detail.color+detail.pile;
@@ -25,42 +50,27 @@
   refreshBanner();
   document.addEventListener('koto-config',refreshBanner);
 
-  // The furnished sample is separate from the metric tracking session.
-  function paint(){
-    overlay.style.width=kitViewer.current().widthCm*1.088/336*100+'%';
-    overlay.style.left=x*100+'%';overlay.style.top=y*100+'%';
-    overlay.style.transform='rotate('+angle+'deg)';
+  function releaseFile(){
+    if(assetURL)URL.revokeObjectURL(assetURL);
+    assetURL=null;stockTask=null;ar.removeAttribute('href');
+    download.disabled=false;download.textContent='Сохранить для iPhone';
   }
-  function refreshRoom(){
-    const current=kitViewer.current();
-    overlay.replaceChildren(kitViewer.thumbnail(current));
-    $('.room-measure span').textContent=current.widthCm+' × '+current.lengthCm+' см · Ворс '+current.pile+' мм';
-    // At 90° the width runs vertically in the 336 × 285.6 cm sample room.
-    x=.55;y=clip(current.widthCm*1.088/285.6/2+.03,.24,.5);angle=90;paint();
-    return current;
-  }
-  let drag;
-  overlay.addEventListener('pointerdown',e=>{
-    if(e.button!==0||drag)return;
-    drag={id:e.pointerId,x,y,clientX:e.clientX,clientY:e.clientY,rect:stage.getBoundingClientRect()};
-    overlay.setPointerCapture(e.pointerId);
+  let configuration=JSON.stringify(kitViewer.current());
+  document.addEventListener('koto-config',()=>{
+    const next=JSON.stringify(kitViewer.current());
+    if(next===configuration)return;
+    configuration=next;
+    if(!attempt){
+      generation++;
+      releaseFile();loading(null);
+    }
+    bannerNote.textContent=kitNote.textContent='';
+    download.hidden=true;
   });
-  overlay.addEventListener('pointermove',e=>{
-    if(drag?.id!==e.pointerId)return;
-    x=clip(drag.x+(e.clientX-drag.clientX)/drag.rect.width,.03,.97);
-    y=clip(drag.y+(e.clientY-drag.clientY)/drag.rect.height,.03,.97);
-    paint();
-  });
-  overlay.addEventListener('lostpointercapture',()=>{drag=null});
-  overlay.addEventListener('keydown',e=>{
-    const d={ArrowLeft:[-.03,0],ArrowRight:[.03,0],ArrowUp:[0,-.03],ArrowDown:[0,.03]}[e.key];
-    if(!d)return;e.preventDefault();x=clip(x+d[0],.03,.97);y=clip(y+d[1],.03,.97);paint();
-  });
-  $('#rotate-room').onclick=()=>{angle=(angle+45)%360;paint()};
   function loadExporter(){
     if(!exporter)exporter=new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src='kit-apple.js?v=ar3';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
+      s.src='kit-apple.js?v=7ed564f14a';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
     });
     return exporter;
   }
@@ -83,6 +93,8 @@
     const id=generation;
     download.disabled=true;download.textContent='Готовим модель…';
     try{
+      await kitViewer.start3D();
+      if(id!==generation)return;
       const url=await prepare(id);
       if(id!==generation||!url)return;
       const link=document.createElement('a'),s=kitViewer.current();
@@ -92,27 +104,22 @@
     finally{if(id===generation){download.disabled=false;download.textContent='Сохранить для iPhone'}}
   };
 
-  function state(kind,hint){
-    panel.classList.toggle('has-ar',kind==='ios'||kind==='xr');
-    panel.classList.toggle('is-phone',phone);
-    ar.hidden=kind!=='ios';xr.hidden=kind!=='xr';loading.hidden=kind!=='loading';
-    download.hidden=phone||canApple||!kitViewer.scene();
-    copy.hidden=kind!=='unsupported'||!phone||location.protocol!=='https:';
-    copy.textContent='Скопировать ссылку';
-    $('#room-heading').textContent=phone?'Примерить дома':'Примерка';
-    message(hint);
-  }
-  copy.onclick=async()=>{
-    try{await navigator.clipboard.writeText(location.href);copy.textContent='Ссылка скопирована'}
-    catch{window.prompt('Скопируйте ссылку',location.href)}
-  };
   function backToKit(){
-    if(!panel.open)return;
-    panel.close();
-    if(!dialog.open)openKit($('#try-room [data-preview-room]'));
+    if(!dialog.open)openKit(banner);
     dialog.scrollTop=0;
+    card.focus({preventScroll:true});
+  }
+  function unavailable(){
+    message(phone||!dialog.open?
+      'Здесь AR недоступна. Откройте страницу в Safari на iPhone или в Chrome на Android с ARCore.':
+      'Для примерки откройте страницу на телефоне. Для iPhone можно сохранить 3D-файл.');
+    if(dialog.open&&!phone){
+      download.hidden=false;
+      download.scrollIntoView({block:'nearest'});
+    }
   }
   function failure(error,request){
+    if(!supported)return unavailable();
     if(request&&!basicXR&&['NotSupportedError','TypeError'].includes(error.name)){
       basicXR=true;
       message('Часть датчиков недоступна. Нажмите ещё раз для примерки 1:1 без проверки границ пола.');
@@ -134,20 +141,20 @@
     // Even a discarded tab can restore this draft without adding to the cart.
     try{localStorage.setItem(storageKey,JSON.stringify({...attempt.initial,...attempt.size}))}catch{}
   });
-  const currentRoom=run=>run.id===generation&&panel.open;
+  const currentRoom=run=>run.id===generation&&run.fromKit===dialog.open;
   function finish(run){
     if(away||run!==attempt)return;
-    attempt=null;xr.disabled=false;
+    attempt=null;panel.open=false;loading(null);
+    const current=currentRoom(run);
     if(run.size){
       const {widthCm,lengthCm}=run.size,now=kitViewer.current();
       // A slow end after dismissal must not overwrite edits made back in the card.
       if(now.widthCm===run.initial.widthCm&&now.lengthCm===run.initial.lengthCm&&
         (widthCm!==now.widthCm||lengthCm!==now.lengthCm)){
         kitViewer.setSize(widthCm,lengthCm);
-        if(panel.open)refreshRoom();
       }
     }
-    if(!currentRoom(run))return;
+    if(!current)return;
     if(run.error)failure(run.error,false);
     else backToKit();
   }
@@ -166,7 +173,7 @@
     if(!run||run.stopping||run.ended)return;
     if(!run.session){
       // requestSession cannot be cancelled. Its result belongs only to this run.
-      attempt=null;xr.disabled=false;
+      attempt=null;loading(null);
       return;
     }
     // The HUD disables Done while its own session.end() is pending. A pagehide
@@ -175,11 +182,10 @@
     run.stopping=true;
     endSession(run.session).then(()=>ended(run));
   }
-  xr.onclick=async()=>{
-    if(away||attempt||xr.disabled||xr.hidden||!panel.open)return;
-    const run=attempt={id:generation,initial:kitViewer.current()};
-    xr.disabled=true;
-    const root=$('#xr-hud');
+  async function startXR(){
+    const run=attempt={id:generation,initial:kitViewer.current(),fromKit:dialog.open};
+    // Keep the native overlay in the active focus scope, even with the card open.
+    (dialog.open?dialog:document.body).append(root);
     const optionalFeatures=basicXR?['dom-overlay']:['dom-overlay','anchors','local-floor','plane-detection'];
     const options={requiredFeatures:['hit-test'],optionalFeatures,domOverlay:{root}};
     if(!basicXR&&params.get('depth')==='1'&&window.XRFrame&&'getDepthInformation' in XRFrame.prototype){
@@ -188,10 +194,20 @@
     }
     try{
       // Request directly in the tap handler. Only another tap can retry.
-      const session=await navigator.xr.requestSession('immersive-ar',options);
-      if(run!==attempt||!currentRoom(run)||away){await endSession(session);return}
+      const request=navigator.xr.requestSession('immersive-ar',options);
+      const ready=kitViewer.start3D();
+      const session=await request;
+      if(run!==attempt||!currentRoom(run)||away){
+        if(run===attempt)stopXR();
+        await endSession(session);return;
+      }
       run.session=session;
       session.addEventListener('end',()=>ended(run),{once:true});
+      await ready;
+      if(run.stopping||run.ended||run!==attempt)return;
+      if(!currentRoom(run)){stopXR();return}
+      panel.open=true;
+      syncKit();
       const viewer=kitViewer.scene(),model=await viewer.roomModel();
       if(run.stopping||run.ended||!currentRoom(run)){
         model.userData?.disposeAR?.();
@@ -199,6 +215,18 @@
       }
       // showXR resolves at startup. The end event releases the launch lock.
       await viewer.showXR(session,model,root);
+      // Older cached 3D bundles also append the scale on each resize.
+      const label=$('#xr-size'),suffix=' · 1:1';
+      if(!run.ended&&label.textContent.endsWith(suffix)){
+        const trim=()=>{
+          const text=label.firstChild;
+          if(text?.data?.endsWith(suffix))text.deleteData(text.length-suffix.length,suffix.length);
+        };
+        trim();
+        const observer=new MutationObserver(trim);
+        observer.observe(label,{childList:true});
+        session.addEventListener('end',()=>observer.disconnect(),{once:true});
+      }
     }catch(error){
       // showXR can end the session itself before rejecting its startup promise.
       if(run!==attempt||run.stopping)return;
@@ -206,76 +234,92 @@
       else if(currentRoom(run))failure(error,true);
       stopXR();
     }
-  };
-  async function open(){
-    if(away||panel.open||(dialog.open&&!kitViewer.validate(true)))return;
-    // close is queued and may still belong to a previous opening of this dialog.
-    resetRoom();
-    const id=generation;
-    panel.showModal();panel.scrollTop=0;syncKit();
-    const current=refreshRoom();
-    xr.disabled=!!attempt;
-    state('loading','Готовим ковёр в масштабе 1:1…');
+  }
+  async function prepareStock(id){
+    const current=kitViewer.current();
     const preset=document.documentElement.dataset.baseRug;
     const key=current.widthCm+'x'+current.lengthCm;
     const stock={'57x86':preset,'120x160':'rug-120x160.usdz','160x230':'rug-160x230.usdz'};
     const readyFile=preset&&current.color==='lavender'&&current.pile===8&&!current.modules.length&&stock[key];
-    try{
-      if(canApple){
-        let src=readyFile?readyFile+'?v=3':null;
-        // A static host may serve USDZ as application/octet-stream. Quick Look
-        // needs model/vnd.usdz+zip. Use a typed blob and fall back to local export.
-        if(src&&document.documentElement.hasAttribute('data-static-rug')){
-          try{
-            const response=await fetch(src);
-            if(!response.ok||response.headers.get('content-type')?.includes('text/html'))throw Error('USDZ unavailable');
-            const file=await response.blob();
-            if(id!==generation)return;
-            if(file.type!=='model/vnd.usdz+zip'){
-              src=assetURL=URL.createObjectURL(new Blob([file],{type:'model/vnd.usdz+zip'}));
-            }
-          }catch{src=null}
-          if(id!==generation)return;
+    if(!readyFile)return;
+    let src=readyFile+'?v=7ed564f14a';
+    // A static host may serve USDZ as application/octet-stream. Quick Look
+    // needs model/vnd.usdz+zip. Use a typed blob and fall back to local export.
+    if(document.documentElement.hasAttribute('data-static-rug')){
+      try{
+        const response=await fetch(src);
+        if(!response.ok||response.headers.get('content-type')?.includes('text/html'))return;
+        const file=await response.blob();
+        if(id!==generation)return;
+        if(file.type!=='model/vnd.usdz+zip'){
+          src=assetURL=URL.createObjectURL(file.slice(0,file.size,'model/vnd.usdz+zip'));
         }
-        if(!src){
-          await kitViewer.start3D();if(id!==generation)return;
-          src=await prepare(id);
-        }
+      }catch{return}
+    }
+    ar.href=src+'#allowsContentScaling=0';
+  }
+  // Warm only the matching packaged file as the button comes into view.
+  // A ready Quick Look link can be activated synchronously in the first tap.
+  if(canApple&&document.documentElement.dataset.baseRug&&!navigator.connection?.saveData){
+    const near=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting))stockTask??=prepareStock(generation);
+    },{rootMargin:'200px'});
+    near.observe(banner);near.observe(card);
+  }
+  async function quickLook(id){
+    if(!ar.hasAttribute('href')){
+      await (stockTask??=prepareStock(id));
+      if(id!==generation)return;
+      if(!ar.hasAttribute('href')){
+        await kitViewer.start3D();if(id!==generation)return;
+        panel.open=true;
+        try{syncKit()}finally{panel.open=false}
+        const src=await prepare(id);
         if(id!==generation)return;
         ar.href=src+'#allowsContentScaling=0';
-        state('ios','Наведите камеру на пол и медленно подвигайте телефон. Ковёр появится в масштабе 1:1.');
+      }
+      if(navigator.userActivation?.isActive===false){
+        message('Ковёр готов. Нажмите «Примерить в комнате» ещё раз.');
         return;
       }
-      const supported=canXR&&await navigator.xr.isSessionSupported('immersive-ar');
-      if(id!==generation)return;
-      if(supported||!phone)await kitViewer.start3D();
-      if(id!==generation)return;
-      if(supported&&kitViewer.scene()){
-        state('xr','Наведите камеру на пол и задержите телефон на секунду. Ковёр ляжет на пол в масштабе 1:1.');
-        return;
-      }
-      state('unsupported',phone?'Здесь AR недоступна. Откройте ссылку в Safari на iPhone или в Chrome на Android с ARCore.':
-        'Для примерки в масштабе 1:1 откройте сайт на телефоне. На iPhone можно открыть файл ковра в AR.');
-    }catch{
-      if(id===generation)state('unsupported','Не удалось подготовить AR. Откройте сайт в Safari на iPhone или Chrome на Android и попробуйте ещё раз.');
     }
+    (dialog.open?dialog:document.body).append(ar);
+    ar.click();
   }
-  function resetRoom(){
-    generation++;drag=null;
+  async function open(){
+    if(away||busy||attempt||(dialog.open&&!kitViewer.validate(true)))return;
+    message('');
+    if(!canApple&&!supported)return unavailable();
+    loading(dialog.open?card:banner);
+    if(!canApple)return startXR();
+    const id=generation;
+    try{await quickLook(id)}
+    catch{if(id===generation)message('Не удалось подготовить ковёр. Попробуйте ещё раз в Safari.')}
+    finally{if(id===generation)loading(null)}
+  }
+  function cancel(){
+    generation++;
     stopXR();
-    download.disabled=false;download.textContent='Сохранить для iPhone';
-    if(assetURL)URL.revokeObjectURL(assetURL);
-    assetURL=null;ar.removeAttribute('href');
+    releaseFile();loading(null);
   }
-  $('#back-to-kit').onclick=backToKit;
-  $('#room-dialog .dismiss').onclick=()=>panel.close();
-  panel.addEventListener('close',()=>{if(!panel.open)resetRoom()});
-  window.addEventListener('pagehide',()=>{away=true;stopXR()});
+  dialog.addEventListener('close',()=>{
+    if(!dialog.open){
+      cancel();kitNote.textContent='';download.hidden=true;
+    }
+  });
+  window.addEventListener('pagehide',()=>{
+    away=true;
+    if(attempt)stopXR();
+    else cancel();
+  });
   window.addEventListener('pageshow',()=>{
     away=false;
     if(attempt?.ready)finish(attempt);
   });
-  $('#turn-kit').onclick=open;
+  cube.onclick=open;
   all('[data-preview-room]').forEach(button=>button.onclick=open);
-  if(direct)open();
+  // A QR navigation has no user gesture. Land on the same one-tap entry.
+  if(direct)document.addEventListener('DOMContentLoaded',()=>{
+    (banner.getClientRects().length?$('#try-room'):$('#shades')).scrollIntoView();
+  },{once:true});
 })();

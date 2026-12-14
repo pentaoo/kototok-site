@@ -48,7 +48,8 @@ function setupRoom() {
   const stage = $('.room-stage');
   const scenes = all('.room-scene');
   const videos = all('.room-scene video');
-  const copy = $('.room-copy');
+  const captions = scenes.map(scene => scene.querySelector('.room-copy'));
+  const tools = $('.room-tools');
   const choices = all('.room-tools .switch button');
   const play = $('.room-play');
   const portrait = matchMedia('(max-aspect-ratio: 1/1)');
@@ -64,6 +65,18 @@ function setupRoom() {
   const resumeAt = new Map();
   const completed = new Set();
   const clamp = n => Math.min(1, Math.max(0, n));
+
+  // On phones the caption sits below the film. Keep it outside the moving
+  // clip so a stopped or reversed swipe always shows one complete caption.
+  function layoutCaptions() {
+    captions.forEach((caption, i) => {
+      if (portrait.matches) stage.insertBefore(caption, tools);
+      else scenes[i].prepend(caption);
+      caption.hidden = portrait.matches && i !== active;
+    });
+  }
+  if (portrait.matches) layoutCaptions();
+  portrait.addEventListener('change', layoutCaptions);
 
   function controls() {
     const replay = completed.has(videos[active]);
@@ -123,17 +136,24 @@ function setupRoom() {
       pinned = rect.top <= header.offsetHeight + 2 && rect.bottom >= header.offsetHeight + height - 2;
     }
     progress = reduced.matches || !distance ? active : last * clamp((header.offsetHeight - rect.top) / distance);
-    active = Math.round(progress);
-    const top = copy.offsetTop;
-    const size = copy.offsetHeight;
-    const copyEdge = y => clamp((y * height - top) / size) * size;
-    // One moving boundary for the film and its caption, including on the way back.
+    // The subjects in the overhead mobile shots are above the sofa. Switch
+    // the caption as the wipe crosses them, in either scroll direction.
     const edge = i => clamp((i - .2 - progress) / .6);
+    const next = Math.min(last, Math.floor(progress) + 1);
+    const focusY = portrait.matches ? Math.min(height / 2, rect.width * .4) : height / 2;
+    active = edge(next) * height <= focusY ? next : Math.floor(progress);
+    const top = portrait.matches ? 0 : captions[0].offsetTop;
+    const size = portrait.matches ? 0 : captions[0].offsetHeight;
+    const copyEdge = y => clamp((y * height - top) / size) * size;
+    // On wide screens the caption follows the same wipe as the film.
     scenes.forEach((scene, i) => {
-      const travel = copyEdge(edge(i)) + copyEdge(edge(i + 1)) - size;
       scene.style.setProperty('--edge', edge(i) * 100 + '%');
-      scene.style.setProperty('--shift', travel * (portrait.matches ? 1 : .53) + 'px');
+      if (!portrait.matches) {
+        const travel = copyEdge(edge(i)) + copyEdge(edge(i + 1)) - size;
+        scene.style.setProperty('--shift', travel * .53 + 'px');
+      }
       if (choices[i].getAttribute('aria-pressed') !== String(i === active)) {
+        captions[i].hidden = portrait.matches && i !== active;
         scene.setAttribute('aria-hidden', String(i !== active));
         choices[i].setAttribute('aria-pressed', String(i === active));
       }

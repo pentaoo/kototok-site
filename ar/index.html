@@ -17,21 +17,21 @@
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="./assets/kototok/photo-draft/hero.jpg">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
-  <link rel="stylesheet" href="./rug-fan.css">
-  <link rel="stylesheet" href="./landing.css">
+  <link rel="stylesheet" href="./rug-fan.css?v=7ed564f14a">
+  <link rel="stylesheet" href="./landing.css?v=7ed564f14a">
   <script defer src="./vendor/scroll-video/scroll-video.js"></script>
-  <link rel="stylesheet" href="variant.css?v=ar3">
-  <script defer src="landing.js?v=ar3"></script>
-  <script defer src="variant.js?v=ar3"></script>
-  <link rel="stylesheet" href="mobile.css?v=ar3">
-  <link rel="stylesheet" href="kit.css?v=ar3">
-  <link rel="stylesheet" href="fit-handles.css?v=ar3">
-  <link rel="stylesheet" href="sizes.css?v=ar3">
-  <link rel="stylesheet" href="entry.css?v=ar3">
-  <script defer src="kit.js?v=ar3"></script>
-  <script defer src="room.js?v=ar3"></script>
-  <script defer src="mobile.js?v=ar3"></script>
-  <script defer src="fan.js?v=ar3"></script>
+  <link rel="stylesheet" href="variant.css?v=7ed564f14a">
+  <script defer src="landing.js?v=7ed564f14a"></script>
+  <script defer src="variant.js?v=7ed564f14a"></script>
+  <link rel="stylesheet" href="mobile.css?v=7ed564f14a">
+  <link rel="stylesheet" href="kit.css?v=7ed564f14a">
+  <link rel="stylesheet" href="fit-handles.css?v=7ed564f14a">
+  <link rel="stylesheet" href="sizes.css?v=7ed564f14a">
+  <link rel="stylesheet" href="entry.css?v=7ed564f14a">
+  <script defer src="kit.js?v=7ed564f14a"></script>
+  <script defer src="room.js?v=7ed564f14a"></script>
+  <script defer src="mobile.js?v=7ed564f14a"></script>
+  <script defer src="fan.js?v=7ed564f14a"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -93,9 +93,7 @@
       </figure>
     </section>
 
-    <a class="interlude" href="#day">Один день с Кототоком<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-
-    <section id="day" class="room" aria-label="Один день с Кототоком">
+    <section id="day" class="room" aria-label="Ковёр в интерьере">
       <div class="room-stage">
         <div class="room-scene">
           <div class="room-copy">
@@ -115,7 +113,7 @@
           </div>
           <video muted loop playsinline preload="none" data-film="steps-room" aria-label="Малыш шагает по ковру к маме. Она обнимает его и снова раскрывает руки"></video>
         </div>
-        <div class="room-scene" aria-hidden="true">
+        <div class="room-scene room-evening" aria-hidden="true">
           <div class="room-copy">
             <div>
               <h2>Вечер вдвоём</h2>
@@ -163,11 +161,12 @@
       <div class="room-text">
         <h2 id="try-heading">А у вас дома?</h2>
         <p>Посмотрите через камеру телефона, как ковёр ляжет на пол, и подберите размер.</p>
-        <button type="button" class="room-window" data-preview-room aria-haspopup="dialog" aria-controls="room-dialog">
+        <button type="button" class="room-window" data-preview-room aria-describedby="banner-entry-note">
           <img src="parts/floor.webp" alt="" width="1536" height="1305" loading="lazy">
           <span class="rug-in-room" aria-hidden="true"></span>
-          <span class="room-action"><svg class="icon" aria-hidden="true"><use href="#room-cube"/></svg>Примерить в комнате</span>
+          <span class="room-action"><svg class="icon" aria-hidden="true"><use href="#room-cube"/></svg><span class="entry-label">Примерить в комнате</span></span>
         </button>
+        <p id="banner-entry-note" class="entry-note" role="status"></p>
       </div>
     </section>
 
@@ -275,9 +274,10 @@
           <label>Длина<span><input inputmode="decimal" autocomplete="off" type="text" name="lengthCm" value="160" aria-label="Длина в сантиметрах" aria-describedby="size-warning">см</span></label>
         </div>
         <p id="size-warning" role="status" hidden></p>
-        <button type="button" class="room-action" data-preview-room aria-haspopup="dialog" aria-controls="room-dialog">
-          <svg class="icon" aria-hidden="true"><use href="#room-cube"/></svg>Примерить в комнате
+        <button type="button" class="room-action" data-preview-room aria-describedby="kit-entry-note">
+          <svg class="icon" aria-hidden="true"><use href="#room-cube"/></svg><span class="entry-label">Примерить в комнате</span>
         </button>
+        <p id="kit-entry-note" class="entry-note" role="status"></p>
         <div class="pile-field" role="radiogroup" aria-label="Длина ворса">
           <span class="pile-key">Ворс</span>
           <div class="pile-options">
