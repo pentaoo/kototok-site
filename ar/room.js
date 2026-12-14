@@ -90,7 +90,7 @@
   function loadExporter(){
     if(!exporter)exporter=new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src='kit-apple.js?v=4c7bf1b40f';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
+      s.src='kit-apple.js?v=ed2f911096';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
     });
     return exporter;
   }
@@ -261,7 +261,7 @@
     const stock={'57x86':preset,'120x160':'rug-120x160.usdz','160x230':'rug-160x230.usdz'};
     const readyFile=preset&&current.color==='lavender'&&current.pile===8&&!current.modules.length&&stock[key];
     if(!readyFile)return;
-    let src=readyFile+'?v=4c7bf1b40f';
+    let src=readyFile+'?v=ed2f911096';
     // A static host may serve USDZ as application/octet-stream. Quick Look
     // needs model/vnd.usdz+zip. Use a typed blob and fall back to local export.
     if(document.documentElement.hasAttribute('data-static-rug')){

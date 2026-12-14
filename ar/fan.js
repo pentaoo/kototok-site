@@ -85,7 +85,9 @@
       release=setTimeout(unpin,200);
     }else if(!frame)frame=requestAnimationFrame(paint);
   }
-  const measurePin=new ResizeObserver(measure);
+  // Resizing the pin changes its ancestor's height. Wait for layout to settle
+  // before writing it, especially while WebKit is loading the mobile styles.
+  const measurePin=new ResizeObserver(()=>requestAnimationFrame(measure));
   function measure(){
     if(done)return;
     const h=pin.offsetHeight;

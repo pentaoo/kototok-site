@@ -195,6 +195,7 @@
   reduced.addEventListener('change', measure);
   window.addEventListener('resize',measure);
   window.addEventListener('pageshow', measure);
-  new ResizeObserver(measure).observe(section);
+  // The scrubber changes the section height. Only the carousel bounds matter here.
+  new ResizeObserver(measure).observe(stage);
   switchLayout();
 })();
