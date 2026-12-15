@@ -165,8 +165,8 @@ function setupRoom() {
   const resumeAt = new Map();
   const clamp = n => Math.min(1, Math.max(0, n));
 
-  // Wait for the close-up to be fully visible before the drop falls.
-  const revealingCare = () => videos[active].dataset.film === 'care' && progress < active - .2;
+  // On wide screens, wait for the wipe to finish before the drop falls.
+  const revealingCare = () => !portrait.matches && videos[active].dataset.film === 'care' && progress < active - .2;
 
   function updatePlayback() {
     videos.forEach((video, i) => {
@@ -175,8 +175,11 @@ function setupRoom() {
       if (needed && (nearby || visible) && !document.hidden) {
         const group = video.dataset.film === 'care' ? 'films/' : 'studio/';
         const file = './assets/kototok/day/room/' + group + video.dataset.film + (portrait.matches ? '-m' : '');
-        if (video.getAttribute('poster') !== file + '.webp') {
-          video.poster = file + '.webp';
+        // Invalidate the old landscape crop on phones for both the still and the film.
+        const revision = portrait.matches && group === 'studio/' ? '?v=portrait-2' : '';
+        const poster = file + '.webp' + revision;
+        if (video.getAttribute('poster') !== poster) {
+          video.poster = poster;
           if (video.hasAttribute('src')) {
             resumeAt.set(video, video.currentTime);
             video.removeAttribute('src');
@@ -185,7 +188,7 @@ function setupRoom() {
         }
         // The next film warms up just before the wipe. A paused visit only needs posters.
         if (!paused && !video.hasAttribute('src') && distance < .9) {
-          video.src = file + '.mp4';
+          video.src = file + '.mp4' + revision;
           video.preload = 'auto';
           const time = resumeAt.get(video);
           if (time) video.currentTime = time;
@@ -218,16 +221,18 @@ function setupRoom() {
       pinned = rect.top <= header.offsetHeight + 2 && rect.bottom >= header.offsetHeight + height - 2;
     }
     progress = reduced.matches || !distance ? active : last * clamp((header.offsetHeight - rect.top) / distance);
-    active = Math.round(progress);
-    const top = copy.offsetTop;
-    const size = copy.offsetHeight;
+    // A small dead band keeps a resting finger from reversing the dissolve.
+    if (!portrait.matches || Math.abs(progress - active) >= .55) active = Math.round(progress);
+    const top = portrait.matches ? 0 : copy.offsetTop;
+    const size = portrait.matches ? 0 : copy.offsetHeight;
     const copyEdge = y => clamp((y * height - top) / size) * size;
-    // One moving boundary for the film and its caption, including on the way back.
     const edge = i => clamp((i - .2 - progress) / .6);
     scenes.forEach((scene, i) => {
-      const travel = copyEdge(edge(i)) + copyEdge(edge(i + 1)) - size;
-      scene.style.setProperty('--edge', edge(i) * 100 + '%');
-      scene.style.setProperty('--shift', travel * (portrait.matches ? 1 : .53) + 'px');
+      if (!portrait.matches) {
+        const travel = copyEdge(edge(i)) + copyEdge(edge(i + 1)) - size;
+        scene.style.setProperty('--edge', edge(i) * 100 + '%');
+        scene.style.setProperty('--shift', travel * .53 + 'px');
+      }
       if (choices[i].getAttribute('aria-pressed') !== String(i === active)) {
         scene.setAttribute('aria-hidden', String(i !== active));
         choices[i].setAttribute('aria-pressed', String(i === active));

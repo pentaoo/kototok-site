@@ -159,6 +159,18 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
     --caption: clamp(110px, 34% - var(--tools), 204px);
   }
   .room-stage { container: room / size }
+  /* Keep the previous shot opaque under the dissolve in either direction. */
+  .room-scene + .room-scene { clip-path: none; transition: opacity .48s ease-in-out }
+  .room-scene:not([aria-hidden=true]) ~ .room-scene { opacity: 0 }
+  /* Fade the entire caption out before the next one appears. */
+  .room-copy { transition: opacity .26s ease-out .14s, visibility 0s .14s }
+  .room-scene[aria-hidden=true] .room-copy {
+    opacity: 0; visibility: hidden;
+    transition: opacity .14s ease-in, visibility 0s .14s;
+  }
+  @starting-style {
+    .room-stage > .room-copy { opacity: 0 }
+  }
   /* Mirror the overhead footage and its poster together. The binding is
      64% down the portrait master. Crop from the sofa side first. */
   .room-scene video {
@@ -176,7 +188,7 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
     inset: auto var(--gutter) var(--tools); width: auto; mask-image: none;
     height: var(--caption);
   }
-  .room-copy > div { justify-content: flex-start }
+  .room-copy > div { justify-content: flex-start; transform: none }
   .room-copy h2 { max-width: none; font-size: clamp(30px,min(10.3vw,5.6cqh),54px) }
   .room-copy p { margin-top: 10px; max-width: 35ch; font-size: clamp(16px,4.35vw,21px); line-height: 1.32 }
   .room-tools { padding-bottom: var(--safe) }
