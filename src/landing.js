@@ -163,16 +163,10 @@ function setupRoom() {
   let pinned = false;
   let viewportWidth = innerWidth;
   const resumeAt = new Map();
-  const completed = new Set();
   const clamp = n => Math.min(1, Math.max(0, n));
 
-  function controls() {
-    const replay = completed.has(videos[active]);
-    play.classList.toggle('playing', !paused && !replay);
-    play.classList.toggle('replay', replay);
-    const label = replay ? 'Повторить видео' : paused ? 'Воспроизвести видео' : 'Приостановить видео';
-    if (play.getAttribute('aria-label') !== label) play.setAttribute('aria-label', label);
-  }
+  // Wait for the close-up to be fully visible before the drop falls.
+  const revealingCare = () => videos[active].dataset.film === 'care' && progress < active - .2;
 
   function updatePlayback() {
     videos.forEach((video, i) => {
@@ -198,10 +192,8 @@ function setupRoom() {
           resumeAt.delete(video);
         }
       }
-      // Keep the drop visible for its whole duration. Never restart it on scroll.
       // Only the foreground film plays. Its neighbour holds its last frame during the wipe.
-      const ready = i === active && (video.loop || progress >= i - .2);
-      if (!visible || paused || document.hidden || !ready || completed.has(video)) {
+      if (!visible || paused || document.hidden || i !== active || revealingCare()) {
         if (!video.paused) video.pause();
       } else if (video.paused) {
         video.play().catch(error => {
@@ -212,7 +204,9 @@ function setupRoom() {
         });
       }
     });
-    controls();
+    play.classList.toggle('playing', !paused);
+    const label = paused ? 'Воспроизвести видео' : 'Приостановить видео';
+    if (play.getAttribute('aria-label') !== label) play.setAttribute('aria-label', label);
   }
 
   function paint() {
@@ -267,32 +261,21 @@ function setupRoom() {
     addEventListener('load', () => requestAnimationFrame(linked), {once:true});
     addEventListener('hashchange', linked);
   }
-  videos.forEach(video => video.addEventListener('ended', () => {
-    completed.add(video);
-    controls();
-  }));
   play.addEventListener('click', () => {
-    const video = videos[active];
-    if (!video.loop && progress < active - .2) jumpTo(active, 'smooth');
-    if (completed.has(video)) {
-      completed.delete(video);
-      resumeAt.delete(video);
-      video.currentTime = 0;
-      paused = false;
-    } else {
-      paused = !paused;
-    }
+    if (revealingCare()) jumpTo(active, 'smooth');
+    paused = !paused;
     updatePlayback();
   });
-  new IntersectionObserver(([entry]) => {
-    nearby = entry.isIntersecting;
+  // Restoring scroll can queue the initial and restored positions together.
+  new IntersectionObserver(entries => {
+    nearby = entries.at(-1).isIntersecting;
     if (nearby) {
       room.classList.add('nearby');
       paint();
     }
   }, {rootMargin:'320px 0px'}).observe(stage);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  new IntersectionObserver(entries => {
+    visible = entries.at(-1).isIntersecting;
     if (visible) paint();
     else updatePlayback();
   }).observe(stage);
