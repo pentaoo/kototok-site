@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111111">
-  <meta name="description" content="Кототок — ковёр для дома, где живёт электрический кот. Пока кот играет, ковёр снимает заряд с шерсти. Выберите цвет и аксессуары.">
+  <meta name="description" content="Пока кот точит когти, ковёр Кототок снимает электрический заряд с шерсти. Зелёный индикатор подскажет, когда кота можно погладить без искр.">
   <title>Кототок — Быть ближе</title>
   <meta property="og:site_name" content="Кототок">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="Кототок — Быть ближе">
-  <meta property="og:description" content="Один день на мягком ковре. От утренних гонок с роботом-пылесосом до вечера вдвоём.">
+  <meta property="og:description" content="Ковёр снимает электрический заряд с шерсти, чтобы вы могли гладить кота без искр.">
   <meta property="og:url" content="https://pentaoo.github.io/kototok-site/">
   <meta property="og:image" content="https://pentaoo.github.io/kototok-site/assets/kototok/photo-draft/hero.jpg">
   <meta property="og:image:alt" content="Кот на мягком ковре">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="./assets/kototok/photo-draft/hero.jpg">
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="./assets/kototok/photo-draft/hero.avif">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
   <link rel="stylesheet" href="./rug-fan.css">
   <link rel="stylesheet" href="./landing.css">
@@ -50,14 +50,25 @@
   <main>
     <section class="hero" id="home" aria-labelledby="hero-title">
       <div class="frames">
-        <img class="current" src="./assets/kototok/photo-draft/hero.jpg" alt="Кот обернулся к вам, стоя на мягком ковре" fetchpriority="high">
-        <img src="./assets/kototok/photo-draft/paw.jpg" alt="Кот вытягивает лапы и цепляется когтями за ворс" aria-hidden="true" fetchpriority="low">
-        <img src="./assets/kototok/photo-draft/pet.jpg" alt="Кот прикрыл глаза и подставил голову под ладонь" aria-hidden="true" fetchpriority="low">
+        <picture>
+          <source type="image/avif" srcset="./assets/kototok/photo-draft/hero.avif">
+          <img class="current" src="./assets/kototok/photo-draft/hero.jpg" alt="Кот обернулся к вам, стоя на мягком ковре" fetchpriority="high">
+        </picture>
+        <template id="story-frames">
+          <picture>
+            <source type="image/avif" srcset="./assets/kototok/photo-draft/paw.avif">
+            <img src="./assets/kototok/photo-draft/paw.jpg" alt="Кот вытягивает лапы и цепляется когтями за ворс" aria-hidden="true" fetchpriority="low">
+          </picture>
+          <picture>
+            <source type="image/avif" srcset="./assets/kototok/photo-draft/pet.avif">
+            <img class="pet" src="./assets/kototok/photo-draft/pet.jpg" alt="Кот прикрыл глаза и подставил голову под ладонь" aria-hidden="true" fetchpriority="low">
+          </picture>
+        </template>
       </div>
       <div class="intro">
         <div aria-live="polite" aria-atomic="true">
           <h1 id="hero-title">Быть ближе</h1>
-          <p id="hero-copy">Ковёр, который снимает заряд с шерсти кота.</p>
+          <p id="hero-copy">Ковёр снимает электрический заряд с шерсти, чтобы вы могли гладить кота без искр.</p>
         </div>
         <button id="story"><span class="play-icon" aria-hidden="true"></span><span>Смотреть историю</span></button>
       </div>
@@ -73,23 +84,25 @@
 
     <section class="split space" id="about" aria-labelledby="about-title">
       <div class="text">
-        <p class="label">Технология</p>
-        <h2 id="about-title">Прикосновение<br>без искры</h2>
-        <p>В мире Кототока кошки накапливают электричество. Пока кот потягивается и точит когти, волокна ковра отводят заряд. Свет в кромке подскажет, когда кота можно погладить.</p>
+        <h2 id="about-title">Когда можно погладить кота?</h2>
+        <p>Когда на шерсти копится заряд, от прикосновения может проскочить искра. Пока кот точит когти о ковёр, ворс отводит заряд. Как только полоска на кромке станет зелёной, протяните ладонь.</p>
       </div>
       <figure id="indicator" data-state="active">
         <div class="indicator-frame">
-          <img src="./assets/kototok/indicator/off.jpg" width="1120" height="630" alt="Световая полоска в кромке ковра" loading="lazy">
+          <picture>
+            <source type="image/avif" srcset="./assets/kototok/indicator/off.avif">
+            <img src="./assets/kototok/indicator/off.jpg" width="1120" height="630" alt="Короткий индикатор заряда в кромке ковра" loading="lazy">
+          </picture>
           <img class="light charging" src="./assets/kototok/indicator/active.jpg" alt="" loading="lazy">
           <img class="light ready" src="./assets/kototok/indicator/ready.jpg" alt="" loading="lazy">
         </div>
         <figcaption>
-          <div class="switch" role="group" aria-label="Состояние индикатора">
+          <div class="switch" role="group" aria-label="Индикатор снятия заряда">
             <button data-light="off" aria-pressed="false">Покой</button>
             <button data-light="active" aria-pressed="true">Разрядка</button>
             <button data-light="ready" aria-pressed="false">Готово</button>
           </div>
-          <p role="status">Янтарный свет означает, что ковёр принимает заряд.</p>
+          <p role="status">Индикатор светится янтарным, пока ковёр снимает заряд с шерсти.</p>
         </figcaption>
       </figure>
     </section>
@@ -100,7 +113,7 @@
           <div class="room-copy">
             <div>
               <h2>Утренние гонки</h2>
-              <p>У пылесоса по плану уборка. У кота — ещё один круг. Пока он бегает, ворс снимает заряд с шерсти.</p>
+              <p>Плотный ворс выдерживает кошачьи забеги. Робот-пылесос свободно проезжает по ковру.</p>
             </div>
           </div>
           <video muted loop playsinline preload="none" data-film="chase" aria-label="Полосатый кот обегает робота-пылесоса и уносится прочь"></video>
@@ -109,25 +122,25 @@
           <div class="room-copy">
             <div>
               <h2>Первые шаги</h2>
-              <p>Ещё шажок — и мама поймает. Под босыми пятками мягко пружинит густой ворс.</p>
+              <p>Малыш идёт к маме босиком. Под пятками мягко пружинит густой ворс.</p>
             </div>
           </div>
-          <video muted loop playsinline preload="none" data-film="steps" aria-label="Малыш шагает по ковру к маме. Она обнимает его и снова раскрывает руки"></video>
+          <video muted loop playsinline preload="none" data-film="steps-room" aria-label="Малыш шагает по ковру к маме. Она обнимает его и снова раскрывает руки"></video>
         </div>
         <div class="room-scene" aria-hidden="true">
           <div class="room-copy">
             <div>
               <h2>Вечер вдвоём</h2>
-              <p>Диван сегодня пустует. По краю ковра тянется тёплая полоска света. На неё хватило утренних гонок.</p>
+              <p>Малыш уснул. Родители включают подогрев, и край ковра рядом с ними мягко светится.</p>
             </div>
           </div>
-          <video muted loop playsinline preload="none" data-film="wine" aria-label="Двое с бокалами вина сидят на ковре. По краю светится янтарная полоска"></video>
+          <video muted loop playsinline preload="none" data-film="wine" aria-label="Пара с бокалами сидит на ковре у дивана. Вдоль края ковра тянется полоса тёплого света"></video>
         </div>
         <div class="room-scene room-care" aria-hidden="true">
           <div class="room-copy">
             <div>
               <h2>Если пролили</h2>
-              <p>Промокните пятно мягкой салфеткой. Не трите ворс. Если остался след, используйте средство для ковров.</p>
+              <p>Каплю вина легко промокнуть салфеткой. Если остался след, используйте средство для ковров.</p>
             </div>
           </div>
           <video muted playsinline preload="none" data-film="care" aria-label="Каплю вина на светлом ворсе промокают салфеткой"></video>
@@ -152,32 +165,23 @@
       <div class="rug-fan__sticky sv-sticky">
         <div class="rug-fan__intro">
           <h2 id="rug-title">Четыре оттенка</h2>
-          <p>Выберите цвет для своего интерьера.</p>
         </div>
         <div class="rug-fan__stage sv-frame">
           <div class="rug-fan__selection">
             <fieldset class="rug-fan__picker">
               <legend>Выберите ковёр для настройки</legend>
               <div class="rug-fan__options">
-                <button class="rug-fan__choice" data-rug="milk" aria-haspopup="dialog">
+                <button class="rug-fan__choice" data-rug="milk" aria-label="Тёплый молочный" aria-haspopup="dialog">
                   <img class="rug-photo" src="./assets/kototok/rug-fan/milk.webp" width="800" height="1200" alt="" loading="lazy">
-                  <span class="rug-fan__chip" style="--swatch:#e6d3b2" aria-hidden="true"></span>
-                  <span>Тёплый молочный</span>
                 </button>
-                <button class="rug-fan__choice" data-rug="clover" aria-haspopup="dialog">
+                <button class="rug-fan__choice" data-rug="clover" aria-label="Клевер" aria-haspopup="dialog">
                   <img class="rug-photo" src="./assets/kototok/rug-fan/clover.webp" width="800" height="1200" alt="" loading="lazy">
-                  <span class="rug-fan__chip" style="--swatch:#748d52" aria-hidden="true"></span>
-                  <span>Клевер</span>
                 </button>
-                <button class="rug-fan__choice" data-rug="lavender" aria-haspopup="dialog">
+                <button class="rug-fan__choice" data-rug="lavender" aria-label="Лаванда" aria-haspopup="dialog">
                   <img class="rug-photo" src="./assets/kototok/rug-fan/lavender.webp" width="800" height="1200" alt="" loading="lazy">
-                  <span class="rug-fan__chip" style="--swatch:#9d7bbf" aria-hidden="true"></span>
-                  <span>Лаванда</span>
                 </button>
-                <button class="rug-fan__choice" data-rug="black" aria-haspopup="dialog">
+                <button class="rug-fan__choice" data-rug="black" aria-label="Чёрный" aria-haspopup="dialog">
                   <img class="rug-photo" src="./assets/kototok/rug-fan/black.webp" width="800" height="1200" alt="" loading="lazy">
-                  <span class="rug-fan__chip" style="--swatch:#242128" aria-hidden="true"></span>
-                  <span>Чёрный</span>
                 </button>
               </div>
             </fieldset>
@@ -186,16 +190,18 @@
           </div>
         </div>
         <div class="rug-fan__controls" hidden>
-          <span>Прокрутите для просмотра</span>
+          <span>Прокрутите вниз</span>
           <button class="rug-fan__skip" type="button">К выбору цвета <span aria-hidden="true">↓</span></button>
         </div>
       </div>
     </section>
 
     <section class="split space accessories" id="modules" aria-labelledby="modules-title">
-      <img class="detail" src="./assets/kototok/photo-draft/paw.jpg" alt="Кот цепляется когтями за ворс" loading="lazy" width="1536" height="1024">
+      <picture>
+        <source type="image/avif" srcset="./assets/kototok/photo-draft/paw.avif">
+        <img class="detail" src="./assets/kototok/photo-draft/paw.jpg" alt="Кот цепляется когтями за ворс" loading="lazy" width="1536" height="1024">
+      </picture>
       <div class="text">
-        <p class="label">Аксессуары</p>
         <h2 id="modules-title">Для игры</h2>
         <div class="accessory-list">
           <button data-module="chase" aria-pressed="false"><span>Круговая дорожка<small>Мяч движется по кольцу и остаётся на ковре.</small></span></button>
@@ -209,14 +215,20 @@
     <section class="split space faq" id="questions" aria-labelledby="questions-title">
       <h2 id="questions-title">Вопросы</h2>
       <div>
-        <details><summary>Как часто коту нужно играть на ковре?</summary><p>В среднем раз в три дня. В зависимости от породы и веса кота разрядки хватает на два–четыре дня.</p></details>
-        <details><summary>Как понять, что кота можно погладить?</summary><p>Индикатор на кромке сменит янтарный свет на ровный зелёный. Одновременно прозвучит короткий сигнал.</p><button class="link" id="hear-signal">Послушать сигнал</button></details>
+        <details><summary>Как понять, что кота можно погладить?</summary><p>Короткий индикатор на кромке сменит янтарный свет на ровный зелёный. Одновременно прозвучит короткий сигнал.</p><button class="link" id="hear-signal">Послушать сигнал</button></details>
+        <details><summary>Как понять, что включён подогрев?</summary><p>При подогреве вдоль края ковра появляется мягкое свечение. Короткий индикатор показывает только состояние заряда.</p></details>
         <details><summary>Куда уходит электричество?</summary><p>Ковёр передаёт энергию в накопитель. От него можно зарядить телефон или включить лампу у дивана.</p></details>
         <details><summary>Обязательно ли добавлять аксессуары?</summary><p>Нет. Ковёр работает по всей поверхности. Если кот любит охотиться или тянуться вверх, можно добавить одну или несколько игрушек.</p></details>
         <details id="care"><summary>Как ухаживать за ворсом?</summary><p>Если пролили чай, промокните пятно мягкой салфеткой и обработайте средством для чистки ковров.</p>
           <div class="frames">
-            <img class="current" loading="lazy" src="./assets/kototok/photo-draft/care-before.jpg" alt="Чай на ворсе">
-            <img loading="lazy" src="./assets/kototok/photo-draft/care-after.jpg" aria-hidden="true" alt="Ворс после чистки">
+            <picture>
+              <source type="image/avif" srcset="./assets/kototok/photo-draft/care-before.avif">
+              <img class="current" loading="lazy" src="./assets/kototok/photo-draft/care-before.jpg" alt="Чай на ворсе">
+            </picture>
+            <picture>
+              <source type="image/avif" srcset="./assets/kototok/photo-draft/care-after.avif">
+              <img loading="lazy" src="./assets/kototok/photo-draft/care-after.jpg" aria-hidden="true" alt="Ворс после чистки">
+            </picture>
           </div>
           <div class="switch" role="group" aria-label="Чистка ковра"><button aria-pressed="true">До чистки</button><button aria-pressed="false">После</button></div>
         </details>

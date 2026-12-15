@@ -45,6 +45,7 @@
       this.smooth = parseFloat(d.smooth || '0.22');
       this.snap = parseFloat(d.snap || '0.3');
       this.fit = d.fit || 'cover';
+      this.streamUntil = Number(d.streamUntil) || Infinity;
       this.map = (d.timemap || '0:0,1:1').split(',').map((pt) => pt.split(':').map(Number)).sort((a, b) => a[0] - b[0]);
       if (d.reduced === 'static' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.classList.add('sv-static'); return;
@@ -96,6 +97,7 @@
 
     onScroll() {
       const p = this.span > 0 ? clamp((window.scrollY - this.top) / this.span, 0, 1) : 0;
+      if (p === this.progress && !this.fresh) return;
       this.progress = p;
       this.el.style.setProperty('--p', p.toFixed(4));
       for (const s of this.steps) {
@@ -127,6 +129,7 @@
       if (this.fresh || Math.abs(diff) > this.snap || Math.abs(diff) < 0.00015) this.sp = this.progress;
       else this.sp += diff * this.smooth;
       this.fresh = false;
+      if (this.loadNearby && this.sp < this.streamUntil) this.loadNearby();
       this.current = this.timeAt(this.sp) * this.length();
       this.video ? this.seek() : this.draw();
       this.el.dispatchEvent(new CustomEvent('sv:progress', {
@@ -148,10 +151,15 @@
         this.el.classList.add('is-failed');
         this.el.dispatchEvent(new CustomEvent('sv:error'));
       };
-      if (this.el.dataset.alpha === 'stacked') {
-        if (!this.setupAlpha(v, poster, fail)) { fail(); return; }
-      } else { if (poster) v.poster = poster; this.host.prepend(v); }
-      if (poster) this.el.classList.add('is-ready');
+      const mount = () => {
+        if (this.el.dataset.alpha === 'stacked') {
+          if (!this.setupAlpha(v, poster, fail)) { fail(); return false; }
+        } else { if (poster) v.poster = poster; this.host.prepend(v); }
+        if (poster) this.el.classList.add('is-ready');
+        return true;
+      };
+      const stream = Number.isFinite(this.streamUntil);
+      if (!stream && !mount()) return;
       v.addEventListener('error', fail);
 
       v.addEventListener('loadedmetadata', () => {
@@ -161,16 +169,25 @@
           this.el.style.setProperty('--sv-length', Math.max(150, 100 + (v.duration / (4 * sp)) * 100) + 'vh');
           this.measure();
         }
-        this.onScroll();
+        this.start();
       });
       v.addEventListener('loadeddata', () => this.el.classList.add('is-ready'));
       v.addEventListener('seeked', () => { if (this.pending) this.start(); });
       v.addEventListener('loadeddata', () => this.start()); // 1º quadro certo ao abrir no meio
 
       // Só baixa quando a seção está a ~1,5 tela de distância (o 1º vídeo da página baixa na hora).
+      const load = () => {
+        io.disconnect();
+        this.loadNearby = null;
+        if (stream && !mount()) return;
+        // HTTP range requests let the browser show frames before the full
+        // download. Keep the offline pack's embedded Blob for file:// origins.
+        if (stream && location.protocol !== 'file:') v.src = src;
+        else this.fetchVideo(src);
+      };
       const io = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
-        io.disconnect(); this.fetchVideo(src);
+        this.loadNearby = e.isIntersecting ? load : null;
+        if (this.loadNearby) this.start();
       }, { rootMargin: this.el.dataset.preloadMargin || '150% 0px' });
       io.observe(this.el);
     }
@@ -251,7 +268,7 @@
 
     seek() {
       const v = this.video;
-      if (!this.duration) return;
+      if (!this.duration || this.sp >= this.streamUntil) { this.pending = false; return; }
       const t = clamp(this.current, 0, this.duration);
       if (v.seeking) { this.pending = true; return; }   // nunca empilha buscas
       this.pending = false;

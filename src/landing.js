@@ -35,18 +35,37 @@ function showImage(root, index) {
   });
 }
 
+const hero = $('#home');
 const story = $('#story');
 const storyText = [
   [$('#hero-title').textContent, $('#hero-copy').textContent],
-  ['В движении', 'Кот точит когти. Ворс забирает лишний заряд.'],
-  ['Без искры', 'Теперь можно подставить ладонь. Он сам потянется к вам.'],
+  ['В движении', 'Кот тянется, цепляет ворс когтями, и ковёр снимает заряд с шерсти.'],
+  ['Без искры', 'Теперь можно гладить. Кот сам подставляет лоб под ладонь.'],
 ];
 let frame = 0;
 let storyTimer;
+let storyRequest = 0;
 
-function showStory(index, play = false) {
+function prepareStory() {
+  const template = $('#story-frames');
+  if (template) template.replaceWith(template.content);
+}
+for (const control of [story, $('.arrows')]) {
+  control.addEventListener('pointerenter', prepareStory, { once: true });
+  control.addEventListener('focusin', prepareStory, { once: true });
+}
+
+async function showStory(index, play = false) {
   clearTimeout(storyTimer);
+  const request = ++storyRequest;
   frame = (index + storyText.length) % storyText.length;
+  prepareStory();
+  // Keep the previous photo visible on a slow connection or a rapid double tap.
+  const image = all('#home .frames img')[frame];
+  if (!image.complete) {
+    try { await image.decode(); } catch { /* The caption still describes the frame. */ }
+    if (request !== storyRequest) return;
+  }
   const last = frame === storyText.length - 1;
   const playing = play && !last && !reduced.matches;
   showImage('#home', frame);
@@ -67,12 +86,35 @@ story.addEventListener('click', () => {
 all('.arrows button').forEach((button, i) => {
   button.addEventListener('click', () => showStory(frame + (i ? 1 : -1)));
 });
+
+// Swipe between frames when the arrow controls are hidden.
+const heroControls = $('.hero-bottom');
+let swipeStart;
+hero.addEventListener('pointerdown', event => {
+  swipeStart = null;
+  if (event.pointerType !== 'touch' || !event.isPrimary || story.contains(event.target)) return;
+  if (!heroControls.offsetHeight) {
+    prepareStory();
+    swipeStart = event;
+  }
+});
+hero.addEventListener('pointercancel', () => { swipeStart = null; });
+hero.addEventListener('pointerup', event => {
+  if (swipeStart?.pointerId !== event.pointerId) return;
+  const dx = event.clientX - swipeStart.clientX;
+  const dy = event.clientY - swipeStart.clientY;
+  swipeStart = null;
+  if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.5) showStory(frame - Math.sign(dx));
+});
+
 function pauseStory() {
+  ++storyRequest;
+  frame = all('#home .frames img').findIndex(image => image.classList.contains('current'));
   if (story.classList.contains('playing')) showStory(frame);
 }
 new IntersectionObserver(([entry]) => {
   if (!entry.isIntersecting) pauseStory();
-}).observe($('#home'));
+}).observe(hero);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseStory(); });
 reduced.addEventListener('change', pauseStory);
 
@@ -93,6 +135,14 @@ bindSwitch('#indicator', (_, button) => {
   $('#indicator').dataset.state = state;
   $('#indicator [role="status"]').textContent = signals[state];
 });
+
+// Fetch both poses before the visitor can swipe or switch the indicator.
+new IntersectionObserver(([entry], observer) => {
+  if (!entry.isIntersecting) return;
+  observer.disconnect();
+  entry.target.classList.add('nearby');
+  for (const image of entry.target.querySelectorAll('img')) image.loading = 'eager';
+}, {rootMargin:'32px 0px'}).observe($('#about figure'));
 
 function setupRoom() {
   const room = $('#day');
@@ -120,14 +170,17 @@ function setupRoom() {
     const replay = completed.has(videos[active]);
     play.classList.toggle('playing', !paused && !replay);
     play.classList.toggle('replay', replay);
-    play.setAttribute('aria-label', replay ? 'Повторить видео' :
-      paused ? 'Воспроизвести видео' : 'Приостановить видео');
+    const label = replay ? 'Повторить видео' : paused ? 'Воспроизвести видео' : 'Приостановить видео';
+    if (play.getAttribute('aria-label') !== label) play.setAttribute('aria-label', label);
   }
 
   function updatePlayback() {
     videos.forEach((video, i) => {
-      if ((nearby || visible) && !document.hidden) {
-        const file = './assets/kototok/day/room/films/' + video.dataset.film + (portrait.matches ? '-m' : '');
+      const distance = Math.abs(progress - i);
+      const needed = reduced.matches ? i === active : distance <= 1.05;
+      if (needed && (nearby || visible) && !document.hidden) {
+        const group = video.dataset.film === 'care' ? 'films/' : 'studio/';
+        const file = './assets/kototok/day/room/' + group + video.dataset.film + (portrait.matches ? '-m' : '');
         if (video.getAttribute('poster') !== file + '.webp') {
           video.poster = file + '.webp';
           if (video.hasAttribute('src')) {
@@ -137,7 +190,7 @@ function setupRoom() {
           }
         }
         // The next film warms up just before the wipe. A paused visit only needs posters.
-        if (!paused && !video.hasAttribute('src') && Math.abs(progress - i) < .93) {
+        if (!paused && !video.hasAttribute('src') && distance < .9) {
           video.src = file + '.mp4';
           video.preload = 'auto';
           const time = resumeAt.get(video);
@@ -146,7 +199,8 @@ function setupRoom() {
         }
       }
       // Keep the drop visible for its whole duration. Never restart it on scroll.
-      const ready = video.loop ? Math.abs(progress - i) < .8 : progress >= i - .2;
+      // Only the foreground film plays. Its neighbour holds its last frame during the wipe.
+      const ready = i === active && (video.loop || progress >= i - .2);
       if (!visible || paused || document.hidden || !ready || completed.has(video)) {
         if (!video.paused) video.pause();
       } else if (video.paused) {
@@ -180,8 +234,10 @@ function setupRoom() {
       const travel = copyEdge(edge(i)) + copyEdge(edge(i + 1)) - size;
       scene.style.setProperty('--edge', edge(i) * 100 + '%');
       scene.style.setProperty('--shift', travel * (portrait.matches ? 1 : .53) + 'px');
-      scene.setAttribute('aria-hidden', String(i !== active));
-      choices[i].setAttribute('aria-pressed', String(i === active));
+      if (choices[i].getAttribute('aria-pressed') !== String(i === active)) {
+        scene.setAttribute('aria-hidden', String(i !== active));
+        choices[i].setAttribute('aria-pressed', String(i === active));
+      }
     });
     updatePlayback();
   }
@@ -230,7 +286,10 @@ function setupRoom() {
   });
   new IntersectionObserver(([entry]) => {
     nearby = entry.isIntersecting;
-    if (nearby) paint();
+    if (nearby) {
+      room.classList.add('nearby');
+      paint();
+    }
   }, {rootMargin:'320px 0px'}).observe(stage);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -295,15 +354,25 @@ function portrait(color) {
   return image;
 }
 
-colors.forEach(item => preview.append(portrait(item.value)));
+// Cloning even a lazy image can start a request in a closed dialog.
+const portraits = [];
+function preparePortraits() {
+  if (portraits.length) return;
+  for (const item of colors) {
+    const image = portrait(item.value);
+    image.loading = 'eager';
+    image.classList.toggle('current', item.checked);
+    portraits.push(image);
+    preview.append(image);
+  }
+}
 
 function syncKit() {
   const color = form.elements.color.value;
   const legacy = color === 'sunset';
   $('#legacy-fan-color').hidden = !legacy;
   $('#legacy-rug-color').hidden = !legacy;
-  rugs.forEach(rug => rug.setAttribute('aria-current', String(rug.dataset.rug === color)));
-  colors.forEach((item, index) => preview.children[index].classList.toggle('current', item.checked));
+  portraits.forEach((image, index) => image.classList.toggle('current', colors[index].checked));
   preview.dataset.color = color;
   preview.setAttribute('aria-label', 'Ковёр «' + colorName(color) + '»');
   $('#kit-color').textContent = colorName(color);
@@ -375,6 +444,7 @@ function endFlight() {
 function openKit(trigger) {
   fromRow = !!trigger.closest('.rug-fan__selection');
   if (trigger.dataset.rug) form.elements.color.value = trigger.dataset.rug;
+  preparePortraits();
   syncKit();
   const rect = rowPosition();
   trigger.focus({ preventScroll: true });

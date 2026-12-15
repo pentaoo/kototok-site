@@ -22,7 +22,7 @@
     selection.setAttribute('aria-hidden', String(!visible));
     if (visible && (focusOnArrival || document.activeElement === skip)) {
       focusOnArrival = false;
-      const choice = selection.querySelector('[aria-current="true"], input:checked') ||
+      const choice = selection.querySelector('input:checked') ||
         selection.querySelector('[data-rug], input');
       choice.focus({ preventScroll: true });
     }
@@ -50,6 +50,8 @@
     const center = ease((time - centerStart) / 1.04);
     section.style.setProperty('--fan-media-y', `${100 - 50 * center}%`);
     section.style.setProperty('--fan-intro-opacity', String(1 - ease((time - 0.43) / 0.8)));
+    // Let the film and the clickable row make room for the same title together.
+    if (!still) section.style.setProperty('--fan-settle', String(ease((time - rowTime + 1.15) / 1.15)));
     showPicker(time >= rowTime);
   }
 
@@ -65,6 +67,9 @@
       section.scrollVideo.measure();
       syncFrame(section.scrollVideo.video);
     } else {
+      // The landing replaces the final part of the movie with real buttons.
+      // A direct jump to that row needs neither the video nor a WebGL context.
+      if (!still) section.dataset.streamUntil = String(rowProgress);
       section.scrollVideo = new window.ScrollVideo(section);
     }
   }

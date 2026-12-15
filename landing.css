@@ -64,11 +64,11 @@ nav a::after { content: ""; position: absolute; inset: auto 0 7px; height: 1px; 
 .hero::after {
   content: ""; z-index: -1;
   background: linear-gradient(180deg,rgba(0,0,0,.4),transparent 25%,transparent 72%,rgba(0,0,0,.32)),
-              linear-gradient(90deg,rgba(0,0,0,.42),rgba(0,0,0,.23) 37%,transparent 64%);
+              linear-gradient(90deg,rgba(0,0,0,.46),rgba(0,0,0,.34) 37%,transparent 62%);
 }
 .intro { grid-row: 2; align-self: center; padding: 36px 0 0 2vw }
 h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em; letter-spacing: -.037em }
-.intro p { margin-top: 20px; font-size: clamp(17px,1.35vw,24px); letter-spacing: -.018em; line-height: 1.4; max-width: 26em }
+.intro p { margin-top: 20px; font-size: clamp(17px,1.35vw,24px); letter-spacing: -.018em; line-height: 1.4; max-width: 26em; text-wrap: balance }
 #story { display: flex; align-items: center; gap: 15px; margin-top: clamp(30px,4.6vh,52px); font-size: 15px }
 .play-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid #fffd; transition: background-color .22s, color .22s }
 .play-icon::before { content: ""; border: solid transparent; border-width: 6px 0 6px 9px; border-left-color: currentColor; margin-left: 3px }
@@ -84,9 +84,13 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
 .arrows button { border-radius: 50%; border: 1px solid #fff9 }
 .space { padding: clamp(84px,9vw,174px) calc(var(--gutter) + 2vw) }
 .split { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; gap: 8vw }
-.label { font-size: 12px; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 32px }
-.text > p:not(.label) { font-size: clamp(17px,1.3vw,22px); line-height: 1.5; max-width: 35em; margin-top: 28px; color: var(--muted) }
-.indicator-frame { position: relative }
+.text > p { font-size: clamp(17px,1.3vw,22px); line-height: 1.5; max-width: 35em; margin-top: 28px; color: var(--muted) }
+.indicator-frame { position: relative; aspect-ratio: 16/9 }
+/* Reserve space for the next scene without competing with the cover photo. */
+@media (scripting: enabled) {
+  #about figure:not(.nearby) img { display: none }
+  .room:not(.nearby) .room-copy h2 { font-family: Arial, sans-serif }
+}
 .light { position: absolute; left: 28.571429%; top: 49.52381%; width: 45.535714%; opacity: 0; transition: opacity .32s }
 .charging { clip-path: inset(0 100% 0 0); transition: clip-path .65s ease, opacity .28s }
 [data-state="active"] .charging,[data-state="ready"] .ready { opacity: 1; clip-path: inset(0) }
@@ -110,12 +114,12 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
   color: #fffcf6;
 }
 .room-stage { position: sticky; top: var(--header); height: var(--stage); isolation: isolate; overflow: hidden; background: #281c15 }
-.room-scene { position: absolute; inset: 0; isolation: isolate; background: #281c15 }
 .room-scene + .room-scene { clip-path: inset(var(--edge,100%) 0 0) }
 .room-scene video,.room-scene::before {
   position: absolute; inset: 0; width: 100%; height: 100%;
 }
 .room-scene video { z-index: -2; display: block; object-fit: cover; object-position: right top }
+.room-scene { position: absolute; inset: 0; isolation: isolate; background: #281c15 }
 .room-care video { object-position: 44% center }
 .room-scene::before {
   content: ""; z-index: -1;
@@ -192,28 +196,38 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
 /* The final viewport of the scroll sequence doubles as the direct selection link. */
 #shades { position: absolute; inset: auto 0 0; height: 100dvh; pointer-events: none; scroll-margin-top: calc(-1 * var(--header)) }
 .sv-static #shades { height: 100%; scroll-margin-top: 0 }
-.rug-fan__intro p { margin-top: 18px; font-size: clamp(16px,1.3vw,21px) }
 /* The four portraits share the last camera's 3.26 m field of view.
    Centres are .69 m apart and .19 m above the optical axis. */
 .rug-fan__selection {
   inline-size: calc(var(--frame-width) * 2.76 / 3.26);
   inset-block-start: calc(50% - var(--frame-width) * .655 / 3.26);
-  gap: clamp(24px,4vh,60px);
+  gap: clamp(24px,6dvh,76px);
 }
 .rug-fan:not(.sv-static) .rug-fan__selection:not([inert]) { transition: none }
 .rug-fan__stage:has(.rug-fan__selection:not([inert])) .sv-media { visibility: hidden }
+@media (aspect-ratio > 9/10) {
+  .rug-fan:not(.sv-static) .rug-fan__stage {
+    translate: 0 calc(min(12dvh, var(--header)) * var(--fan-settle, 0));
+  }
+  .rug-fan:not(.sv-static):has(.rug-fan__selection:not([inert])) .rug-fan__intro {
+    inset-block-start: calc((var(--header) + min(12dvh, var(--header)) + 50dvh - min(20.1vw,35.73dvh)) / 2);
+    translate: 0 -55%;
+    opacity: 1;
+    transition: opacity .32s ease;
+  }
+  .rug-fan:not(.sv-static):has(.rug-fan__selection:not([inert])) h2 {
+    font-size: min(5.25vw,7.3dvh);
+  }
+}
 .rug-fan__choice { grid-template-columns: minmax(0,1fr); font-weight: 400; padding: 0 }
 .rug-fan__choice:active { scale: 1 }
 .rug-fan__choice::before { content: none }
-.rug-fan__choice:focus-visible { outline: none }
-.rug-fan__choice[aria-current=true] .rug-fan__chip { box-shadow: 0 0 0 3px white,0 0 0 4px var(--ink) }
-.rug-fan__choice:focus-visible .rug-fan__chip { outline: 2px solid currentColor; outline-offset: 6px }
-.rug-fan__choice span,.rug-fan__action { transition: opacity .22s, scale .2s, background-color .25s }
-.rug-fan__selection[inert] :is(.rug-fan__choice span,.rug-fan__action) { opacity: 0 }
+.rug-fan__choice:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+.rug-fan__action { transition: opacity .22s, scale .2s, background-color .25s }
+.rug-fan__selection[inert] .rug-fan__action { opacity: 0 }
 .rug-photo {
   width: calc(100% * .62 / .69);
   aspect-ratio: 2 / 3;
-  margin-bottom: clamp(5px,1vh,15px);
   -webkit-user-drag: none;
   transition: transform .42s cubic-bezier(.2,.72,.24,1), filter .38s;
 }
@@ -222,9 +236,14 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
 .rug-fan__choice.in-flight .rug-photo { visibility: hidden }
 .rug-fan__controls > span,.rug-fan__skip { border: 0; border-radius: 0; padding: 0; background-color: transparent }
 .rug-fan__skip { text-decoration: none; gap: 12px }
-.rug-fan.sv-static .rug-fan__sticky { padding-bottom: max(94px,9vw) }
+.rug-fan.sv-static .rug-fan__sticky { padding-block: 6svh max(94px,9vw) }
+.rug-fan.sv-static .rug-fan__stage { max-width: 140svh }
+@media (orientation: landscape) {
+  .rug-fan.sv-static h2 { font-size: min(8svh,5.25vw,100px) }
+}
 .accessories,.faq { border-top: 1px solid var(--line) }
 .accessories { grid-template-columns: 1.12fr .88fr }
+.accessories > picture { display: contents }
 .detail { height: 100%; min-height: 520px; max-height: 720px; object-fit: cover; object-position: 65% center }
 .accessory-list { margin: 36px 0 }
 .accessory-list button,summary {
@@ -350,7 +369,6 @@ body { --kit-width: clamp(435px,41vw,760px) }
   }
   .down:hover .icon { translate: 0 4px }
   .button:hover { background-color: #333 }
-  .rug-fan__choice:hover .rug-fan__chip { scale: 1.12 }
   .rug-fan__choice:hover .rug-photo { transform: var(--lift); filter: var(--shadow) }
   #close-kit:hover .icon,.kit-gallery button:hover .back { translate: -4px 0 }
   .kit-gallery button:last-child:hover .icon { translate: 4px 0 }
@@ -374,8 +392,8 @@ body { --kit-width: clamp(435px,41vw,760px) }
   .choose { font-size: 14px; padding: 0; border: 0; gap: 6px }
   .actions { gap: 3px }
   .hero .frames img { object-position: 68% center }
-  .hero .frames img:last-child { object-position: 76% center }
-  .hero::after { background: linear-gradient(180deg,#0007 0%,transparent 23%,transparent 41%,#0007 71%,#0009 100%) }
+  .hero .frames img.pet { object-position: 76% center }
+  .hero::after { background: linear-gradient(180deg,#0008,transparent 23%,transparent 41%,#0008 70%,#0009) }
   .intro { align-self: end; padding: 30px 0 clamp(32px,6svh,78px) }
   h1 { font-size: 15.1vw }
   .intro p { margin-top: 12px; max-width: 19em; font-size: 17px }
@@ -388,8 +406,7 @@ body { --kit-width: clamp(435px,41vw,760px) }
   .space { padding: 70px var(--gutter) }
   .split { grid-template-columns: 1fr; gap: 34px }
   h2,.rug-fan__intro h2 { font-size: clamp(36px,11vw,70px) }
-  .label { font-size: 11px; margin-bottom: 20px }
-  .text > p:not(.label) { margin-top: 20px }
+  .text > p { margin-top: 20px }
   figcaption { margin-top: 8px }
   figcaption p { margin-top: 6px }
   .detail { min-height: 0; height: auto; aspect-ratio: 5/4 }
@@ -397,6 +414,7 @@ body { --kit-width: clamp(435px,41vw,760px) }
   .button { width: 100% }
   .rug-fan__action { width: auto }
   .rug-fan__controls { font-size: 13px }
+  .rug-fan__controls > span,.rug-fan__skip { padding-inline: 10px; margin-inline: -10px; background: #fffffff0 }
   .rug-fan__intro { inset-block-start: 20% }
   .rug-fan__choice { font-size: clamp(11px,3.2vw,15px) }
   .rug-fan.sv-static .rug-fan__stage { width: 100% }
@@ -426,15 +444,29 @@ body { --kit-width: clamp(435px,41vw,760px) }
     transition: opacity .32s ease;
   }
 }
+@media (max-width: 760px), (max-width: 960px) and (max-height: 540px) {
+  header .wordmark { display: flex; align-items: center; min-height: 44px }
+  .choose { font-size: 14px; padding: 0; border: 0 }
+  .choose .icon,header .cart-button:has(span[hidden]) { display: none }
+  .actions:has(.cart-button span[hidden]) { gap: 12px }
+  .hero { grid-template-rows: var(--header) 1fr; touch-action: pan-y pinch-zoom }
+  .hero-bottom { display: none }
+  .intro { padding-bottom: max(14.5svh, env(safe-area-inset-bottom)) }
+  #story { min-height: 44px; margin-top: clamp(14px,2.4svh,24px); gap: 10px }
+  #story .play-icon { width: 10px; height: auto; border: 0 }
+  #story .play-icon::before { margin-left: 0 }
+  #story:hover .play-icon { background: none; color: inherit }
+}
 @media (max-width: 370px) {
-  .choose .icon,.down { display: none }
-  .hero-bottom { grid-template-columns: 1fr auto }
   .rug-fan__controls > span { display: none }
   .rug-fan__choice { font-size: 11px }
   .rug-fan__controls { justify-content: center }
   .colors { gap: 8px }
-  .choose { font-size: 12px }
+  .actions:has(.cart-button span:not([hidden])) .choose { font-size: 13px }
   .actions { gap: 0 }
+}
+@media (max-height: 680px) and (orientation: portrait) {
+  .hero::after { background: linear-gradient(180deg,#0008,transparent 21%,transparent 33%,#0008 56%,#0009) }
 }
 @media (max-height: 720px) and (orientation: landscape) {
   .rug-fan__choice { --lift: translateY(-1.5%) scale(1.055) }
@@ -451,6 +483,9 @@ body { --kit-width: clamp(435px,41vw,760px) }
   .rug-fan__selection { gap: 8px }
   .rug-fan__intro { inset-block-start: 20% }
   .rug-fan__intro h2 { font-size: 36px }
+  .rug-fan.sv-static .rug-fan__stage { max-width: 115svh }
+  .rug-fan.sv-static .rug-fan__sticky { padding-top: 5svh }
+  .rug-fan.sv-static h2 { font-size: 7.3svh }
   .rug-fan__action { min-height: 44px }
   .rug-fan__choice { --lift: translateY(-1%) scale(1.04) }
   .rug-fan__choice { gap: 4px }
