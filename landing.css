@@ -152,24 +152,48 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
   .room-copy h2 { font-size: 4.1vw }
 }
 @media (max-aspect-ratio: 1/1) {
-  .room { --tools: clamp(60px,10svh,90px); --stage: max(456px, 100svh - var(--header)) }
+  .room {
+    --stage: max(440px, 100svh - var(--header));
+    --safe: env(safe-area-inset-bottom, 0px);
+    --tools: calc(clamp(54px,10svh,90px) + var(--safe));
+    --caption: clamp(110px, 34% - var(--tools), 204px);
+  }
+  .room-stage { container: room / size }
+  /* Mirror the overhead footage and its poster together. The binding is
+     64% down the portrait master. Crop from the sofa side first. */
   .room-scene video {
-    height: min(100%,127.5vw); object-position: center top;
-    mask-image: linear-gradient(black 72%, transparent);
+    height: min(100%, 230vw, (100% - var(--tools) - var(--caption)) / .66);
+    object-position: left 64%;
+    transform: scaleX(-1);
+    mask-image: linear-gradient(black 90%, transparent);
   }
-  .room-care video { height: min(100%,100vw); mask-image: linear-gradient(black 73%,transparent) }
-  .room-scene::before,.room-care::before {
-    background: linear-gradient(0deg,#1d140f 0%,#211610eb 22%,#25191299 34%, transparent 46%);
+  .room-care video { height: 74%; object-position: center; mask-image: linear-gradient(black 74%,transparent) }
+  .room-scene::before {
+    background: linear-gradient(0deg, #180e09c9, #180e09a8 24%, #180e092b 34%, transparent 42%);
   }
-  .room-copy { inset: auto var(--gutter) var(--tools); width: auto; height: clamp(154px,30%,244px); mask-image: none }
-  .room-copy h2 { max-width: none; font-size: clamp(30px,8.7vw,54px) }
-  .room-copy p { margin-top: 12px; max-width: 35ch; font-size: clamp(16px,4.25vw,21px) }
+  .room-care::before { background: linear-gradient(0deg, #180e0980 26%, transparent 50%) }
+  .room-copy {
+    inset: auto var(--gutter) var(--tools); width: auto; mask-image: none;
+    height: var(--caption);
+  }
+  .room-copy > div { justify-content: flex-start }
+  .room-copy h2 { max-width: none; font-size: clamp(30px,min(10.3vw,5.6cqh),54px) }
+  .room-copy p { margin-top: 10px; max-width: 35ch; font-size: clamp(16px,4.35vw,21px); line-height: 1.32 }
+  .room-tools { padding-bottom: var(--safe) }
   .room-tools .switch { gap: clamp(9px,4.5vw,32px) }
+  @container room (height < 610px) {
+    .room-copy p { margin-top: 8px; font-size: 15px }
+  }
+  @container room (aspect-ratio > 2/3) {
+    .room-scene:not(.room-care) video {
+      left: auto; width: 66.667cqh;
+      mask-image: linear-gradient(90deg, black 62%, transparent);
+    }
+  }
 }
 @media (max-width: 365px) {
   .room-tools { font-size: 14px }
   .room-tools .switch { gap: 9px }
-  .room-copy p { margin-top: 9px; line-height: 1.32 }
 }
 @media (max-height: 600px) and (orientation: landscape) {
   .room { --tools: 54px }
@@ -420,7 +444,7 @@ body { --kit-width: clamp(435px,41vw,760px) }
   #kit-dialog[open] { display: block }
   #kit-dialog[open] + #cart-dialog { width: min(100%,510px) }
   .kit-stage { position: relative; height: clamp(245px,39dvh,520px) }
-  #kit-preview { width: auto; height: calc(100% - 78px); align-self: start; margin-top: 20px }
+  #kit-preview { width: auto; height: calc(100% - 78px); align-self: start; margin-top: 20px; filter: none }
   .kit-gallery { bottom: 8px; gap: 8px; font-size: 14px }
   #close-kit { left: calc(var(--gutter) - 10px); gap: 0; font-size: 0 }
   #kit-form { width: min(100% - 2 * var(--gutter),550px); padding: 22px 0 max(env(safe-area-inset-bottom),24px) }
