@@ -12,17 +12,16 @@
   <meta property="og:title" content="Кототок — Быть ближе">
   <meta property="og:description" content="Ковёр снимает электрический заряд с шерсти, чтобы вы могли гладить кота без искр.">
   <meta property="og:url" content="https://pentaoo.github.io/kototok-site/">
-  <meta property="og:image" content="https://pentaoo.github.io/kototok-site/assets/kototok/photo-draft/hero.jpg">
-  <meta property="og:image:alt" content="Кот на мягком ковре">
+  <meta property="og:image" content="https://pentaoo.github.io/kototok-site/assets/kototok/closer/film.jpg">
+  <meta property="og:image:alt" content="Хозяйка гладит чёрного кота за ухом">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
-  <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="./assets/kototok/photo-draft/hero.avif">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
   <link rel="stylesheet" href="./rug-fan.css">
-  <link rel="stylesheet" href="./landing.css?v=room-2">
-  <script defer src="./vendor/scroll-video/scroll-video.js"></script>
-  <script defer src="./src/rug-fan.js"></script>
-  <script defer src="./src/landing.js?v=room-2"></script>
+  <link rel="stylesheet" href="./landing.css?v=closer-04">
+  <script defer src="./vendor/scroll-video/scroll-video.js?v=once-1"></script>
+  <script defer src="./src/rug-fan.js?v=once-1"></script>
+  <script defer src="./src/landing.js?v=closer-04"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -48,37 +47,29 @@
     </div>
   </header>
   <main>
-    <section class="hero" id="home" aria-labelledby="hero-title">
+    <section class="hero hero-film" id="home" aria-labelledby="hero-title">
       <div class="frames">
         <picture>
-          <source type="image/avif" srcset="./assets/kototok/photo-draft/hero.avif">
-          <img class="current" src="./assets/kototok/photo-draft/hero.jpg" alt="Кот обернулся к вам, стоя на мягком ковре" fetchpriority="high">
+          <source media="(max-aspect-ratio: 3/5)" srcset="./assets/kototok/closer/film-m.jpg">
+          <img class="current" src="./assets/kototok/closer/film.jpg" alt="Хозяйка гладит чёрного кота за ухом" fetchpriority="high">
         </picture>
-        <template id="story-frames">
-          <picture>
-            <source type="image/avif" srcset="./assets/kototok/photo-draft/paw.avif">
-            <img src="./assets/kototok/photo-draft/paw.jpg" alt="Кот вытягивает лапы и цепляется когтями за ворс" aria-hidden="true" fetchpriority="low">
-          </picture>
-          <picture>
-            <source type="image/avif" srcset="./assets/kototok/photo-draft/pet.avif">
-            <img class="pet" src="./assets/kototok/photo-draft/pet.jpg" alt="Кот прикрыл глаза и подставил голову под ладонь" aria-hidden="true" fetchpriority="low">
-          </picture>
-        </template>
+        <video id="closer" muted playsinline loop preload="none"
+          data-wide="./assets/kototok/closer/film.mp4" data-tall="./assets/kototok/closer/film-m.mp4"
+          aria-label="Между пальцем и шерстью проскакивает искра. Кот играет на ковре, кант светится зелёным, и хозяйка гладит кота без искр."></video>
       </div>
       <div class="intro">
-        <div aria-live="polite" aria-atomic="true">
-          <h1 id="hero-title">Быть ближе</h1>
-          <p id="hero-copy">Ковёр снимает электрический заряд с шерсти, чтобы вы могли гладить кота без искр.</p>
-        </div>
-        <button id="story"><span class="play-icon" aria-hidden="true"></span><span>Смотреть историю</span></button>
+        <h1 id="hero-title">Быть ближе</h1>
+        <a class="order" href="#shades">Заказать <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
-      <div class="hero-bottom">
-        <div class="counter"><span id="current-frame">01</span><span class="track"><i></i></span>03</div>
-        <a class="down" href="#about" aria-label="Об устройстве ковра"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-        <div class="arrows">
-          <button aria-label="Предыдущий кадр"><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg></button>
-          <button aria-label="Следующий кадр"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
-        </div>
+      <a class="down" href="#about" aria-label="Об устройстве ковра"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <div class="film-controls" role="group" aria-label="Управление роликом" hidden>
+        <button id="restart" aria-controls="closer" aria-label="Смотреть сначала">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.25 8.25 0 1 1 .8 6M4 4.5V10h5.5"/></svg>
+        </button>
+        <button id="story" aria-controls="closer" aria-label="Воспроизвести видео">
+          <span class="play-icon" aria-hidden="true"></span>
+          <svg class="elapsed" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>
+        </button>
       </div>
     </section>
 
@@ -158,7 +149,7 @@
     </section>
 
     <section class="rug-fan sv sv-static" id="rug" aria-labelledby="rug-title"
-      data-sv-init="manual" data-alpha="stacked" data-length="304" data-timemap="0:0.072,0.25:0.25,1:1" data-fit="contain" data-smooth="1" data-reduced="static" data-preload-margin="45% 0px"
+      data-sv-init="manual" data-sv-once data-alpha="stacked" data-length="304" data-timemap="0:0.072,0.25:0.25,1:1" data-fit="contain" data-smooth="1" data-reduced="static" data-preload-margin="45% 0px"
       data-src="./assets/kototok/rug-fan/clip.mp4?v=08" data-src-mobile="./assets/kototok/rug-fan/clip-m.mp4?v=08"
       data-poster="./assets/kototok/rug-fan/clip.png?v=07" data-poster-mobile="./assets/kototok/rug-fan/clip-m.png?v=07">
       <span id="shades" aria-hidden="true"></span>
@@ -259,6 +250,13 @@
     <form id="kit-form">
       <h2 id="kit-title">Кототок</h2>
       <p class="kit-material">Шёлк <span aria-hidden="true">·</span> Ворс 11 мм</p>
+      <fieldset class="shape-field">
+        <legend>Форма ковра</legend>
+        <div class="shape-options">
+          <label><input type="radio" name="rugShape" value="rect" checked><span>Прямоугольный</span></label>
+          <label><input type="radio" name="rugShape" value="round"><span>Круглый</span></label>
+        </div>
+      </fieldset>
       <fieldset>
         <legend>Цвет ковра</legend>
         <div class="colors">

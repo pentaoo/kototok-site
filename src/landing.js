@@ -8,7 +8,11 @@ function setMenu(open) {
   header.classList.toggle('open', open);
   menu.setAttribute('aria-expanded', String(open));
 }
-menu.addEventListener('click', () => setMenu(!header.classList.contains('open')));
+menu.addEventListener('click', event => {
+  const open = !header.classList.contains('open');
+  setMenu(open);
+  if (open && event.detail === 0) header.querySelector('nav a').focus();
+});
 document.addEventListener('click', event => {
   if (!menu.contains(event.target)) setMenu(false);
 });
@@ -21,7 +25,7 @@ document.addEventListener('keydown', event => {
 header.addEventListener('focusout', event => {
   if (!header.contains(event.relatedTarget)) setMenu(false);
 });
-matchMedia('(max-width: 1000px)').addEventListener('change', () => setMenu(false));
+matchMedia('(max-width: 1120px)').addEventListener('change', () => setMenu(false));
 function updateHeader() {
   header.classList.toggle('solid', scrollY > 50);
 }
@@ -35,88 +39,69 @@ function showImage(root, index) {
   });
 }
 
-const hero = $('#home');
-const story = $('#story');
-const storyText = [
-  [$('#hero-title').textContent, $('#hero-copy').textContent],
-  ['В движении', 'Кот тянется, цепляет ворс когтями, и ковёр снимает заряд с шерсти.'],
-  ['Без искры', 'Теперь можно гладить. Кот сам подставляет лоб под ладонь.'],
-];
-let frame = 0;
-let storyTimer;
-let storyRequest = 0;
+function setupHeroFilm() {
+  const film = $('#closer');
+  const controls = $('.film-controls');
+  const toggle = $('#story');
+  const elapsed = $('.elapsed circle');
+  const portrait = matchMedia('(max-aspect-ratio: 3/5)');
+  let visible = false;
+  let wanted = !reduced.matches && !navigator.connection?.saveData;
 
-function prepareStory() {
-  const template = $('#story-frames');
-  if (template) template.replaceWith(template.content);
-}
-for (const control of [story, $('.arrows')]) {
-  control.addEventListener('pointerenter', prepareStory, { once: true });
-  control.addEventListener('focusin', prepareStory, { once: true });
-}
-
-async function showStory(index, play = false) {
-  clearTimeout(storyTimer);
-  const request = ++storyRequest;
-  frame = (index + storyText.length) % storyText.length;
-  prepareStory();
-  // Keep the previous photo visible on a slow connection or a rapid double tap.
-  const image = all('#home .frames img')[frame];
-  if (!image.complete) {
-    try { await image.decode(); } catch { /* The caption still describes the frame. */ }
-    if (request !== storyRequest) return;
+  function sync() {
+    if (!wanted || !visible || document.hidden) {
+      film.pause();
+      return;
+    }
+    const source = portrait.matches ? film.dataset.tall : film.dataset.wide;
+    if (film.getAttribute('src') !== source) {
+      const time = film.currentTime;
+      film.classList.remove('ready');
+      film.src = source;
+      if (time) film.currentTime = time;
+    }
+    film.play().catch(error => {
+      if (error.name !== 'AbortError') wanted = false;
+    });
   }
-  const last = frame === storyText.length - 1;
-  const playing = play && !last && !reduced.matches;
-  showImage('#home', frame);
-  $('#hero-title').textContent = storyText[frame][0];
-  $('#hero-copy').textContent = storyText[frame][1];
-  $('#current-frame').textContent = String(frame + 1).padStart(2, '0');
-  $('.track i').style.transform = 'translateX(' + frame * 100 + '%)';
-  story.classList.toggle('playing', playing);
-  story.lastElementChild.textContent = playing ? 'Пауза' : last ? 'Сначала' :
-    frame === 0 ? 'Смотреть историю' : reduced.matches ? 'Следующий кадр' : 'Продолжить';
-  if (playing) storyTimer = setTimeout(() => showStory(frame + 1, true), 4200);
-}
-story.addEventListener('click', () => {
-  if (story.classList.contains('playing')) showStory(frame);
-  else if (frame === storyText.length - 1) showStory(0);
-  else showStory(frame + 1, true);
-});
-all('.arrows button').forEach((button, i) => {
-  button.addEventListener('click', () => showStory(frame + (i ? 1 : -1)));
-});
 
-// Swipe between frames when the arrow controls are hidden.
-const heroControls = $('.hero-bottom');
-let swipeStart;
-hero.addEventListener('pointerdown', event => {
-  swipeStart = null;
-  if (event.pointerType !== 'touch' || !event.isPrimary || story.contains(event.target)) return;
-  if (!heroControls.offsetHeight) {
-    prepareStory();
-    swipeStart = event;
+  function updateControl() {
+    toggle.classList.toggle('playing', !film.paused);
+    toggle.setAttribute('aria-label', film.paused ? 'Воспроизвести видео' : 'Пауза');
   }
-});
-hero.addEventListener('pointercancel', () => { swipeStart = null; });
-hero.addEventListener('pointerup', event => {
-  if (swipeStart?.pointerId !== event.pointerId) return;
-  const dx = event.clientX - swipeStart.clientX;
-  const dy = event.clientY - swipeStart.clientY;
-  swipeStart = null;
-  if (Math.abs(dx) >= 44 && Math.abs(dx) > Math.abs(dy) * 1.5) showStory(frame - Math.sign(dx));
-});
-
-function pauseStory() {
-  ++storyRequest;
-  frame = all('#home .frames img').findIndex(image => image.classList.contains('current'));
-  if (story.classList.contains('playing')) showStory(frame);
+  film.addEventListener('playing', () => film.classList.add('ready'));
+  film.addEventListener('play', updateControl);
+  film.addEventListener('pause', updateControl);
+  film.addEventListener('timeupdate', () => {
+    if (film.duration) elapsed.setAttribute('stroke-dashoffset', 1 - film.currentTime / film.duration);
+  });
+  film.addEventListener('error', () => {
+    film.classList.remove('ready');
+    controls.hidden = true;
+    wanted = false;
+  });
+  toggle.addEventListener('click', () => {
+    wanted = film.paused;
+    sync();
+  });
+  $('#restart').addEventListener('click', () => {
+    film.currentTime = 0;
+    wanted = true;
+    sync();
+  });
+  portrait.addEventListener('change', sync);
+  reduced.addEventListener('change', () => {
+    if (reduced.matches) wanted = false;
+    sync();
+  });
+  document.addEventListener('visibilitychange', sync);
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe($('#home'));
+  controls.hidden = false;
 }
-new IntersectionObserver(([entry]) => {
-  if (!entry.isIntersecting) pauseStory();
-}).observe(hero);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pauseStory(); });
-reduced.addEventListener('change', pauseStory);
+setupHeroFilm();
 
 function bindSwitch(root, update) {
   const buttons = all(root + ' .switch button');
@@ -329,6 +314,9 @@ function readSaved(key) {
 }
 
 const saved = readSaved(storageKey);
+const shapeOf = item => item?.shape === 'round' ? 'round' : 'rect';
+const shapeName = shape => shape === 'round' ? 'Круглый' : 'Прямоугольный';
+form.elements.rugShape.value = shapeOf(saved);
 if (colors.some(color => color.value === saved?.color)) form.elements.color.value = saved.color;
 if (Array.isArray(saved?.modules)) {
   accessories.forEach(item => { item.checked = saved.modules.includes(item.value); });
@@ -362,7 +350,8 @@ function syncKit() {
   $('#legacy-rug-color').hidden = !legacy;
   portraits.forEach((image, index) => image.classList.toggle('current', colors[index].checked));
   preview.dataset.color = color;
-  preview.setAttribute('aria-label', 'Ковёр «' + colorName(color) + '»');
+  preview.dataset.shape = form.elements.rugShape.value;
+  preview.setAttribute('aria-label', shapeName(preview.dataset.shape) + ' ковёр «' + colorName(color) + '»');
   $('#kit-color').textContent = colorName(color);
   additions.forEach(button => {
     const input = accessories.find(item => item.value === button.dataset.module);
@@ -489,13 +478,14 @@ function renderCart(message) {
   items.forEach(item => {
     const row = $('#cart-item').content.firstElementChild.cloneNode(true);
     row.querySelector('img').replaceWith(portrait(item.color));
+    row.dataset.shape = shapeOf(item);
     row.querySelector('h3').textContent = colorName(item.color);
     const names = accessories.filter(input => item.modules.includes(input.value))
       .map((input, i) => {
         const name = input.parentElement.textContent.trim();
         return i ? name.toLowerCase() : name;
       });
-    row.querySelector('p').textContent = names.join(', ') || 'Без аксессуаров';
+    row.querySelector('p').textContent = shapeName(row.dataset.shape) + ' · ' + (names.join(', ') || 'Без аксессуаров');
     row.querySelector('.cart-quantity span').textContent = item.quantity;
     row.querySelector('[data-cart="less"]').disabled = item.quantity === 1;
     list.append(row);
@@ -544,8 +534,9 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   if (closing) return;
   const data = new FormData(form);
-  const kit = { color: data.get('color'), modules: data.getAll('module') };
-  const existing = items.find(item => item.color === kit.color && item.modules.join() === kit.modules.join());
+  const kit = { color: data.get('color'), shape: data.get('rugShape'), modules: data.getAll('module') };
+  const existing = items.find(item => shapeOf(item) === kit.shape &&
+    item.color === kit.color && item.modules.join() === kit.modules.join());
   if (existing) existing.quantity++;
   else items.unshift({ ...kit, quantity: 1 });
   saveCart('Комплект добавлен', kit);

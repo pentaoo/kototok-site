@@ -11,6 +11,7 @@
   const rowProgress = rowFrame / 166;
   let focusOnArrival = false;
   let videoFailed = false;
+  let finished = false;
 
   function showPicker(visible) {
     if (selection.inert === !visible) return;
@@ -40,8 +41,18 @@
     showPicker(true);
   }
 
+  function finishFan() {
+    finished = true;
+    // Keep the sticky row (or the section below it) at the same screen position.
+    const pin = section.querySelector('.rug-fan__sticky');
+    const consumed = pin.getBoundingClientRect().top - section.getBoundingClientRect().top;
+    const top = scrollY - consumed;
+    section.style.setProperty('--sv-length', 'auto');
+    if (consumed > 0) scrollTo({ top, behavior: 'instant' });
+  }
+
   function syncFrame(video) {
-    if (!video?.matches('video') || section.classList.contains('sv-static')) return;
+    if (finished || !video?.matches('video') || section.classList.contains('sv-static')) return;
     // The landing's final row is made of independent renders. Direct links and
     // the skip button can show it even while the MP4 is still downloading.
     const atRow = !still && section.scrollVideo?.sp >= rowProgress;
@@ -53,9 +64,11 @@
     // Let the film and the clickable row make room for the same title together.
     if (!still) section.style.setProperty('--fan-settle', String(ease((time - rowTime + 1.15) / 1.15)));
     showPicker(time >= rowTime);
+    if (atRow && section.scrollVideo.once) finishFan();
   }
 
   function updateMotion() {
+    if (finished) return;
     if (reducedMotion.matches || videoFailed || typeof window.ScrollVideo !== 'function') {
       showStill();
       return;
@@ -75,6 +88,7 @@
   }
 
   section.addEventListener('sv:error', () => {
+    if (finished) return;
     videoFailed = true;
     showStill();
   }, { once: true });
