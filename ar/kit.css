@@ -22,7 +22,7 @@
   width: min(94cqw,calc(99cqh * var(--ratio,.66667))); height: auto;
   aspect-ratio: var(--ratio,.66667); margin: 0; align-self: center;
   pointer-events: auto; position: relative; touch-action: pan-y pinch-zoom;
-  filter: drop-shadow(0 10px 9px #352c3f1b) drop-shadow(0 2px 3px #312c3714);
+  filter: none;
 }
 #kit-preview img { pointer-events:none; -webkit-user-drag:none }
 #kit-preview .kit-media,#kit-preview canvas { position:absolute; inset:0; width:100%; height:100% }
@@ -122,7 +122,6 @@
 #toy-dialog::backdrop,#room-dialog::backdrop {background:#17161c65}
 .dismiss {right:calc(var(--corner) - 22px);top:calc(var(--corner) - 22px)}
 :is(.dismiss, #kit-dialog .kit-tool,#rotate-room, .add-one):focus-visible {outline:1.5px solid var(--ink);outline-offset:-3px}
-#cart-dialog .button {border-radius:999px}
 #cart-items .mini-rug {max-width:calc(165px * var(--ratio));justify-self:center}
 .dismiss svg {rotate:45deg}
 #toy-dialog .dismiss::before { content:none }

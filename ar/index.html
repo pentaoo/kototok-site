@@ -15,22 +15,22 @@
   <meta property="og:image:alt" content="Кот на мягком ковре">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="./assets/kototok/photo-draft/hero.jpg">
+  <link rel="preload" as="image" type="image/avif" fetchpriority="high" href="./assets/kototok/photo-draft/hero.avif">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
-  <link rel="stylesheet" href="./rug-fan.css?v=ed2f911096">
-  <link rel="stylesheet" href="./landing.css?v=ed2f911096">
-  <link rel="stylesheet" href="variant.css?v=ed2f911096">
-  <script defer src="landing.js?v=ed2f911096"></script>
-  <script defer src="variant.js?v=ed2f911096"></script>
-  <link rel="stylesheet" href="mobile.css?v=ed2f911096">
-  <link rel="stylesheet" href="kit.css?v=ed2f911096">
-  <link rel="stylesheet" href="fit-handles.css?v=ed2f911096">
-  <link rel="stylesheet" href="sizes.css?v=ed2f911096">
-  <link rel="stylesheet" href="entry.css?v=ed2f911096">
-  <script defer src="kit.js?v=ed2f911096"></script>
-  <script defer src="room.js?v=ed2f911096"></script>
-  <script defer src="mobile.js?v=ed2f911096"></script>
-  <script defer src="fan.js?v=ed2f911096"></script>
+  <link rel="stylesheet" href="./rug-fan.css?v=41584bd76f">
+  <link rel="stylesheet" href="./landing.css?v=41584bd76f">
+  <link rel="stylesheet" href="variant.css?v=41584bd76f">
+  <script defer src="landing.js?v=41584bd76f"></script>
+  <script defer src="variant.js?v=41584bd76f"></script>
+  <link rel="stylesheet" href="mobile.css?v=41584bd76f">
+  <link rel="stylesheet" href="kit.css?v=41584bd76f">
+  <link rel="stylesheet" href="fit-handles.css?v=41584bd76f">
+  <link rel="stylesheet" href="sizes.css?v=41584bd76f">
+  <link rel="stylesheet" href="entry.css?v=41584bd76f">
+  <script defer src="kit.js?v=41584bd76f"></script>
+  <script defer src="room.js?v=41584bd76f"></script>
+  <script defer src="mobile.js?v=41584bd76f"></script>
+  <script defer src="fan.js?v=41584bd76f"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -60,7 +60,10 @@
   <main>
     <section class="hero" id="home" aria-labelledby="hero-title">
       <div class="frames">
-        <img class="current" src="./assets/kototok/photo-draft/hero.jpg" alt="Кот обернулся к вам, стоя на мягком ковре" fetchpriority="high">
+        <picture>
+          <source type="image/avif" srcset="./assets/kototok/photo-draft/hero.avif">
+          <img class="current" src="./assets/kototok/photo-draft/hero.jpg" alt="Кот обернулся к вам, стоя на мягком ковре" fetchpriority="high">
+        </picture>
       </div>
       <div class="intro">
         <h1 id="hero-title">Быть ближе</h1>
@@ -82,10 +85,16 @@
       <figure>
         <div class="touch-scene" id="touch-scene">
           <div class="touch-frame paw">
-            <img src="./assets/kototok/photo-draft/paw.jpg" width="1536" height="1024" draggable="false" alt="Кот цепляется когтями за ковёр, на кромке горит янтарная полоска">
+            <picture>
+              <source type="image/avif" srcset="./assets/kototok/photo-draft/paw.avif">
+              <img loading="lazy" fetchpriority="low" src="./assets/kototok/photo-draft/paw.jpg" width="1536" height="1024" draggable="false" alt="Кот цепляется когтями за ковёр, на кромке горит янтарная полоска">
+            </picture>
           </div>
           <div class="touch-frame pet" aria-hidden="true">
-            <img src="./assets/kototok/photo-draft/pet.jpg" width="1536" height="1024" draggable="false" alt="Кот подставляет лоб под ладонь, полоска на кромке зелёная">
+            <picture>
+              <source type="image/avif" srcset="./assets/kototok/photo-draft/pet.avif">
+              <img loading="lazy" fetchpriority="low" src="./assets/kototok/photo-draft/pet.jpg" width="1536" height="1024" draggable="false" alt="Кот подставляет лоб под ладонь, полоска на кромке зелёная">
+            </picture>
           </div>
         </div>
         <figcaption class="touch-caption"><span id="gesture">Проведите по ворсу</span><span id="charge-state">Идёт разрядка</span></figcaption>
@@ -98,7 +107,7 @@
           <div class="room-copy">
             <div>
               <h2>Утренние гонки</h2>
-              <p>Плотный ворс выдерживает кошачьи забеги. Робот-пылесос свободно проезжает по ковру.</p>
+              <p>Ковёр безопасен для электроники и легко пылесосится.</p>
             </div>
           </div>
           <video muted loop playsinline preload="none" data-film="chase" aria-label="Полосатый кот обегает робота-пылесоса и уносится прочь"></video>
@@ -107,19 +116,19 @@
           <div class="room-copy">
             <div>
               <h2>Первые шаги</h2>
-              <p>Малыш идёт к маме босиком. Под пятками мягко пружинит густой ворс.</p>
+              <p>Мягкий ворс приятен для кожи. Материал ковра экологичен и полностью безопасен для детей.</p>
             </div>
           </div>
           <video muted loop playsinline preload="none" data-film="steps-room" aria-label="Малыш шагает по ковру к маме. Она обнимает его и снова раскрывает руки"></video>
         </div>
-        <div class="room-scene room-evening" aria-hidden="true">
+        <div class="room-scene" aria-hidden="true">
           <div class="room-copy">
             <div>
               <h2>Вечер вдвоём</h2>
-              <p>Малыш уснул. Родители включают подогрев, и край ковра рядом с ними мягко светится.</p>
+              <p>Пока кот играет, ковёр накапливает заряд. От него работают подсветка и подогрев.</p>
             </div>
           </div>
-          <video muted loop playsinline preload="none" data-film="wine" aria-label="Пара с бокалами сидит на ковре у дивана. Вдоль края ковра тянется полоса тёплого света"></video>
+          <video muted loop playsinline preload="none" data-film="glow" aria-label="Пара с бокалами сидит на ковре у дивана. Вдоль края ковра тянется полоса тёплого света"></video>
         </div>
         <div class="room-scene room-care" aria-hidden="true">
           <div class="room-copy">
@@ -128,7 +137,7 @@
               <p>Каплю вина легко промокнуть салфеткой. Если остался след, используйте средство для ковров.</p>
             </div>
           </div>
-          <video muted playsinline preload="none" data-film="care" aria-label="Каплю вина на светлом ворсе промокают салфеткой"></video>
+          <video muted loop playsinline preload="none" data-film="care" aria-label="Каплю вина на светлом ворсе промокают салфеткой"></video>
         </div>
         <div class="room-tools">
           <div class="switch" role="group" aria-label="Сюжеты о ковре">
@@ -151,8 +160,14 @@
         </button>
       </div>
       <div class="lamp-scene" id="lamp-scene">
-        <img src="./assets/kototok/photo-draft/room.jpg" loading="lazy" alt="Дневной свет в гостиной, лампа выключена" width="1536" height="1024" draggable="false">
-        <img src="./assets/kototok/photo-draft/evening.jpg" loading="lazy" alt="Вечером у дивана горит лампа" width="1536" height="1024" aria-hidden="true" draggable="false">
+        <picture>
+          <source type="image/avif" srcset="./assets/kototok/photo-draft/room.avif">
+          <img src="./assets/kototok/photo-draft/room.jpg" loading="lazy" alt="Дневной свет в гостиной, лампа выключена" width="1536" height="1024" draggable="false">
+        </picture>
+        <picture>
+          <source type="image/avif" srcset="./assets/kototok/photo-draft/evening.avif">
+          <img src="./assets/kototok/photo-draft/evening.jpg" loading="lazy" alt="Вечером у дивана горит лампа" width="1536" height="1024" aria-hidden="true" draggable="false">
+        </picture>
       </div>
     </section>
 
@@ -207,7 +222,10 @@
     </section>
 
     <section class="split space accessories" id="modules" aria-labelledby="modules-title">
-      <img class="detail" src="./assets/kototok/photo-draft/morning.jpg" alt="Кот потягивается в центре ковра, вытянув лапы" loading="lazy" width="1536" height="1024">
+      <picture>
+        <source type="image/avif" srcset="./assets/kototok/photo-draft/morning.avif">
+        <img class="detail" src="./assets/kototok/photo-draft/morning.jpg" alt="Кот потягивается в центре ковра, вытянув лапы" loading="lazy" width="1536" height="1024">
+      </picture>
       <div class="text">
         <h2 id="modules-title">Для игры</h2>
         <div class="accessory-list">
@@ -228,8 +246,14 @@
         <details><summary>Обязательно ли добавлять аксессуары?</summary><p>Нет. Ковёр работает по всей поверхности. Если кот любит охотиться или тянуться вверх, можно добавить одну или несколько игрушек.</p></details>
         <details id="care"><summary>Как ухаживать за ворсом?</summary><p>Если пролили чай, промокните пятно мягкой салфеткой и обработайте средством для чистки ковров.</p>
           <div class="frames">
-            <img class="current" loading="lazy" src="./assets/kototok/photo-draft/care-before.jpg" alt="Чай на ворсе">
-            <img loading="lazy" src="./assets/kototok/photo-draft/care-after.jpg" aria-hidden="true" alt="Ворс после чистки">
+            <picture>
+              <source type="image/avif" srcset="./assets/kototok/photo-draft/care-before.avif">
+              <img class="current" loading="lazy" src="./assets/kototok/photo-draft/care-before.jpg" alt="Чай на ворсе">
+            </picture>
+            <picture>
+              <source type="image/avif" srcset="./assets/kototok/photo-draft/care-after.avif">
+              <img loading="lazy" src="./assets/kototok/photo-draft/care-after.jpg" aria-hidden="true" alt="Ворс после чистки">
+            </picture>
           </div>
           <div class="switch" role="group" aria-label="Чистка ковра"><button aria-pressed="true">До чистки</button><button aria-pressed="false">После</button></div>
         </details>
@@ -254,8 +278,12 @@
     </div>
     <form id="kit-form" novalidate>
       <div class="kit-normal">
+        <div class="shape-options" role="radiogroup" aria-label="Форма ковра">
+          <label><input type="radio" name="rugShape" value="rect" checked><span>Прямоугольный</span></label>
+          <label><input type="radio" name="rugShape" value="round"><span>Круглый</span></label>
+        </div>
         <div class="spec-row">
-          <label>Ширина<span><input inputmode="decimal" autocomplete="off" type="text" name="widthCm" value="120" aria-label="Ширина в сантиметрах" aria-describedby="size-warning">см</span></label>
+          <label><b class="measure-name">Ширина</b><span><input inputmode="decimal" autocomplete="off" type="text" name="widthCm" value="120" aria-label="Ширина в сантиметрах" aria-describedby="size-warning">см</span></label>
           <span aria-hidden="true">×</span>
           <label>Длина<span><input inputmode="decimal" autocomplete="off" type="text" name="lengthCm" value="160" aria-label="Длина в сантиметрах" aria-describedby="size-warning">см</span></label>
         </div>
@@ -266,9 +294,9 @@
         <div class="pile-field" role="radiogroup" aria-label="Длина ворса">
           <span class="pile-key">Ворс</span>
           <div class="pile-options">
-            <label><input type="radio" name="pile" value="3"><span><img src="parts/short.webp" alt="">3 мм</span></label>
-            <label><input type="radio" name="pile" value="8" checked><span><img src="parts/medium.webp" alt="">8 мм</span></label>
-            <label><input type="radio" name="pile" value="16"><span><img src="parts/long.webp" alt="">16 мм</span></label>
+            <label><input type="radio" name="pile" value="3"><span><img loading="lazy" src="parts/short.webp" alt="">3 мм</span></label>
+            <label><input type="radio" name="pile" value="8" checked><span><img loading="lazy" src="parts/medium.webp" alt="">8 мм</span></label>
+            <label><input type="radio" name="pile" value="16"><span><img loading="lazy" src="parts/long.webp" alt="">16 мм</span></label>
           </div>
         </div>
         <fieldset class="color-field" aria-label="Цвет ковра">

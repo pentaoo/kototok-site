@@ -1,4 +1,12 @@
 .size-options,.spec-row {container-type:inline-size}
+.measure-name {font-weight:inherit}
+.spec-row.is-round {grid-template-columns:1fr}
+#kit-form .spec-row.is-round > :not(:first-child) {display:none}
+#kit-form .spec-row.is-round label:first-child {display:flex;flex-direction:row;justify-content:space-between;padding-inline:16px}
+.kit-media[data-shape=round] > img:not(.kit-flat),.mini-rug[data-shape=round] > img:not(.kit-flat) {
+  object-fit:cover;clip-path:circle(45%);
+}
+.kit-media[data-shape=round]::after,.mini-rug[data-shape=round]::after {border-radius:50%;inset:5%}
 .size-options {
   display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(72px,1fr)) minmax(0,1fr);
   gap:5px;margin-bottom:calc(7px - var(--gap));
@@ -10,7 +18,7 @@
 }
 .size-options input+span {
   display:grid;place-content:center;justify-items:center;gap:2px;
-  min-height:48px;padding:5px 2px;border-radius:14px;background:#f5f5f6;
+  min-height:48px;padding:5px 2px;border-radius:var(--pill);background:#f5f5f6;
   font-size:13px;letter-spacing:-.012em;line-height:1.16;text-align:center;
   text-wrap:balance;pointer-events:none;
 }
@@ -33,6 +41,6 @@
 }
 @container (max-width:330px) {
   .size-options input+span {font-size:12px}
-  .size-options small {word-spacing:-1px;letter-spacing:-.018em}
+  .size-options small {font-size:clamp(11px,3.55cqw,12px);word-spacing:-1.5px;letter-spacing:-.018em}
   #kit-form .spec-row label {display:flex;flex-direction:column;justify-content:center;font-size:12px}
 }

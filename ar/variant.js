@@ -41,8 +41,8 @@
   function toggleLamp() {
     const on = lamp.classList.toggle('on');
     lamp.querySelector('#lamp-toggle b').textContent = on ? 'Выключить лампу' : 'Включить лампу';
-    lamp.querySelector('img:first-child').setAttribute('aria-hidden', String(on));
-    lamp.querySelector('img:last-child').setAttribute('aria-hidden', String(!on));
+    lamp.querySelector('.lamp-scene picture:first-child img').setAttribute('aria-hidden', String(on));
+    lamp.querySelector('.lamp-scene picture:last-child img').setAttribute('aria-hidden', String(!on));
   }
   lamp.querySelector('#lamp-toggle').addEventListener('click', toggleLamp);
   lamp.querySelector('.lamp-scene').addEventListener('click', toggleLamp);

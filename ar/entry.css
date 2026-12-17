@@ -52,6 +52,7 @@
 /* The photo spans 336 cm. Allow for the transparent binding around the thumbnail. */
 #try-room .rug-in-room { width: 38.86%; top: 22.7%; left: 56% }
 #try-room .mini-rug { aspect-ratio: 120 / 160 }
+#try-room .mini-rug[data-shape=round] { aspect-ratio:1 }
 
 /* Reserve the colour and size rows, fitting button and padding above the
    sticky purchase bar. On taller phones include the pile row and its margin. */
@@ -61,7 +62,7 @@
   }
   #kit-dialog {
     --controls-height: 215px;
-    --stage-limit: calc(100dvh - var(--controls-height) - 3 * var(--gap)
+    --stage-limit: calc(100dvh - var(--controls-height) - 44px - 4 * var(--gap)
       - var(--buy-height) - var(--safe));
     --stage-height: max(min(180px, 36dvh), min(53dvh, var(--stage-limit)));
     scroll-padding-top: calc(var(--stage-height) + 10px);

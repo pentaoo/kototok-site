@@ -62,12 +62,17 @@
   }
   function refreshBanner(){
     const detail=kitViewer.current();
-    const key=detail.color+detail.pile;
+    const key=detail.color+detail.pile+detail.shape;
     if(bannerKey===key)return;
     bannerKey=key;
     $('.rug-in-room').replaceChildren(kitViewer.thumbnail({...detail,widthCm:120,lengthCm:160,modules:[]}));
   }
-  refreshBanner();
+  const bannerObserver=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting)return;
+    bannerObserver.disconnect();
+    refreshBanner();
+  },{rootMargin:'500px 0px'});
+  bannerObserver.observe(banner);
   document.addEventListener('koto-config',refreshBanner);
 
   function releaseFile(){
@@ -90,7 +95,7 @@
   function loadExporter(){
     if(!exporter)exporter=new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src='kit-apple.js?v=ed2f911096';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
+      s.src='kit-apple.js?v=41584bd76f';s.onload=resolve;s.onerror=()=>{exporter=null;reject(Error('USDZ'))};document.head.append(s);
     });
     return exporter;
   }
@@ -118,7 +123,8 @@
       const url=await prepare(id);
       if(id!==generation||!url)return;
       const link=document.createElement('a'),s=kitViewer.current();
-      link.href=url;link.download='Kototok-'+s.widthCm+'x'+s.lengthCm+'cm-'+s.pile+'mm.usdz';
+      const dimensions=s.shape==='round'?'round-'+s.widthCm:s.widthCm+'x'+s.lengthCm;
+      link.href=url;link.download='Kototok-'+dimensions+'cm-'+s.pile+'mm.usdz';
       document.body.append(link);link.click();link.remove();
     }catch{if(id===generation)message('Не удалось подготовить 3D-файл. Повторите попытку.')}
     finally{if(id===generation){download.disabled=false;download.textContent='Сохранить для iPhone'}}
@@ -168,7 +174,7 @@
     if(run.size){
       const {widthCm,lengthCm}=run.size,now=kitViewer.current();
       // A slow end after dismissal must not overwrite edits made back in the card.
-      if(now.widthCm===run.initial.widthCm&&now.lengthCm===run.initial.lengthCm&&
+      if(now.shape===run.initial.shape&&now.widthCm===run.initial.widthCm&&now.lengthCm===run.initial.lengthCm&&
         (widthCm!==now.widthCm||lengthCm!==now.lengthCm)){
         kitViewer.setSize(widthCm,lengthCm);
       }
@@ -259,9 +265,9 @@
     const preset=document.documentElement.dataset.baseRug;
     const key=current.widthCm+'x'+current.lengthCm;
     const stock={'57x86':preset,'120x160':'rug-120x160.usdz','160x230':'rug-160x230.usdz'};
-    const readyFile=preset&&current.color==='lavender'&&current.pile===8&&!current.modules.length&&stock[key];
+    const readyFile=preset&&current.shape!=='round'&&current.color==='lavender'&&current.pile===8&&!current.modules.length&&stock[key];
     if(!readyFile)return;
-    let src=readyFile+'?v=ed2f911096';
+    let src=readyFile+'?v=41584bd76f';
     // A static host may serve USDZ as application/octet-stream. Quick Look
     // needs model/vnd.usdz+zip. Use a typed blob and fall back to local export.
     if(document.documentElement.hasAttribute('data-static-rug')){

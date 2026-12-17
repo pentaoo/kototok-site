@@ -1,12 +1,16 @@
 .shade-nav { display: none }
 #rug { position: relative }
 
-/* Only the portrait treatment is new. Keep the desktop film and row intact. */
+/* Keep the heading below the fixed header both during and after the flight. */
+#rug:not(.mobile) .rug-fan__sticky { padding-top: calc(var(--header) + 3svh) }
+#rug #shades { scroll-margin-top: calc(-1 * var(--header)) }
 #rug.mobile {
-  --card: min(61vw, max(120px, 58svh - 150px));
+  /* Heading and gaps use up to 17svh. Reserve 44px for navigation,
+     52px for the action and 32px of breathing room around the carousel. */
+  --card: min(61vw, max(120px, (83svh - var(--header) - 128px - env(safe-area-inset-bottom)) / 1.73));
   height: 100svh;
 }
-#rug.mobile #shades { height: 100svh; scroll-margin-top: calc(-1 * var(--header)) }
+#rug.mobile #shades { height: 100svh }
 #rug.mobile .rug-fan__sticky {
   position: sticky; top: 0; height: 100svh; overflow: hidden;
   padding: var(--header) 0 env(safe-area-inset-bottom);
@@ -86,7 +90,7 @@
    0.19 m above the optical axis. Keep the raster and interactive row aligned. */
 .rug-fan__options { position: relative }
 #rug.unfolding .rug-fan__sticky { position: sticky; top: 0; overflow: hidden }
-#rug.unfolding #shades { height: var(--pin-height); scroll-margin-top: calc(-1 * var(--header)) }
+#rug.unfolding #shades { height: var(--pin-height) }
 .rug-flight {
   position: absolute; width: 118.11594%; aspect-ratio: 16 / 9;
   left: 50%; top: 50%; translate: -50% -39.64%; transform-origin: 50% 39.64%;

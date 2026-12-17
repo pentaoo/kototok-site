@@ -42,13 +42,20 @@ const kitViewer = (() => {
   ];
   const definedSize=v=>Number.isFinite(v)&&v>=50&&v<=400&&Number.isInteger(v*10);
   // Cart entries from before the size controls used the original cat rug.
-  const from = (item={},fallback=presets[0]) => ({
-    widthCm:definedSize(item?.widthCm)?item.widthCm:fallback.widthCm,
-    lengthCm:definedSize(item?.lengthCm)?item.lengthCm:fallback.lengthCm,
-    pile:[3,8,16].includes(item?.pile)?item.pile:8,
-    tones:Object.fromEntries(keys.map(k=>[k,[1,2].includes(item?.tones?.[k])?item.tones[k]:0]))
-  });
+  function from(item,fallback=presets[0]){
+    const shape=item?.shape==='round'?'round':'rect';
+    const widthCm=definedSize(item?.widthCm)?item.widthCm:fallback.widthCm;
+    return {
+      shape,widthCm,
+      lengthCm:shape==='round'?widthCm:definedSize(item?.lengthCm)?item.lengthCm:fallback.lengthCm,
+      pile:[3,8,16].includes(item?.pile)?item.pile:8,
+      tones:Object.fromEntries(keys.map(k=>[k,[1,2].includes(item?.tones?.[k])?item.tones[k]:0]))
+    };
+  }
   const spec=from(saved,presets[1]);
+  const isRound=()=>spec.shape==='round';
+  const describe=s=>s.shape==='round'?'Круглый · Ø '+s.widthCm+' см':s.widthCm+' × '+s.lengthCm+' см';
+  form.elements.rugShape.value=spec.shape;
   width.value=spec.widthCm;length.value=spec.lengthCm;form.elements.pile.value=spec.pile;
   const sizes=document.createElement('div');
   sizes.className='size-options';
@@ -61,15 +68,43 @@ const kitViewer = (() => {
     sizes.append(label);
   }
   form.querySelector('.kit-normal .spec-row').before(sizes);
+  const presetWidth=p=>isRound()?p.lengthCm:p.widthCm;
+  const previous={};
+  function configureShape(){
+    const round=isRound(),name=round?'Диаметр':'Ширина';
+    $('.measure-name').textContent=name;
+    width.setAttribute('aria-label',name+' в сантиметрах');
+    length.disabled=round;
+    $('.spec-row').classList.toggle('is-round',round);
+    length.setAttribute('aria-invalid','false');
+    sizes.setAttribute('aria-label',(round?'Диаметр':'Размер')+' ковра в сантиметрах');
+    sizes.querySelectorAll('small').forEach((el,i)=>{
+      const p=presets[i];
+      if(p)el.textContent=(round?'Ø '+p.lengthCm:p.widthCm+' × '+p.lengthCm)+' см';
+    });
+  }
+  configureShape();
+  $('.shape-options').addEventListener('change',event=>{
+    event.stopPropagation();
+    previous[spec.shape]=[spec.widthCm,spec.lengthCm];
+    spec.shape=form.elements.rugShape.value;
+    const fallback=isRound()?[spec.lengthCm,spec.lengthCm]:[presets[1].widthCm,presets[1].lengthCm];
+    const [w,l]=previous[spec.shape]||fallback;
+    configureShape();
+    width.value=w;length.value=l;
+    $('#size-warning').hidden=true;
+    width.setAttribute('aria-invalid','false');
+    applySize(w,l,true);
+  });
   function selectSize(w,l){
-    form.elements.rugSize.value=presets.find(p=>p.widthCm===w&&p.lengthCm===l)?.key||'custom';
+    form.elements.rugSize.value=presets.find(p=>presetWidth(p)===w&&p.lengthCm===l)?.key||'custom';
   }
   selectSize(spec.widthCm,spec.lengthCm);
   sizes.addEventListener('change',event=>{
     // setSize already updates the scene. Skip the form-wide colour refresh.
     event.stopPropagation();
     const preset=presets.find(p=>p.key===event.target.value);
-    if(preset)setSize(preset.widthCm,preset.lengthCm);
+    if(preset)setSize(presetWidth(preset),preset.lengthCm);
   });
   sizes.addEventListener('click',event=>{
     // Arrow keys stay in the group. A tap opens the decimal keyboard directly.
@@ -82,11 +117,17 @@ const kitViewer = (() => {
   function position(key,size=spec){
     // Accessories retain physical size. For the smallest rug use a two-by-two arrangement.
     const [sx,sy]=slot[key],w=size.widthCm*10,h=size.lengthCm*10;
+    if(size.shape==='round'){
+      const a={tease:-Math.PI/2,scratch:5*Math.PI/6,chase:Math.PI/6}[key];
+      const r=Math.min(w*.31,w*.5-122);
+      return {x:r*Math.cos(a),y:r*Math.sin(a)};
+    }
     return {x:sx*w*.245,y:sy*h*(h>=740?.30:.25)};
   }
   const src=(k,index,top=false)=>'parts/'+k+(index?'-'+index:'')+(top?'-top':'')+'.webp';
   const tileURL=new Map();
   function fabric(el,s) {
+    el.dataset.shape=s.shape;
     if(s.pile!==8&&!tileURL.has(s.pile))tileURL.set(s.pile,window.kotoFibres(s.pile).toDataURL());
     el.style.setProperty('--fiber',s.pile===8?'none':'url('+tileURL.get(s.pile)+')');
     el.style.setProperty('--grain','33%');
@@ -119,7 +160,7 @@ const kitViewer = (() => {
   const current=()=>({...specCopy(),color:form.elements.color.value,modules:enabled()});
   const sameKit=(a,b)=>{
     const prior=from(a);
-    return ['widthCm','lengthCm','pile'].every(k=>prior[k]===b[k]) && b.modules.every(k=>prior.tones[k]===b.tones[k]);
+    return ['shape','widthCm','lengthCm','pile'].every(k=>prior[k]===b[k]) && b.modules.every(k=>prior.tones[k]===b.tones[k]);
   };
   let scene,loading=false;
   const cards={};
@@ -127,7 +168,7 @@ const kitViewer = (() => {
   for(const key of keys){
     const cell=document.createElement('div');
     cell.className='toy-cell';
-    cell.innerHTML='<button type="button" class="kit-card" aria-haspopup="dialog"><img alt=""><span></span></button><button type="button" class="add-one">'+svg+'</button>';
+    cell.innerHTML='<button type="button" class="kit-card" aria-haspopup="dialog"><img alt="" loading="lazy"><span></span></button><button type="button" class="add-one">'+svg+'</button>';
     const [detail,toggle]=cell.querySelectorAll('button');
     detail.dataset.item=key;detail.querySelector('span').textContent=partName(key);
     detail.addEventListener('click',()=>edit(key));
@@ -148,24 +189,26 @@ const kitViewer = (() => {
       toggle.querySelector('use').setAttribute('href',on?'#tick':'#cross');
     }
     preview.style.setProperty('--ratio',spec.widthCm/spec.lengthCm);
-    decorate(media,spec,selected);
+    if(dialog.open)decorate(media,spec,selected);
     const color=preview.dataset.color;
-    preview.setAttribute('aria-label',colorName(color)+', '+spec.widthCm+' на '+spec.lengthCm+' см, ворс '+spec.pile+' мм');
+    preview.setAttribute('aria-label',colorName(color)+', '+describe(spec)+', ворс '+spec.pile+' мм');
     document.dispatchEvent(new Event('koto-config'));
     if(scene && (dialog.open||$('#room-dialog').open))scene.update(color,selected,position,specCopy());
   }
   form.addEventListener('kit-sync',sync);
   sync();
 
-  function applySize(w,l){
+  function applySize(w,l,force=false){
+    if(isRound()){l=w;length.value=w}
     selectSize(w,l);
-    if(w===spec.widthCm&&l===spec.lengthCm)return;
+    if(!force&&w===spec.widthCm&&l===spec.lengthCm)return;
     spec.widthCm=w;spec.lengthCm=l;
     try { localStorage.setItem(storageKey,JSON.stringify(current())) }
     catch { /* The current tab still keeps the selection. */ }
     sync();
   }
   function setSize(widthCm,lengthCm){
+    if(isRound())lengthCm=widthCm;
     if(!definedSize(widthCm)||!definedSize(lengthCm))return false;
     width.value=widthCm;length.value=lengthCm;
     return validate(false,true);
@@ -173,7 +216,7 @@ const kitViewer = (() => {
   function validate(report=false,edited=false) {
     let bad=null;
     const values=[];
-    for(const input of [width,length]){
+    for(const input of isRound()?[width]:[width,length]){
       input.style.setProperty('--digits',Math.min(5.2,Math.max(3.1,input.value.length+.05))+'ch');
       const raw=input.value.trim().replace(',','.');
       const value=Number(raw);
@@ -187,7 +230,7 @@ const kitViewer = (() => {
     if(bad)error.textContent='Укажите размер от 50 до 400 см. Можно с одной цифрой после запятой.';
     if(bad&&report)bad.focus();
     if(bad)selectSize();
-    else if(edited||values[0]!==spec.widthCm||values[1]!==spec.lengthCm)applySize(...values);
+    else if(edited||values[0]!==spec.widthCm||(!isRound()&&values[1]!==spec.lengthCm))applySize(...values);
     return !bad;
   }
   for(const input of [width,length]){
@@ -212,9 +255,10 @@ const kitViewer = (() => {
   }
   function start3D(){
     if(loading || preview.dataset.color==='sunset')return loading;
+    preparePortraits();
     loading=new Promise(resolve=>{
       const script=document.createElement('script');
-      script.src='kit-3d.js?v=ed2f911096';
+      script.src='kit-3d.js?v=41584bd76f';
       script.onerror=()=>{flatFallback();resolve(null)};
       script.onload=()=>{
         try{
@@ -313,5 +357,5 @@ const kitViewer = (() => {
   $('#toy-dialog .dismiss').onclick=()=>toy.close();
   $('#save-toy').onclick=()=>{spec.tones[active]=choice;partInput(active).checked=true;syncKit();toy.close()};
   $('#drop-toy').onclick=()=>{partInput(active).checked=false;syncKit();toy.close()};
-  return {open,front,sameKit,from,partName,toneName,thumbnail,current,start3D,setSize,validate,scene:()=>scene};
+  return {open,front,sameKit,from,describe,partName,toneName,thumbnail,current,start3D,setSize,validate,scene:()=>scene};
 })();

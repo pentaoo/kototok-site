@@ -34,7 +34,8 @@
       const y = card * (.115 * depth - .062)*spread;
       const scale = (stride*.62/.69/card)*(1-spread)+(1-.095*depth)*spread;
       button.style.transform = 'translate(-50%, -50%) translate3d(' + x + 'px,' + y + 'px,0) scale(' + scale + ')';
-      button.style.zIndex = String(Math.round(100 - 30 * Math.abs(d)));
+      // Only change stacking order when a different card comes to the front.
+      button.style.zIndex = String(length - Math.round(Math.abs(d)));
       button.style.opacity = String(1 - spread*clamp((Math.abs(d) - 1.4) / .6));
     });
   }
@@ -72,9 +73,10 @@
     frame = null;
     const start = position;
     const delta = distance(selected - start);
+    const duration = 140 + 110 * clamp(Math.abs(delta));
     const time = performance.now();
     function tick(now) {
-      const t = clamp((now - time) / 340);
+      const t = clamp((now - time) / duration);
       position = start + delta * (1 - (1 - t) ** 3);
       if (t === 1) {
         position = selected;
@@ -122,31 +124,53 @@
     if (stage.contains(event.target)) rugs[selected].focus({preventScroll:true});
   });
 
-  // Let the browser own vertical panning and pinch zoom. Claim only a clear horizontal drag.
+  // Wait a little longer on an ambiguous diagonal. Once decided, the axis
+  // stays fixed even if the finger traces an arc across the screen.
+  function lockSwipe(x, y) {
+    if (pointer.dragging) return true;
+    const dx = Math.abs(x - pointer.x);
+    const dy = Math.abs(y - pointer.y);
+    if (dy < 10 && (dx < 6 || dx < dy * 1.2)) return false;
+    skipClick = true;
+    if (dx < dy * .9) {
+      pointer = null;
+      return false;
+    }
+    cancelAnimationFrame(frame);
+    frame = null;
+    // A second swipe can catch the previous card halfway through settling.
+    pointer.origin = position;
+    pointer.dragging = true;
+    stage.setPointerCapture(pointer.id);
+    section.dispatchEvent(new Event('rug-interact'));
+    return true;
+  }
+
   stage.addEventListener('pointerdown', event => {
     if (!mobile.matches || !event.isPrimary || event.button !== 0) return;
     skipClick = false;
     pointer = { id:event.pointerId, x:event.clientX, y:event.clientY, time:event.timeStamp };
   });
-  stage.addEventListener('pointermove', event => {
-    if (pointer?.id !== event.pointerId) return;
-    const dx = event.clientX - pointer.x;
-    const dy = event.clientY - pointer.y;
-    if (!pointer.dragging) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
-      skipClick = true;
-      if (Math.abs(dx) <= Math.abs(dy) * 1.18) {
-        pointer = null;
-        return;
-      }
-      pointer.dragging = true;
-      section.dispatchEvent(new Event('rug-interact'));
-      cancelAnimationFrame(frame);
-      frame = null;
-      stage.setPointerCapture(event.pointerId);
+  // Pointer capture routes events but cannot stop a browser pan. Cancel the
+  // native move only for a one-finger swipe inside this carousel.
+  function guardPan(event) {
+    if (!pointer) return;
+    if (event.touches.length !== 1) {
+      if (pointer.dragging) settle();
+      pointer = null;
+      return;
     }
-    position = selected - Math.min(1, Math.max(-1, dx / step));
-    paint();
+    const touch = event.touches[0];
+    if (event.cancelable && lockSwipe(touch.clientX, touch.clientY)) event.preventDefault();
+  }
+  stage.addEventListener('pointermove', event => {
+    if (pointer?.id !== event.pointerId || !lockSwipe(event.clientX, event.clientY)) return;
+    const dx = event.clientX - pointer.x;
+    position = pointer.origin - Math.min(1, Math.max(-1, dx / step));
+    if (frame === null) frame = requestAnimationFrame(() => {
+      frame = null;
+      paint();
+    });
   });
   function release(event) {
     if (pointer?.id !== event.pointerId) return;
@@ -155,8 +179,9 @@
     if (!dragging) return;
     const dx = x - event.clientX;
     const quick = Math.abs(dx) > 24 && Math.abs(dx) / Math.max(1, event.timeStamp - time) > .42;
-    const next = event.type === 'pointerup' && (quick || Math.abs(dx) > .22 * step);
-    choose(selected + (next ? Math.sign(dx) : 0));
+    if (event.type === 'pointerup' && (quick || Math.abs(dx) > .22 * step)) {
+      choose(selected + Math.sign(dx));
+    } else settle();
   }
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
@@ -177,10 +202,12 @@
     skipClick = false;
     section.classList.toggle('mobile', mobile.matches);
     if (mobile.matches) {
+      stage.addEventListener('touchmove', guardPan, {passive:false});
       selected = position = Math.max(0, rugs.indexOf(currentRug()));
       describe();
       measure();
     } else {
+      stage.removeEventListener('touchmove', guardPan);
       rugs.forEach(button => {
         button.removeAttribute('style');
         button.removeAttribute('tabindex');

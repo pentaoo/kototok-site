@@ -1,29 +1,8 @@
 /* Two unpinned interactions. The site typography and the film controls stay shared. */
-:root { --pill: 999px }
-:where(button:not(.rug-fan__choice, .kit-card, [data-module]), .button, .choose, .try, .down),
-.rug-fan__controls .rug-fan__skip, #toast { border-radius: var(--pill) }
-:is(.cart-close, .cart-quantity button, .cart-button, .menu, .room-play) { border-radius: 50% }
-:is(input, label, summary, [tabindex]) { -webkit-tap-highlight-color: transparent }
 :root[data-touch] :focus, :root[data-touch] .shade-nav button:focus::before {
   outline: none !important;
 }
 :root[data-touch] #xr-hud button:focus { box-shadow: none }
-.switch, .room-tools .switch { gap: 4px }
-.switch button { padding-inline: 16px; min-height: 44px }
-.switch button::after { content: none }
-.switch button[aria-pressed=true] { background: #f1f1f2 }
-.room-tools .switch button {
-  padding-inline: clamp(6px, 3.5vw - 5px, 18px);
-  transition: scale .14s;
-}
-.room-tools .switch button[aria-pressed=true] { background: #fffcf6df; color: #20211f }
-.accessory-list button { position: relative; padding-right: 9px; gap: 24px }
-.accessory-list button::before {
-  content: ""; position: absolute; right: 0; width: 36px; height: 36px;
-  background: #f3f3f4; border-radius: 50%;
-}
-.accessory-list button::after { position: relative }
-.hero .frames img:first-child { object-position: 55% 47% }
 .try { display: inline-flex; gap: 16px; align-items: center; min-height: 48px; margin-top: clamp(24px, 4.5svh, 52px); font-size: 16px }
 .try b { font-weight: 400 }
 .try span {
@@ -82,9 +61,6 @@
 @supports (height: 100dvh) {
   #day { --stage: max(260px, 100dvh - var(--header)) }
 }
-@media (max-aspect-ratio: 1/1) and (max-height: 620px) {
-  .room-scene::before { background: linear-gradient(0deg, #1d140f 0%, #211610e6 29%, #25191299 42%, transparent 58%) }
-}
 @media (max-aspect-ratio: 1/1) {
   #day {
     --stage: 100svh;
@@ -96,24 +72,13 @@
   #day .room-stage::after {
     content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--header) * 1.8);
     pointer-events: none;
-    background: linear-gradient(#1b120b99, #1b120b61 45%, transparent);
+    background: linear-gradient(#1b120bb8, #1b120b7a 38%, transparent);
   }
   #header.over-film:not(.open) {
     background: transparent; color: white; box-shadow: none;
   }
   #header.over-film:not(.open) .cart-button span { background: white; color: var(--ink) }
-  #header.over-film .choose { border-color: #ffffffb3 }
-  /* The mobile overhead shot is locked. The seam is at x=30/800 and
-     the sofa starts at y=464/800 of the frame width. Keep the light on the rug. */
-  .room-evening::after {
-    content: ""; position: absolute; inset: 0 0 auto; height: 58vw;
-    z-index: -1; pointer-events: none;
-    background:
-      linear-gradient(90deg, #281506de, #342013b8 3.48%, transparent 3.8%),
-      radial-gradient(ellipse 9% 51% at 5% 47%, #9a572857, transparent),
-      radial-gradient(ellipse 87% 43% at 68% 100%, #ffa34355, transparent),
-      radial-gradient(ellipse 39% 57% at 99% 42%, #ffb66849, transparent);
-  }
+  #header.over-film:not(.open) .choose { border-color: #ffffffb3 }
 }
 #lamp {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
@@ -125,9 +90,9 @@
 .lamp-copy .try { transition: scale .14s }
 .lamp-scene { grid-area: 1/1; overflow: hidden }
 .lamp-scene img { width: 100%; height: 100%; object-fit: cover; scale: 1.43; transform-origin: 92% 38% }
-.lamp-scene img:last-child { opacity: 0; transition: opacity .6s ease }
+.lamp-scene picture:last-child img { opacity: 0; transition: opacity .6s ease }
 #lamp.on { background: #261b14; color: #fff8e7 }
-#lamp.on .lamp-scene img:last-child { opacity: 1 }
+#lamp.on .lamp-scene picture:last-child img { opacity: 1 }
 .lamp-link { text-decoration: underline; text-underline-offset: .15em }
 @media (max-aspect-ratio: 9/10) {
   .early-fan:not(.sv-static):has(.rug-fan__selection[inert]) .rug-fan__intro {
@@ -139,7 +104,6 @@
   .hero .try:hover span, #lamp.on .try:hover span { background: white; color: var(--ink); border-color: white }
 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
-  .hero .frames img:first-child { object-position: 68% center }
   .touch, #lamp { padding: clamp(38px, 6svh, 66px) var(--gutter); grid-template-columns: 1fr; gap: 26px }
   .try { margin-top: 18px; font-size: 15px; gap: 12px }
   .try span { width: 44px; height: 44px }

@@ -19,7 +19,11 @@ function setMenu(open) {
   header.classList.toggle('open', open);
   menu.setAttribute('aria-expanded', String(open));
 }
-menu.addEventListener('click', () => setMenu(!header.classList.contains('open')));
+menu.addEventListener('click', event => {
+  const open = !header.classList.contains('open');
+  setMenu(open);
+  if (open && event.detail === 0) header.querySelector('nav a').focus();
+});
 document.addEventListener('click', event => {
   if (!menu.contains(event.target)) setMenu(false);
 });
@@ -32,7 +36,7 @@ document.addEventListener('keydown', event => {
 header.addEventListener('focusout', event => {
   if (!header.contains(event.relatedTarget)) setMenu(false);
 });
-matchMedia('(max-width: 1000px)').addEventListener('change', () => setMenu(false));
+matchMedia('(max-width: 1120px)').addEventListener('change', () => setMenu(false));
 function updateHeader() {
   header.classList.toggle('solid', scrollY > 50);
 }
@@ -53,6 +57,14 @@ function bindSwitch(root, update) {
     update(i, button);
   }));
 }
+// Fetch both poses before the visitor can swipe or switch the indicator.
+new IntersectionObserver(([entry], observer) => {
+  if (!entry.isIntersecting) return;
+  observer.disconnect();
+  entry.target.classList.add('nearby');
+  for (const image of entry.target.querySelectorAll('img')) image.loading = 'eager';
+}, {rootMargin:'32px 0px'}).observe($('#about figure'));
+
 function setupRoom() {
   const room = $('#day');
   const stage = $('.room-stage');
@@ -103,8 +115,11 @@ function setupRoom() {
       if (needed && (nearby || visible) && !document.hidden) {
         const group = video.dataset.film === 'care' ? 'films/' : 'studio/';
         const file = './assets/kototok/day/room/' + group + video.dataset.film + (portrait.matches ? '-m' : '');
-        if (video.getAttribute('poster') !== file + '.webp') {
-          video.poster = file + '.webp';
+        // Invalidate the old landscape crop on phones for both the still and the film.
+        const revision = portrait.matches && group === 'studio/' ? '?v=portrait-2' : '';
+        const poster = file + '.webp' + revision;
+        if (video.getAttribute('poster') !== poster) {
+          video.poster = poster;
           if (video.hasAttribute('src')) {
             resumeAt.set(video, video.currentTime);
             video.removeAttribute('src');
@@ -113,7 +128,7 @@ function setupRoom() {
         }
         // The next film warms up just before the wipe. A paused visit only needs posters.
         if (!paused && !video.hasAttribute('src') && distance < .9) {
-          video.src = file + '.mp4';
+          video.src = file + '.mp4' + revision;
           video.preload = 'auto';
           const time = resumeAt.get(video);
           if (time) video.currentTime = time;
@@ -122,7 +137,7 @@ function setupRoom() {
       }
       // Keep the drop visible for its whole duration. Never restart it on scroll.
       // Only the foreground film plays. Its neighbour holds its last frame during the wipe.
-      const ready = i === active && (video.loop || progress >= i - .2);
+      const ready = i === active && (portrait.matches || video.loop || progress >= i - .2);
       if (!visible || paused || document.hidden || !ready || completed.has(video)) {
         if (!video.paused) video.pause();
       } else if (video.paused) {
@@ -149,20 +164,16 @@ function setupRoom() {
       pinned = rect.top <= inset + 2 && rect.bottom >= inset + height - 2;
     }
     progress = reduced.matches || !distance ? active : last * clamp((inset - rect.top) / distance);
-    // The subjects in the overhead mobile shots are above the sofa. Switch
-    // the caption as the wipe crosses them, in either scroll direction.
-    const edge = i => clamp((i - .2 - progress) / .6);
-    const next = Math.min(last, Math.floor(progress) + 1);
-    const focusY = portrait.matches ? Math.min(height / 2, rect.width * .4) : height / 2;
-    active = edge(next) * height <= focusY ? next : Math.floor(progress);
+    // A small dead band keeps a resting finger from reversing the dissolve.
+    if (!portrait.matches || Math.abs(progress - active) >= .55) active = Math.round(progress);
     const top = portrait.matches ? 0 : captions[0].offsetTop;
     const size = portrait.matches ? 0 : captions[0].offsetHeight;
     const copyEdge = y => clamp((y * height - top) / size) * size;
-    // On wide screens the caption follows the same wipe as the film.
+    const edge = i => clamp((i - .2 - progress) / .6);
     scenes.forEach((scene, i) => {
-      scene.style.setProperty('--edge', edge(i) * 100 + '%');
       if (!portrait.matches) {
         const travel = copyEdge(edge(i)) + copyEdge(edge(i + 1)) - size;
+        scene.style.setProperty('--edge', edge(i) * 100 + '%');
         scene.style.setProperty('--shift', travel * .53 + 'px');
       }
       if (choices[i].getAttribute('aria-pressed') !== String(i === active)) {
@@ -205,7 +216,7 @@ function setupRoom() {
   }));
   play.addEventListener('click', () => {
     const video = videos[active];
-    if (!video.loop && progress < active - .2) jumpTo(active, 'smooth');
+    if (!portrait.matches && !video.loop && progress < active - .2) jumpTo(active, 'smooth');
     if (completed.has(video)) {
       completed.delete(video);
       resumeAt.delete(video);
@@ -216,12 +227,16 @@ function setupRoom() {
     }
     updatePlayback();
   });
-  new IntersectionObserver(([entry]) => {
-    nearby = entry.isIntersecting;
-    if (nearby) paint();
+  // A direct chapter link can queue both the initial and the scrolled position.
+  new IntersectionObserver(entries => {
+    nearby = entries.at(-1).isIntersecting;
+    if (nearby) {
+      room.classList.add('nearby');
+      paint();
+    }
   }, {rootMargin:'320px 0px'}).observe(stage);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  new IntersectionObserver(entries => {
+    visible = entries.at(-1).isIntersecting;
     paint();
   }).observe(stage);
   addEventListener('scroll', () => { if (visible || header.classList.contains('over-film')) schedule(); }, {passive:true});
@@ -282,12 +297,18 @@ function portrait(color) {
   return image;
 }
 
-const portraits = colors.map(item => {
-  const img = portrait(item.value);
-  img.loading = 'eager';
-  $('.kit-media').append(img);
-  return img;
-});
+// Cloning even a lazy image can start a request in a closed dialog.
+const portraits = [];
+function preparePortraits() {
+  if (portraits.length) return;
+  for (const item of colors) {
+    const image = portrait(item.value);
+    image.loading = 'eager';
+    image.classList.toggle('current', item.checked);
+    portraits.push(image);
+    $('.kit-media').append(image);
+  }
+}
 
 function syncKit() {
   const color = form.elements.color.value;
@@ -295,7 +316,7 @@ function syncKit() {
   const legacy = color === 'sunset';
   $('#legacy-fan-color').hidden = !legacy;
   $('#legacy-rug-color').hidden = !legacy;
-  colors.forEach((item, index) => portraits[index].classList.toggle('current', item.checked));
+  portraits.forEach((image, index) => image.classList.toggle('current', colors[index].checked));
   preview.dataset.color = color;
   preview.setAttribute('aria-label', 'Ковёр «' + colorName(color) + '»');
   form.dispatchEvent(new Event('kit-sync'));
@@ -358,6 +379,7 @@ function endFlight() {
 function openKit(trigger, gesture=false) {
   fromRow = !!trigger.closest('.rug-fan__selection');
   if (trigger.dataset.rug) form.elements.color.value = trigger.dataset.rug;
+  preparePortraits();
   syncKit();
   const rect = rowPosition();
   trigger.focus({ preventScroll: true });
@@ -425,7 +447,7 @@ function renderCart(message) {
         return (i ? name.toLowerCase() : name) + ' («' + tone + '»)';
       });
     const details = document.createElement('p');
-    details.textContent = s.widthCm + ' × ' + s.lengthCm + ' см · Ворс ' + s.pile + ' мм';
+    details.textContent = kitViewer.describe(s) + ' · Ворс ' + s.pile + ' мм';
     row.querySelector('p').textContent = names.join(', ') || 'Без аксессуаров';
     row.querySelector('h3').after(details);
     row.querySelector('.cart-quantity span').textContent = item.quantity;
