@@ -233,7 +233,7 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
     transform: scaleX(-1);
     mask-image: linear-gradient(black 90%, transparent);
   }
-  .room-care video { height: 74%; object-position: center; mask-image: linear-gradient(black 74%,transparent) }
+  .room-care video { height: min(74%, 112vw); object-position: center; mask-image: linear-gradient(black 74%,transparent) }
   .room-scene::before {
     background: linear-gradient(0deg, #180e09c9, #180e09a8 24%, #180e092b 34%, transparent 42%);
   }

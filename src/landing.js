@@ -202,8 +202,9 @@ function setupRoom() {
       if (needed && (nearby || visible) && !document.hidden) {
         const group = video.dataset.film === 'care' ? 'films/' : 'studio/';
         const file = './assets/kototok/day/room/' + group + video.dataset.film + (portrait.matches ? '-m' : '');
-        // Invalidate the old landscape crop on phones for both the still and the film.
-        const revision = video.dataset.film === 'glow' ? '?v=loop-1' : portrait.matches && group === 'studio/' ? '?v=portrait-2' : '';
+        // Keep each poster and its film on the same revision.
+        const revision = video.dataset.film === 'glow' || video.dataset.film === 'care'
+          ? '?v=wine-18' : portrait.matches ? '?v=portrait-2' : '';
         const poster = file + '.webp' + revision;
         if (video.getAttribute('poster') !== poster) {
           video.poster = poster;
