@@ -115,3 +115,37 @@
     if (!entries.at(-1).isIntersecting) pause();
   }).observe(video);
 })();
+
+(() => {
+  const track = document.querySelector('#toys');
+  const cards = [...track.children];
+  const [previous, next] = document.querySelectorAll('.accessory-controls button');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function update() {
+    previous.disabled = track.scrollLeft < 1;
+    next.disabled = track.scrollWidth - track.clientWidth - track.scrollLeft < 1;
+  }
+
+  function move(direction) {
+    // At wide widths the last snap is closer than one card.
+    const max = track.scrollWidth - track.clientWidth;
+    const steps = cards.map(card => Math.min(max, card.offsetLeft - cards[0].offsetLeft));
+    const left = direction > 0
+      ? steps.find(x => x > track.scrollLeft + 1)
+      : steps.reverse().find(x => x < track.scrollLeft - 1);
+    if (left !== undefined) track.scrollTo({ left, behavior: motion.matches ? 'instant' : 'smooth' });
+  }
+
+  previous.addEventListener('click', () => move(-1));
+  next.addEventListener('click', () => move(1));
+  track.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const index = cards.indexOf(event.target) + (event.key === 'ArrowLeft' ? -1 : 1);
+    cards[index]?.focus();
+  });
+  track.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(track);
+  update();
+})();

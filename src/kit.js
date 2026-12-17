@@ -109,7 +109,10 @@ function createKitControls(form, saved, onEdit) {
     warning.hidden = !bad || !report;
     if (bad) {
       fields.rugSize.value = 'custom';
-      if (report) bad.focus();
+      if (report) {
+        bad.focus({ preventScroll: true });
+        bad.scrollIntoView({ block: 'center' });
+      }
       return false;
     }
     spec.widthCm = values[0];
@@ -123,8 +126,10 @@ function createKitControls(form, saved, onEdit) {
     if (name === 'rugShape') {
       previous[spec.shape] = { widthCm: spec.widthCm, lengthCm: spec.lengthCm };
       spec.shape = value;
-      const fallback = fields.rugSize.value === 'custom' ?
-        { widthCm: spec.lengthCm, lengthCm: spec.lengthCm } : presetFor(fields.rugSize.value);
+      const preset = fields.rugSize.value;
+      const fallback = preset === 'custom' && value === 'round'
+        ? { widthCm: spec.lengthCm, lengthCm: spec.lengthCm }
+        : presetFor(preset === 'custom' ? 'medium' : preset);
       configureShape(previous[value] || fallback);
     }
     if (name === 'pile') spec.pile = Number(value);
@@ -150,6 +155,7 @@ function createKitControls(form, saved, onEdit) {
   let choice;
   function showTone() {
     toyDialog.querySelector('.toy-object').src = part(active, choice);
+    toyDialog.querySelector('#tone-name').textContent = toys[active].tones[choice][0];
     Array.from(palette.children).forEach((button, i) => button.setAttribute('aria-pressed', String(i === choice)));
   }
   function edit(key) {
@@ -216,7 +222,7 @@ function createKitControls(form, saved, onEdit) {
     surface.dataset.pile = kit.pile;
     surface.style.setProperty('--ratio', kit.widthCm / kit.lengthCm);
     // Keep accessories at physical scale as the rug grows, including on custom runners.
-    const size = Math.min(42, 2500 / kit.widthCm);
+    const size = Math.min(kit.shape === 'round' ? 36 : 42, 2500 / kit.widthCm, 42 * kit.lengthCm / kit.widthCm);
     surface.style.setProperty('--toy-size', size + '%');
     for (const key of keys) {
       let image = surface.querySelector('[data-toy=' + key + ']');

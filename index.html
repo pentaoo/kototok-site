@@ -18,14 +18,14 @@
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
   <link rel="stylesheet" href="./rug-fan.css">
-  <link rel="stylesheet" href="./landing.css?v=day-18">
-  <link rel="stylesheet" href="./stories.css?v=day-18">
-  <link rel="stylesheet" href="./kit.css?v=kit-1">
+  <link rel="stylesheet" href="./landing.css?v=day-18b">
+  <link rel="stylesheet" href="./stories.css?v=day-18b">
+  <link rel="stylesheet" href="./kit.css?v=kit-2">
   <script defer src="./vendor/scroll-video/scroll-video.js?v=once-1"></script>
   <script defer src="./src/rug-fan.js?v=once-1"></script>
-  <script defer src="./src/kit.js?v=kit-1"></script>
-  <script defer src="./src/landing.js?v=day-18"></script>
-  <script defer src="./src/stories.js?v=day-18"></script>
+  <script defer src="./src/kit.js?v=kit-2"></script>
+  <script defer src="./src/landing.js?v=day-18b"></script>
+  <script defer src="./src/stories.js?v=day-18b"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -191,7 +191,7 @@
               <p><svg class="icon cell" aria-hidden="true"><use href="#battery"/></svg> Энергия утренних гонок теперь согревает ковёр. Ворс мягко светится.</p>
             </div>
           </div>
-          <video muted playsinline preload="none" data-film="glow" aria-label="Двое сидят на ковре с бокалами. Вокруг них ворс светится тёплым светом"></video>
+          <video muted loop playsinline preload="none" data-film="glow" aria-label="Двое сидят на ковре с бокалами. Вокруг них ворс светится тёплым светом"></video>
         </div>
         <div class="room-scene room-care" aria-hidden="true">
           <div class="room-copy">
@@ -253,21 +253,8 @@
       </div>
     </section>
 
-    <section class="accessories space" id="modules" aria-labelledby="modules-title">
-      <div class="accessory-heading">
-        <h2 id="modules-title">Для игры</h2>
-        <button class="button" data-open-kit>Посмотреть комплект <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></button>
-      </div>
-      <div class="accessory-list" role="group" aria-label="Добавить аксессуары в комплект">
-        <button data-module="chase" aria-pressed="false"><img src="./assets/kototok/play/chase.webp" loading="lazy" width="420" height="420" alt=""><span>Круговая дорожка<small>Мяч движется по кольцу и остаётся на ковре.</small></span></button>
-        <button data-module="scratch" aria-pressed="false"><img src="./assets/kototok/play/scratch.webp" loading="lazy" width="420" height="420" alt=""><span>Когтеточка<small>Изогнутая опора, чтобы потянуться во весь рост.</small></span></button>
-        <button data-module="tease" aria-pressed="false"><img src="./assets/kototok/play/tease.webp" loading="lazy" width="420" height="420" alt=""><span>Подвесная игрушка<small>Гибкая дуга с подвеской, которая отзывается на касание.</small></span></button>
-      </div>
-    </section>
-
     <section id="play" class="play-demo" aria-labelledby="play-title">
       <div class="play-copy">
-        <span>Приложение Кототок</span>
         <h2 id="play-title">Позовите кота играть</h2>
         <p>Включите подвеску кнопкой на телефоне. Когда кота можно будет погладить, на экране появится зелёная галочка.</p>
       </div>
@@ -284,6 +271,20 @@
             <label for="power" class="play-again" aria-hidden="true">Повторить</label>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="accessories space" id="modules" aria-labelledby="modules-title">
+      <h2 id="modules-title">Для игры</h2>
+      <button class="button" data-open-kit>Посмотреть комплект <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></button>
+      <div class="accessory-controls">
+        <button aria-controls="toys" aria-label="Предыдущая игрушка" disabled><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg></button>
+        <button aria-controls="toys" aria-label="Следующая игрушка"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+      </div>
+      <div id="toys" class="accessory-list" role="group" aria-label="Добавить аксессуары в комплект">
+        <button data-module="chase" aria-pressed="false"><img src="./assets/kototok/play/chase.webp" loading="lazy" width="420" height="420" alt=""><span>Круговая дорожка<small>Мяч движется по кольцу и остаётся на ковре.</small></span></button>
+        <button data-module="scratch" aria-pressed="false"><img src="./assets/kototok/play/scratch.webp" loading="lazy" width="420" height="420" alt=""><span>Когтеточка<small>Изогнутая опора, чтобы потянуться во весь рост.</small></span></button>
+        <button data-module="tease" aria-pressed="false"><img src="./assets/kototok/play/tease.webp" loading="lazy" width="420" height="420" alt=""><span>Подвесная игрушка<small>Гибкая дуга с подвеской, которая отзывается на касание.</small></span></button>
       </div>
     </section>
 
@@ -429,7 +430,7 @@
     <h2 id="toy-title"></h2>
     <p id="toy-description"></p>
     <div class="toy-tones">
-      <span id="tone-title"></span>
+      <span><span id="tone-title"></span><small id="tone-name" aria-live="polite"></small></span>
       <div role="group" aria-labelledby="tone-title"></div>
     </div>
     <div class="toy-actions">
