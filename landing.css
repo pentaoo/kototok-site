@@ -169,10 +169,10 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
 }
 .room-stage { position: sticky; top: var(--header); height: var(--stage); isolation: isolate; overflow: hidden; background: #281c15 }
 .room-scene + .room-scene { clip-path: inset(var(--edge,100%) 0 0) }
-.room-scene video,.room-scene::before {
+.room-scene video,.room-empty,.room-scene::before {
   position: absolute; inset: 0; width: 100%; height: 100%;
 }
-.room-scene video { z-index: -2; display: block; object-fit: cover; object-position: right top }
+:is(.room-scene video,.room-empty) { z-index: -2; display: block; object-fit: cover; object-position: right top }
 .room-scene { position: absolute; inset: 0; isolation: isolate; background: #281c15 }
 .room-care video { object-position: 44% center }
 .room-scene::before {
@@ -227,7 +227,7 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
   }
   /* Mirror the overhead footage and its poster together. The binding is
      64% down the portrait master. Crop from the sofa side first. */
-  .room-scene video {
+  :is(.room-scene video,.room-empty) {
     height: min(100%, 230vw, (100% - var(--tools) - var(--caption)) / .66);
     object-position: left 64%;
     transform: scaleX(-1);
@@ -250,7 +250,7 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
     .room-copy p { margin-top: 8px; font-size: 15px }
   }
   @container room (aspect-ratio > 2/3) {
-    .room-scene:not(.room-care) video {
+    :is(.room-scene:not(.room-care) video,.room-empty) {
       left: auto; width: 66.667cqh;
       mask-image: linear-gradient(90deg, black 62%, transparent);
     }

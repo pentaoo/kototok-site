@@ -45,8 +45,50 @@ function setupHeroFilm() {
   const toggle = $('#story');
   const elapsed = $('.elapsed circle');
   const portrait = matchMedia('(max-aspect-ratio: 3/5)');
+  const preview = new URLSearchParams(location.search).get('hero');
+  const picker = $('.film-picker');
+  const buttons = all('.film-picker button');
+  const poster = $('#home picture img');
+  const mobilePoster = $('#home picture source');
+  const original = {
+    wide: film.dataset.wide, tall: film.dataset.tall,
+    image: poster.getAttribute('src'), mobile: mobilePoster.getAttribute('srcset'),
+    alt: poster.alt, description: film.getAttribute('aria-label'),
+  };
+  const play = {
+    wide: './assets/kototok/play/hunt.mp4', tall: './assets/kototok/play/hunt-m.mp4',
+    image: './assets/kototok/play/hunt.webp', mobile: './assets/kototok/play/hunt-m.webp',
+    alt: 'Подвесная игрушка с рыжим мячиком на ковре',
+    description: $('#hunt').getAttribute('aria-label'),
+  };
   let visible = false;
   let wanted = !reduced.matches && !navigator.connection?.saveData;
+
+  // The second cut is for layout review only. The main URL keeps its single film.
+  function choose(index) {
+    const next = index ? play : original;
+    if (film.dataset.wide === next.wide) return;
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    $('#hero-title').textContent = buttons[index].getAttribute('aria-label');
+    mobilePoster.srcset = next.mobile;
+    poster.src = next.image;
+    poster.alt = next.alt;
+    film.classList.remove('ready');
+    film.pause();
+    film.removeAttribute('src');
+    film.load();
+    film.dataset.wide = next.wide;
+    film.dataset.tall = next.tall;
+    film.setAttribute('aria-label', next.description);
+    elapsed.setAttribute('stroke-dashoffset', 1);
+    controls.hidden = false;
+    sync();
+  }
+  if (preview === 'play' || preview === 'closer') {
+    picker.hidden = false;
+    buttons.forEach((button, i) => button.addEventListener('click', () => choose(i)));
+    choose(preview === 'play' ? 1 : 0);
+  }
 
   function sync() {
     if (!wanted || !visible || document.hidden) {
@@ -121,7 +163,7 @@ bindSwitch('#indicator', (_, button) => {
   $('#indicator [role="status"]').textContent = signals[state];
 });
 
-// Fetch both poses before the visitor can swipe or switch the indicator.
+// Load both poses when the interactive photo approaches the viewport.
 new IntersectionObserver(([entry], observer) => {
   if (!entry.isIntersecting) return;
   observer.disconnect();
@@ -134,7 +176,6 @@ function setupRoom() {
   const stage = $('.room-stage');
   const scenes = all('.room-scene');
   const videos = all('.room-scene video');
-  const copy = $('.room-copy');
   const choices = all('.room-tools .switch button');
   const play = $('.room-play');
   const portrait = matchMedia('(max-aspect-ratio: 1/1)');
@@ -148,10 +189,11 @@ function setupRoom() {
   let pinned = false;
   let viewportWidth = innerWidth;
   const resumeAt = new Map();
+  const finished = new Set();
   const clamp = n => Math.min(1, Math.max(0, n));
 
-  // On wide screens, wait for the wipe to finish before the drop falls.
-  const revealingCare = () => !portrait.matches && videos[active].dataset.film === 'care' && progress < active - .2;
+  // Fill the battery once, as the first chase actually starts, even on a direct link.
+  videos[0].addEventListener('playing', () => scenes[0].classList.add('storing'), { once: true });
 
   function updatePlayback() {
     videos.forEach((video, i) => {
@@ -171,8 +213,8 @@ function setupRoom() {
             video.load();
           }
         }
-        // The next film warms up just before the wipe. A paused visit only needs posters.
-        if (!paused && !video.hasAttribute('src') && distance < .9) {
+        // Only fetch adjacent video as the next chapter approaches.
+        if (!paused && !video.hasAttribute('src') && (i === active || distance < .8)) {
           video.src = file + '.mp4' + revision;
           video.preload = 'auto';
           const time = resumeAt.get(video);
@@ -180,8 +222,7 @@ function setupRoom() {
           resumeAt.delete(video);
         }
       }
-      // Only the foreground film plays. Its neighbour holds its last frame during the wipe.
-      if (!visible || paused || document.hidden || i !== active || revealingCare()) {
+      if (!visible || paused || document.hidden || i !== active || finished.has(video)) {
         if (!video.paused) video.pause();
       } else if (video.paused) {
         video.play().catch(error => {
@@ -192,12 +233,13 @@ function setupRoom() {
         });
       }
     });
-    play.classList.toggle('playing', !paused);
-    const label = paused ? 'Воспроизвести видео' : 'Приостановить видео';
+    const ended = finished.has(videos[active]);
+    play.classList.toggle('playing', !paused && !ended);
+    const label = ended ? 'Смотреть ещё раз' : paused ? 'Воспроизвести видео' : 'Приостановить видео';
     if (play.getAttribute('aria-label') !== label) play.setAttribute('aria-label', label);
   }
 
-  function paint() {
+  function paint(target) {
     scheduled = false;
     const rect = room.getBoundingClientRect();
     const height = stage.offsetHeight;
@@ -205,19 +247,21 @@ function setupRoom() {
     if (viewportWidth === innerWidth) {
       pinned = rect.top <= header.offsetHeight + 2 && rect.bottom >= header.offsetHeight + height - 2;
     }
-    progress = reduced.matches || !distance ? active : last * clamp((header.offsetHeight - rect.top) / distance);
-    // A small dead band keeps a resting finger from reversing the dissolve.
-    if (!portrait.matches || Math.abs(progress - active) >= .55) active = Math.round(progress);
-    const top = portrait.matches ? 0 : copy.offsetTop;
-    const size = portrait.matches ? 0 : copy.offsetHeight;
-    const copyEdge = y => clamp((y * height - top) / size) * size;
-    const edge = i => clamp((i - .2 - progress) / .6);
-    scenes.forEach((scene, i) => {
-      if (!portrait.matches) {
-        const travel = copyEdge(edge(i)) + copyEdge(edge(i + 1)) - size;
-        scene.style.setProperty('--edge', edge(i) * 100 + '%');
-        scene.style.setProperty('--shift', travel * .53 + 'px');
+    progress = reduced.matches || !distance ? (target ?? active) : last * clamp((header.offsetHeight - rect.top) / distance);
+    // Scroll picks a whole chapter. A small dead band absorbs trackpad jitter.
+    // The short dip to the empty room is timed, so it cannot get stuck halfway.
+    if (Math.abs(progress - active) >= .55) {
+      const previous = active;
+      active = Math.round(progress);
+      stage.classList.toggle('cut', previous === last || active === last);
+      if (!videos[active].loop || active === last) {
+        const next = videos[active];
+        finished.delete(next);
+        resumeAt.delete(next);
+        if (next.hasAttribute('src')) next.currentTime = 0;
       }
+    }
+    scenes.forEach((scene, i) => {
       if (choices[i].getAttribute('aria-pressed') !== String(i === active)) {
         scene.setAttribute('aria-hidden', String(i !== active));
         choices[i].setAttribute('aria-pressed', String(i === active));
@@ -227,33 +271,40 @@ function setupRoom() {
   }
 
   function schedule() {
-    if (!scheduled) requestAnimationFrame(paint);
+    if (!scheduled) requestAnimationFrame(() => paint());
     scheduled = true;
   }
-  function jumpTo(i, behavior) {
+  function jumpTo(i) {
     const rect = room.getBoundingClientRect();
     const start = scrollY + rect.top - header.offsetHeight;
-    if (reduced.matches) {
-      active = i;
-      paint();
-      if (behavior === 'instant') scrollTo({top: start, behavior});
-    } else {
-      scrollTo({top: start + (rect.height - stage.offsetHeight) * i / last, behavior});
-    }
+    if (reduced.matches) paint(i);
+    const offset = reduced.matches ? 0 : (rect.height - stage.offsetHeight) * i / last;
+    scrollTo({top: start + offset, behavior: 'instant'});
   }
-  choices.forEach((choice, i) => choice.addEventListener('click', () => jumpTo(i, 'smooth')));
+  choices.forEach((choice, i) => choice.addEventListener('click', () => {
+    if (reduced.matches) paint(i);
+    else jumpTo(i);
+  }));
   const variant = new URLSearchParams(location.search).get('day');
   const links = new Map([['morning',0],['steps',1],['feet',1],['day',1],['evening',2],['care',3]]);
   if (links.has(variant)) {
     const linked = () => {
-      if (!location.hash || location.hash === '#day') requestAnimationFrame(() => jumpTo(links.get(variant), 'instant'));
+      if (!location.hash || location.hash === '#day') requestAnimationFrame(() => jumpTo(links.get(variant)));
     };
     addEventListener('load', () => requestAnimationFrame(linked), {once:true});
     addEventListener('hashchange', linked);
   }
+  videos.forEach(video => video.addEventListener('ended', () => {
+    if (video === videos[active]) {
+      finished.add(video);
+      updatePlayback();
+    }
+  }));
   play.addEventListener('click', () => {
-    if (revealingCare()) jumpTo(active, 'smooth');
-    paused = !paused;
+    if (finished.delete(videos[active])) {
+      videos[active].currentTime = 0;
+      paused = false;
+    } else paused = !paused;
     updatePlayback();
   });
   // Restoring scroll can queue the initial and restored positions together.
@@ -274,13 +325,13 @@ function setupRoom() {
     // The sections above us resize too. Anchor to the same chapter on rotation.
     const retain = viewportWidth !== innerWidth && visible && pinned;
     viewportWidth = innerWidth;
-    if (retain) jumpTo(active, 'instant');
+    if (retain) jumpTo(active);
     schedule();
   });
   document.addEventListener('visibilitychange', updatePlayback);
   reduced.addEventListener('change', () => {
     paused = reduced.matches;
-    if (visible) jumpTo(active, 'instant');
+    if (visible) jumpTo(active);
     paint();
   });
   paint();
@@ -314,9 +365,7 @@ function readSaved(key) {
 }
 
 const saved = readSaved(storageKey);
-const shapeOf = item => item?.shape === 'round' ? 'round' : 'rect';
 const shapeName = shape => shape === 'round' ? 'Круглый' : 'Прямоугольный';
-form.elements.rugShape.value = shapeOf(saved);
 if (colors.some(color => color.value === saved?.color)) form.elements.color.value = saved.color;
 if (Array.isArray(saved?.modules)) {
   accessories.forEach(item => { item.checked = saved.modules.includes(item.value); });
@@ -340,40 +389,64 @@ function preparePortraits() {
     image.classList.toggle('current', item.checked);
     portraits.push(image);
     preview.append(image);
+    if (item.value !== 'sunset') item.nextElementSibling.style.backgroundImage = 'url("' + image.src + '")';
   }
 }
 
-function syncKit() {
-  const color = form.elements.color.value;
+const kitControls = createKitControls(form, saved, syncKit);
+function syncKit(persist = true) {
+  const kit = kitControls.current();
+  const color = kit.color;
   const legacy = color === 'sunset';
   $('#legacy-fan-color').hidden = !legacy;
   $('#legacy-rug-color').hidden = !legacy;
   portraits.forEach((image, index) => image.classList.toggle('current', colors[index].checked));
   preview.dataset.color = color;
-  preview.dataset.shape = form.elements.rugShape.value;
-  preview.setAttribute('aria-label', shapeName(preview.dataset.shape) + ' ковёр «' + colorName(color) + '»');
+  if (portraits.length) kitControls.decorate(preview, kit);
+  kitControls.refresh();
+  const description = shapeName(kit.shape) + ' ковёр «' + colorName(color) + '»';
+  preview.setAttribute('aria-label', [description, kitControls.describe(kit), kitControls.accessoryNames(kit)].filter(Boolean).join(', '));
   $('#kit-color').textContent = colorName(color);
-  additions.forEach(button => {
-    const input = accessories.find(item => item.value === button.dataset.module);
-    button.setAttribute('aria-pressed', String(input.checked));
-  });
+  additions.forEach(button => button.setAttribute('aria-pressed', String(kit.modules.includes(button.dataset.module))));
+  if (persist) {
+    try { localStorage.setItem(storageKey, JSON.stringify(kit)); }
+    catch { /* The controls still work in memory. */ }
+  }
 }
-syncKit();
-form.addEventListener('change', syncKit);
+syncKit(false);
+form.addEventListener('change', () => syncKit());
 additions.forEach(button => button.addEventListener('click', () => {
   const item = accessories.find(input => input.value === button.dataset.module);
   item.checked = !item.checked;
   syncKit();
   notify(item.checked ? 'Добавлено в комплект' : 'Убрано из комплекта');
 }));
-all('.kit-gallery button').forEach(button => button.addEventListener('click', () => {
-  const step = Number(button.dataset.step);
+function stepColor(step) {
   const index = rugs.indexOf(currentRug());
   const start = index < 0 && step < 0 ? 0 : index;
   const next = (start + step + rugs.length) % rugs.length;
   form.elements.color.value = rugs[next].dataset.rug;
   syncKit();
-}));
+}
+all('.kit-gallery button').forEach(button => button.addEventListener('click', () => stepColor(Number(button.dataset.step))));
+
+// Keep vertical scrolling and pinch zoom native in the product sheet.
+const kitStage = $('.kit-stage');
+let swipe;
+kitStage.addEventListener('pointerdown', event => {
+  swipe = null;
+  if (!event.isPrimary || event.button || event.target.closest('button')) return;
+  swipe = event;
+  kitStage.setPointerCapture(event.pointerId);
+});
+kitStage.addEventListener('pointercancel', () => { swipe = null; });
+kitStage.addEventListener('pointerup', event => {
+  if (swipe?.pointerId !== event.pointerId) return;
+  const dx = event.clientX - swipe.clientX;
+  const dy = event.clientY - swipe.clientY;
+  swipe = null;
+  if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.5)) stepColor(dx < 0 ? 1 : -1);
+});
 
 let fromRow = false;
 let closing = false;
@@ -392,7 +465,7 @@ function fly(rect, reverse) {
   const target = preview.getBoundingClientRect();
   const x = rect && rect.left + rect.width / 2 - target.left - target.width / 2;
   const y = rect && rect.top + rect.height / 2 - target.top - target.height / 2;
-  const offset = rect ? 'translate(' + x + 'px,' + y + 'px) scale(' + rect.width / target.width + ')' : 'scale(.96)';
+  const offset = rect ? 'translate(' + x + 'px,' + y + 'px) scale(' + rect.width / target.width + ',' + rect.height / target.height + ')' : 'scale(.96)';
   const duration = reverse ? 360 : 560;
   const animate = (element, frames, fraction = 1, delay = 0) => {
     const animation = element.animate(frames, {
@@ -459,7 +532,10 @@ const savedCart = readSaved(cartKey);
 const items = Array.isArray(savedCart) ? savedCart.filter(item =>
   colors.some(color => color.value === item?.color) && Array.isArray(item.modules) &&
   Number.isSafeInteger(item.quantity) && item.quantity > 0
-) : [];
+).map(item => ({
+  ...item, ...kitControls.normalize(item),
+  modules: accessories.map(input => input.value).filter(key => item.modules.includes(key)),
+})) : [];
 
 function updateCount() {
   const count = items.reduce((sum, item) => sum + item.quantity, 0);
@@ -477,15 +553,13 @@ function renderCart(message) {
   list.replaceChildren();
   items.forEach(item => {
     const row = $('#cart-item').content.firstElementChild.cloneNode(true);
-    row.querySelector('img').replaceWith(portrait(item.color));
-    row.dataset.shape = shapeOf(item);
+    const thumb = row.querySelector('.cart-rug');
+    thumb.append(portrait(item.color));
+    kitControls.decorate(thumb, item);
+    row.dataset.shape = item.shape;
     row.querySelector('h3').textContent = colorName(item.color);
-    const names = accessories.filter(input => item.modules.includes(input.value))
-      .map((input, i) => {
-        const name = input.parentElement.textContent.trim();
-        return i ? name.toLowerCase() : name;
-      });
-    row.querySelector('p').textContent = shapeName(row.dataset.shape) + ' · ' + (names.join(', ') || 'Без аксессуаров');
+    row.querySelector('.cart-spec').textContent = shapeName(item.shape) + ' · ' + kitControls.describe(item);
+    row.querySelector('.cart-extras').textContent = kitControls.accessoryNames(item) || 'Без аксессуаров';
     row.querySelector('.cart-quantity span').textContent = item.quantity;
     row.querySelector('[data-cart="less"]').disabled = item.quantity === 1;
     list.append(row);
@@ -532,11 +606,9 @@ $('#cart-items').addEventListener('click', event => {
 });
 form.addEventListener('submit', event => {
   event.preventDefault();
-  if (closing) return;
-  const data = new FormData(form);
-  const kit = { color: data.get('color'), shape: data.get('rugShape'), modules: data.getAll('module') };
-  const existing = items.find(item => shapeOf(item) === kit.shape &&
-    item.color === kit.color && item.modules.join() === kit.modules.join());
+  if (closing || !kitControls.validate(true)) return;
+  const kit = kitControls.current();
+  const existing = items.find(item => kitControls.same(item, kit));
   if (existing) existing.quantity++;
   else items.unshift({ ...kit, quantity: 1 });
   saveCart('Комплект добавлен', kit);

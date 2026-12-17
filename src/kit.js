@@ -1,0 +1,239 @@
+// The form, the top view and cart thumbnails share one centimetre-based specification.
+function createKitControls(form, saved, onEdit) {
+  const toys = {
+    chase: {
+      name: 'Круговая дорожка', option: 'Цвет мяча',
+      description: 'Кот подталкивает мяч лапой и ловит с другой стороны кольца.',
+      tones: [['Терракота', '#e3673d'], ['Синий', '#557992'], ['Зелёный', '#758650']],
+    },
+    scratch: {
+      name: 'Когтеточка', option: 'Оплётка',
+      description: 'На изогнутой опоре кот может вытянуться во весь рост и поточить когти.',
+      tones: [['Песочная', '#deb581'], ['Корица', '#9c613e'], ['Графит', '#70716e']],
+    },
+    tease: {
+      name: 'Подвесная игрушка', option: 'Цвет шарика',
+      description: 'Кот задевает шарик лапой, и гибкая дуга раскачивает его над ковром.',
+      tones: [['Мандарин', '#ed8139'], ['Сирень', '#be85cc'], ['Мята', '#67a19e']],
+    },
+  };
+  const presets = { cat: [57, 86], medium: [120, 160], large: [160, 230] };
+  const keys = Object.keys(toys);
+  const fields = form.elements;
+  const { widthCm: width, lengthCm: length } = fields;
+  const warning = form.querySelector('#size-warning');
+  const cm = value => String(value).replace('.', ',');
+  const validSize = value => Number.isFinite(value) && value >= 50 && value <= 400 && Number.isInteger(value * 10);
+  const part = (key, tone, top = false) => './assets/kototok/play/' + key +
+    (tone ? '-' + tone : '') + (top ? '-top' : '') + '.webp';
+
+  // Older baskets have only a shape, a colour and the names of the selected toys.
+  function normalize(item) {
+    const shape = item?.shape === 'round' ? 'round' : 'rect';
+    const widthCm = validSize(item?.widthCm) ? item.widthCm : shape === 'round' ? presets.medium[1] : presets.medium[0];
+    const lengthCm = shape === 'round' ? widthCm : validSize(item?.lengthCm) ? item.lengthCm : presets.medium[1];
+    const pile = [3, 8, 16].includes(item?.pile) ? item.pile : 8;
+    const tones = Object.fromEntries(keys.map(key => [key, [1, 2].includes(item?.tones?.[key]) ? item.tones[key] : 0]));
+    return { shape, widthCm, lengthCm, pile, tones };
+  }
+  function dimensions(kit) {
+    return (kit.shape === 'round' ? 'Ø ' : cm(kit.widthCm) + ' × ') + cm(kit.lengthCm) + ' см';
+  }
+  function describe(kit) {
+    return dimensions(kit) + ' · Ворс ' + kit.pile + ' мм';
+  }
+  function accessoryNames(kit) {
+    return kit.modules.map(key => toys[key].name + ' («' + toys[key].tones[kit.tones[key]][0] + '»)').join(', ');
+  }
+  function same(a, b) {
+    return ['color', 'shape', 'widthCm', 'lengthCm', 'pile'].every(key => a[key] === b[key]) &&
+      a.modules.length === b.modules.length && a.modules.every(key =>
+        b.modules.includes(key) && a.tones[key] === b.tones[key]);
+  }
+
+  const spec = normalize(saved);
+  const previous = {};
+  fields.rugShape.value = spec.shape;
+  fields.pile.value = String(spec.pile);
+  function current() {
+    return { ...spec, tones: { ...spec.tones }, color: fields.color.value,
+      modules: Array.from(fields.module).filter(input => input.checked).map(input => input.value) };
+  }
+
+  function presetFor(key) {
+    const [w, l] = presets[key];
+    return { widthCm: spec.shape === 'round' ? l : w, lengthCm: l };
+  }
+  function markPreset() {
+    fields.rugSize.value = Object.keys(presets).find(key => {
+      const size = presetFor(key);
+      return spec.widthCm === size.widthCm && spec.lengthCm === size.lengthCm;
+    }) || 'custom';
+  }
+  function setSize(size) {
+    spec.widthCm = size.widthCm;
+    spec.lengthCm = size.lengthCm;
+    width.value = cm(spec.widthCm);
+    length.value = cm(spec.lengthCm);
+    warning.hidden = true;
+    width.removeAttribute('aria-invalid');
+    length.removeAttribute('aria-invalid');
+    markPreset();
+  }
+  function configureShape(size) {
+    const round = spec.shape === 'round';
+    const name = round ? 'Диаметр' : 'Ширина';
+    form.querySelector('#measure-name').textContent = name;
+    width.setAttribute('aria-label', name + ' в сантиметрах');
+    length.disabled = round;
+    length.parentElement.hidden = round;
+    for (const key of Object.keys(presets)) {
+      const label = form.querySelector('[name=rugSize][value=' + key + '] + span small');
+      label.textContent = dimensions({ ...presetFor(key), shape: spec.shape });
+    }
+    setSize(size);
+  }
+  configureShape(spec);
+
+  function validate(report = false) {
+    let bad;
+    const values = [];
+    for (const field of length.disabled ? [width] : [width, length]) {
+      const raw = field.value.trim().replace(',', '.');
+      const value = Number(raw);
+      const valid = /^\d{1,3}(\.\d)?$/.test(raw) && validSize(value);
+      if (!valid) bad ??= field;
+      field.setAttribute('aria-invalid', String(!valid && report));
+      values.push(value);
+    }
+    warning.hidden = !bad || !report;
+    if (bad) {
+      fields.rugSize.value = 'custom';
+      if (report) bad.focus();
+      return false;
+    }
+    spec.widthCm = values[0];
+    spec.lengthCm = values[1] ?? values[0];
+    if (length.disabled) length.value = width.value;
+    markPreset();
+    return true;
+  }
+  form.addEventListener('change', event => {
+    const { name, value } = event.target;
+    if (name === 'rugShape') {
+      previous[spec.shape] = { widthCm: spec.widthCm, lengthCm: spec.lengthCm };
+      spec.shape = value;
+      const fallback = fields.rugSize.value === 'custom' ?
+        { widthCm: spec.lengthCm, lengthCm: spec.lengthCm } : presetFor(fields.rugSize.value);
+      configureShape(previous[value] || fallback);
+    }
+    if (name === 'pile') spec.pile = Number(value);
+    if (name === 'rugSize' && value !== 'custom') setSize(presetFor(value));
+  });
+  form.querySelector('[value=custom]').addEventListener('click', event => {
+    if (event.detail) width.focus();
+  });
+  for (const input of [width, length]) {
+    input.addEventListener('focus', () => input.select());
+    input.addEventListener('input', () => { if (validate()) onEdit(); });
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (validate(true)) input.blur();
+    });
+  }
+
+  const toyDialog = document.querySelector('#toy-dialog');
+  const palette = toyDialog.querySelector('.toy-tones div');
+  const cards = {};
+  let active;
+  let choice;
+  function showTone() {
+    toyDialog.querySelector('.toy-object').src = part(active, choice);
+    Array.from(palette.children).forEach((button, i) => button.setAttribute('aria-pressed', String(i === choice)));
+  }
+  function edit(key) {
+    active = key;
+    choice = spec.tones[key];
+    const { name, description, option, tones } = toys[key];
+    toyDialog.querySelector('#toy-title').textContent = name;
+    toyDialog.querySelector('#toy-description').textContent = description;
+    toyDialog.querySelector('#tone-title').textContent = option;
+    palette.replaceChildren();
+    tones.forEach(([label, color], index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.style.setProperty('--tone', color);
+      button.addEventListener('click', () => { choice = index; showTone(); });
+      palette.append(button);
+    });
+    toyDialog.querySelector('#save-toy').textContent = cards[key].input.checked ? 'Готово' : 'Добавить';
+    toyDialog.querySelector('#drop-toy').hidden = !cards[key].input.checked;
+    showTone();
+    toyDialog.showModal();
+    toyDialog.scrollTop = 0;
+  }
+  toyDialog.querySelector('.cart-close').addEventListener('click', () => toyDialog.close());
+  toyDialog.querySelector('#save-toy').addEventListener('click', () => {
+    spec.tones[active] = choice;
+    cards[active].input.checked = true;
+    onEdit();
+    toyDialog.close();
+  });
+  toyDialog.querySelector('#drop-toy').addEventListener('click', () => {
+    cards[active].input.checked = false;
+    onEdit();
+    toyDialog.close();
+  });
+
+  for (const input of fields.module) {
+    const key = input.value;
+    const card = document.querySelector('#toy-card').content.firstElementChild.cloneNode(true);
+    const detail = card.querySelector('.kit-card');
+    const toggle = card.querySelector('.add-one');
+    detail.dataset.item = key;
+    detail.querySelector('span').textContent = toys[key].name;
+    detail.addEventListener('click', () => edit(key));
+    toggle.addEventListener('click', () => { input.checked = !input.checked; onEdit(); });
+    cards[key] = { input, toggle, image: detail.querySelector('img') };
+    form.querySelector('.kit-cards').append(card);
+  }
+  function refresh() {
+    form.querySelector('#kit-summary').textContent = 'Шёлк · ' + describe(spec);
+    for (const key of keys) {
+      const { input, toggle, image } = cards[key];
+      const url = part(key, spec.tones[key]);
+      if (image.getAttribute('src') !== url) image.src = url;
+      toggle.setAttribute('aria-pressed', String(input.checked));
+      toggle.setAttribute('aria-label', (input.checked ? 'Убрать' : 'Добавить') + ' «' + toys[key].name + '»');
+    }
+  }
+
+  function decorate(surface, kit) {
+    surface.dataset.shape = kit.shape;
+    surface.dataset.pile = kit.pile;
+    surface.style.setProperty('--ratio', kit.widthCm / kit.lengthCm);
+    // Keep accessories at physical scale as the rug grows, including on custom runners.
+    const size = Math.min(42, 2500 / kit.widthCm);
+    surface.style.setProperty('--toy-size', size + '%');
+    for (const key of keys) {
+      let image = surface.querySelector('[data-toy=' + key + ']');
+      if (!kit.modules.includes(key)) {
+        image?.remove();
+        continue;
+      }
+      if (!image) {
+        image = new Image();
+        image.alt = '';
+        image.dataset.toy = key;
+        surface.append(image);
+      }
+      const url = part(key, kit.tones[key], true);
+      if (image.getAttribute('src') !== url) image.src = url;
+    }
+  }
+
+  return { current, validate, refresh, normalize, same, describe, accessoryNames, decorate };
+}

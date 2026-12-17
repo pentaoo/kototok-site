@@ -1,0 +1,155 @@
+/* The stage stays in view while the options scroll. Fit the full size range in either orientation. */
+.kit-stage { container-type: size }
+#kit-dialog #kit-preview {
+  width: min(84cqw, calc(74cqh * var(--ratio)));
+  height: auto;
+  aspect-ratio: var(--ratio);
+  isolation: isolate;
+}
+#cart-items .cart-rug {
+  aspect-ratio: var(--ratio);
+  width: min(100%, calc(144px * var(--ratio)));
+  justify-self: center;
+  isolation: isolate;
+}
+#kit-dialog #kit-preview img:not([data-toy]), #cart-items .cart-rug img:first-child { height: 100%; width: 100% }
+#kit-dialog #kit-preview img[data-toy], #cart-items .cart-rug img[data-toy] { width: var(--toy-size); z-index: 1 }
+:is(#kit-preview, .cart-rug):not([data-pile="8"])::after {
+  content: "";
+  position: absolute;
+  inset: 4.2% 4.5%;
+  border-radius: 7% / 5%;
+  pointer-events: none;
+  background: var(--fibres) center top / 100% 185% no-repeat;
+  mix-blend-mode: overlay;
+  filter: grayscale(1) contrast(1.3);
+  opacity: .8;
+}
+:is(#kit-preview, .cart-rug)[data-shape=round]::after { inset: 5%; border-radius: 50% }
+[data-pile="3"] { --fibres: url("./assets/kototok/play/short.webp") }
+[data-pile="16"] { --fibres: url("./assets/kototok/play/long.webp") }
+
+/* Form groups have the same order and touch targets on both layouts. */
+#kit-form {
+  container-type: inline-size;
+  width: min(100% - 52px, 480px);
+  padding: clamp(24px, 4dvh, 60px) 0 0;
+}
+#kit-title { font-size: clamp(44px, 4vw, 64px) }
+#kit-summary { margin-top: 6px; font-size: 15px; font-variant-numeric: tabular-nums }
+#kit-form:has(.shape-field) fieldset { margin-top: clamp(14px, 2dvh, 26px) }
+#kit-form legend { font-size: 17px; margin-bottom: 7px }
+#kit-form .buy-area { position: sticky; bottom: 0; padding: 16px 0 max(16px, env(safe-area-inset-bottom)); background: white; z-index: 1 }
+#kit-form .button { margin: 0; min-height: 52px }
+.size-options, .pile-options { display: grid; gap: 6px; font-size: 14px; letter-spacing: -.01em }
+.size-options { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.pile-options { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+:is(.size-options, .pile-options) label { position: relative }
+:is(.size-options, .pile-options) input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0 }
+:is(.size-options, .pile-options) span {
+  display: grid;
+  align-content: center;
+  text-align: center;
+  background: #f4f4f5;
+  height: 100%;
+  min-height: 54px;
+  border-radius: 16px;
+  pointer-events: none;
+  transition: background-color .18s;
+}
+.size-options small { font-size: 12px; color: var(--muted); line-height: 1.4 }
+.pile-options span { min-height: 44px; padding: 7px; grid-template-columns: 30px 1fr; align-items: center; border-radius: var(--pill) }
+.pile-options img { width: 30px; height: 30px; object-fit: cover; object-position: 30% 73%; border-radius: 50% }
+#kit-form:has([value=clover]:checked) .pile-options img { filter: hue-rotate(-176deg) saturate(.87) }
+#kit-form:has([value=milk]:checked) .pile-options img { filter: grayscale(1) sepia(.17) brightness(1.23) }
+#kit-form:has([value=black]:checked) .pile-options img { filter: grayscale(.76) brightness(.42) }
+:is(.size-options, .pile-options) input:checked + span { background: white; box-shadow: inset 0 0 0 1.5px var(--ink) }
+:is(.size-options, .pile-options) input:focus-visible + span { outline: 2px solid #406ed6; outline-offset: 2px }
+.spec-row { display: flex; gap: 6px; margin-top: 8px }
+#kit-form .spec-row label {
+  flex: 1; display: flex; align-items: center; gap: 6px; height: 44px;
+  padding: 0 15px; color: var(--muted); font-size: 14px; cursor: text;
+  border-radius: var(--pill); border: 1px solid var(--line);
+}
+#kit-form .spec-row input {
+  flex: 1; min-width: 0; width: 0; padding: 0; border: 0; outline: 0; color: var(--ink);
+  text-align: right; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; cursor: text;
+}
+.spec-row label:focus-within { outline: 1.5px solid var(--ink); outline-offset: -1.5px }
+.spec-row label:has([aria-invalid=true]) { outline: 1.5px solid #ad2f1e; outline-offset: -1.5px }
+#size-warning { margin-top: 6px; font-size: 14px; color: #ad2f1e }
+
+/* Tap the image to choose a colour, or use the separate add/remove button. */
+.kit-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+.toy-cell { position: relative; border-radius: 22px; background: #f7f6f4; isolation: isolate }
+.kit-card { display: grid; width: 100%; height: 100%; grid-template-rows: 1fr 54px; text-align: left; align-items: center; border-radius: inherit }
+.kit-card img { width: 78%; height: clamp(86px, 22cqw, 112px); object-fit: contain; justify-self: center; filter: drop-shadow(0 5px 3px #4123171c); pointer-events: none; margin-top: 8px }
+.kit-card span { margin: 0 46px 0 12px; line-height: 1.15; font-size: 14px; letter-spacing: -.025em }
+.add-one { position: absolute; bottom: 4px; right: 3px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50% }
+.add-one::before, .add-one svg { grid-area: 1/1 }
+.add-one::before { content: ""; width: 32px; height: 32px; border-radius: 50%; background: white }
+.add-one .icon { width: 18px; height: 18px; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round }
+.add-one[aria-pressed=false] path, .add-one[aria-pressed=true] use { display: none }
+.add-one[aria-pressed=true]::before { background: var(--ink) }
+.add-one[aria-pressed=true] svg { color: white }
+.toy-cell:has([aria-pressed=true]) { box-shadow: inset 0 0 0 1.5px var(--ink) }
+.add-one:focus-visible, .kit-card:focus-visible { outline-offset: -2px }
+
+#toy-dialog { margin: auto; width: min(92vw, 448px); height: fit-content; max-height: 94dvh; border-radius: 32px; padding: 24px; background: white }
+#toy-dialog::backdrop { background: #17161c65 }
+#toy-dialog .cart-close { position: absolute; top: 16px; right: 16px }
+.toy-object { width: 75%; height: clamp(130px, 28dvh, 264px); margin: 20px auto; object-fit: contain; filter: drop-shadow(0 12px 8px #4123171c) }
+#toy-title { font-size: clamp(34px, 7vw, 42px) }
+#toy-description { font-size: 15px; line-height: 1.4; margin: 12px 0; color: var(--muted) }
+.toy-tones, .toy-tones div, .toy-actions { display: flex; align-items: center; gap: 10px }
+.toy-tones { justify-content: space-between; margin-block: 20px; font-size: 15px }
+.toy-tones button { width: 44px; height: 44px; display: grid; place-items: center }
+.toy-tones button::before { content: ""; width: 34px; height: 34px; border-radius: 50%; background: var(--tone) }
+.toy-tones button[aria-pressed=true]::before { outline: 1.5px solid; outline-offset: 4px }
+.toy-actions .button { flex: 1; padding-inline: 8px }
+#drop-toy { background: var(--control-bg); color: var(--ink) }
+
+@container (max-width: 431px) {
+  .size-options { font-size: 13px }
+  .size-options small { font-size: 11px }
+  .kit-card span { margin-right: 40px; margin-left: 9px; font-size: 13px }
+  .add-one { right: 0 }
+  .add-one::before { width: 29px; height: 29px }
+}
+@container (max-width: 365px) {
+  .size-options { grid-template-columns: repeat(2, 1fr) }
+  .size-options span { min-height: 46px }
+  .size-options small { font-size: 12px }
+  .pile-options span { grid-template-columns: 24px 1fr; font-size: 13px }
+  .pile-options img { width: 24px; height: 24px }
+  #kit-form .spec-row label { padding-inline: 10px; font-size: 13px; gap: 4px }
+}
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  #kit-dialog #kit-preview { width: min(86cqw, calc((100cqh - 72px) * var(--ratio))); margin: 12px 0 0 }
+  #kit-dialog .cart-button { position: fixed }
+  #kit-form { width: min(100% - 2 * var(--gutter), 550px); padding-top: 20px }
+  #kit-title { font-size: 42px }
+  #kit-summary { font-size: 14px }
+  .kit-cards {
+    display: flex; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none;
+    scroll-snap-type: x proximity; overscroll-behavior-inline: contain;
+  }
+  .toy-cell { flex: 0 0 clamp(148px, 44%, 176px); scroll-snap-align: start }
+  .kit-card img { height: 106px }
+  .kit-card span { margin: 0 44px 0 12px; font-size: 14px }
+  #cart-items li { gap: 10px }
+  #kit-form .buy-area { padding-top: 12px }
+}
+@media (max-width: 360px) {
+  #toy-dialog { padding: 18px }
+  .toy-tones div { gap: 3px }
+  #kit-summary { font-size: 13px }
+}
+@media (hover: hover) {
+  :is(.size-options, .pile-options) input:not(:checked):hover + span, .kit-card:hover { background-color: #00000008 }
+  .toy-tones button:hover::before { transform: scale(1.07) }
+}
+@media (forced-colors: active) {
+  :is(.size-options, .pile-options) input:checked + span, .toy-cell:has([aria-pressed=true]) { outline: 2px solid Highlight }
+}

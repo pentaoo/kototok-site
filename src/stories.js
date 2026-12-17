@@ -1,0 +1,117 @@
+(() => {
+  const block = document.querySelector('.charge');
+  const photo = block.querySelector('#cat');
+  const scene = photo.querySelector('.scene');
+  const photos = scene.querySelectorAll('picture');
+  const button = block.querySelector('#stroke');
+  const label = button.querySelector('span');
+  const gesture = block.querySelector('#gesture');
+  const signal = block.querySelector('#signal-text');
+  const spark = scene.querySelector('.spark');
+  const states = {
+    start: ['Погладить кота', 'Коснитесь кота', 'Заряд на шерсти'],
+    spark: ['Проскочила искра', 'Заряд на шерсти', 'Искра!'],
+    flow: ['Идёт разрядка', 'Смотрите на кромку', 'Заряд уходит'],
+    ready: ['Погладить ещё раз', 'Коснитесь кота', 'Заряд снят'],
+    pet: ['Повторить', 'Без искр', 'Заряд снят'],
+  };
+
+  function show(phase) {
+    block.dataset.phase = phase;
+    const busy = phase === 'spark' || phase === 'flow';
+    button.setAttribute('aria-disabled', String(busy));
+    [label.textContent, gesture.textContent, signal.textContent] = states[phase];
+    photos[0].setAttribute('aria-hidden', String(phase === 'pet'));
+    photos[1].setAttribute('aria-hidden', String(phase !== 'pet'));
+    const copy = phase === 'spark' ? 'start' : phase;
+    block.querySelectorAll('[data-copy]').forEach(item => {
+      item.setAttribute('aria-hidden', String(item.dataset.copy !== copy));
+    });
+  }
+
+  function stroke(event) {
+    const phase = block.dataset.phase;
+    if (phase === 'pet') return show('start');
+    if (phase === 'ready') return show('pet');
+    if (phase !== 'start') return;
+    // Keep the arc on the fur when triggered from the button or the rug.
+    const box = scene.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    const y = (event.clientY - box.top) / box.height;
+    const onCat = event.currentTarget === photo && x > .54 && y > .08 && x < .96 && y < .67;
+    spark.setAttribute('transform', onCat
+      ? 'translate(' + 1536 * x + ' ' + 1024 * y + ')' : 'translate(1321 358)');
+    show('spark');
+    setTimeout(() => show('flow'), 600);
+    setTimeout(() => show('ready'), 3000);
+  }
+
+  button.addEventListener('click', stroke);
+  // Browsers can suppress click after a finger moves. Handle the photo on
+  // release instead, leaving the keyboard and click to the native button.
+  let start;
+  photo.addEventListener('pointerdown', event => {
+    start = null;
+    if (!event.isPrimary || event.button !== 0) return;
+    start = event;
+    photo.setPointerCapture(event.pointerId);
+  });
+  photo.addEventListener('pointercancel', () => { start = null; });
+  photo.addEventListener('pointerup', event => {
+    if (start?.pointerId !== event.pointerId) return;
+    const dx = Math.abs(event.clientX - start.clientX);
+    const dy = Math.abs(event.clientY - start.clientY);
+    start = null;
+    if (dy < 10 || dx > dy * 1.2) stroke(event);
+  });
+})();
+
+// The phone controls the footage beside it. Nothing plays until the visitor asks.
+(() => {
+  const block = document.querySelector('#play');
+  const power = block.querySelector('#power');
+  const status = block.querySelector('.phone-status');
+  const video = block.querySelector('#hunt');
+  const states = {
+    start: ['Начать игру', 'Начать игру'],
+    loading: ['Загружаем…', 'Остановить загрузку'],
+    running: ['Игра идёт', 'Приостановить игру'],
+    paused: ['Продолжить', 'Продолжить игру'],
+    done: ['Можно гладить', 'Повторить игру'],
+    error: ['Попробовать снова', 'Повторить загрузку'],
+  };
+  function show(state) {
+    block.dataset.state = state;
+    status.textContent = states[state][0];
+    power.setAttribute('aria-label', states[state][1]);
+  }
+
+  new IntersectionObserver(([entry], observer) => {
+    if (!entry.isIntersecting) return;
+    video.poster = video.dataset.poster;
+    observer.disconnect();
+  }, { rootMargin: '320px 0px' }).observe(block);
+
+  const pause = () => {
+    if (!video.paused || block.dataset.state === 'loading') {
+      video.pause();
+      show('paused');
+    }
+  };
+  power.addEventListener('click', () => {
+    if (!video.paused || block.dataset.state === 'loading') return pause();
+    if (!video.src || video.error) video.src = video.dataset.src;
+    if (video.ended) video.currentTime = 0;
+    show('loading');
+    video.play().catch(error => {
+      if (error.name !== 'AbortError') show('error');
+    });
+  });
+  video.addEventListener('playing', () => show('running'));
+  video.addEventListener('ended', () => show('done'));
+  video.addEventListener('error', () => show('error'));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  new IntersectionObserver(entries => {
+    if (!entries.at(-1).isIntersecting) pause();
+  }).observe(video);
+})();
