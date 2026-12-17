@@ -189,6 +189,9 @@ function setupRoom() {
   let progress = 0;
   let pinned = false;
   let viewportWidth = innerWidth;
+  let singleTouch = false;
+  let snapTimer = 0;
+  let snapping = false;
   const resumeAt = new Map();
   const finished = new Set();
   const clamp = n => Math.min(1, Math.max(0, n));
@@ -276,12 +279,56 @@ function setupRoom() {
     scheduled = true;
   }
   function jumpTo(i) {
+    cancelSnap();
     const rect = room.getBoundingClientRect();
     const start = scrollY + rect.top - header.offsetHeight;
     if (reduced.matches) paint(i);
     const offset = reduced.matches ? 0 : (rect.height - stage.offsetHeight) * i / last;
     scrollTo({top: start + offset, behavior: 'instant'});
   }
+
+  function cancelSnap() {
+    clearTimeout(snapTimer);
+    snapTimer = 0;
+    if (snapping) {
+      scrollTo({top: scrollY, behavior: 'instant'});
+      snapping = false;
+    }
+  }
+  // Wait for native momentum, then snap once, independently of playback's
+  // threshold. The end of our own smooth scroll only clears the timer.
+  function settle() {
+    const pending = snapTimer && !snapping;
+    snapping = false;
+    cancelSnap();
+    if (!pending || reduced.matches || document.hidden || window.visualViewport?.scale > 1.01) return;
+    const rect = room.getBoundingClientRect();
+    const distance = rect.height - stage.offsetHeight;
+    const offset = header.offsetHeight - rect.top;
+    // Both ends stay open so a swipe can leave the sticky section.
+    if (offset <= 0 || offset >= distance) return;
+    const step = distance / last;
+    const delta = Math.round(offset / step) * step - offset;
+    if (Math.abs(delta) > 1) {
+      snapping = true;
+      scrollBy({top: delta, behavior: 'smooth'});
+    }
+  }
+  function waitForRest() {
+    clearTimeout(snapTimer);
+    // Also covers older WebKit and a finger held still before release.
+    snapTimer = setTimeout(settle, 120);
+  }
+  addEventListener('touchstart', event => {
+    cancelSnap();
+    singleTouch = event.touches.length === 1 && !event.target.closest?.('dialog');
+  }, {passive:true});
+  addEventListener('touchend', event => {
+    if (singleTouch && !event.touches.length && !reduced.matches) waitForRest();
+    singleTouch = false;
+  }, {passive:true});
+  addEventListener('touchcancel', () => { singleTouch = false; }, {passive:true});
+  document.addEventListener('scrollend', settle);
   choices.forEach((choice, i) => choice.addEventListener('click', () => {
     if (reduced.matches) paint(i);
     else jumpTo(i);
@@ -321,7 +368,10 @@ function setupRoom() {
     if (visible) paint();
     else updatePlayback();
   }).observe(stage);
-  addEventListener('scroll', () => { if (visible && !reduced.matches) schedule(); }, {passive:true});
+  addEventListener('scroll', () => {
+    if (snapTimer || snapping) waitForRest();
+    if (visible && !reduced.matches) schedule();
+  }, {passive:true});
   addEventListener('resize', () => {
     // The sections above us resize too. Anchor to the same chapter on rotation.
     const retain = viewportWidth !== innerWidth && visible && pinned;
