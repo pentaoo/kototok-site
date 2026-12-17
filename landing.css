@@ -131,7 +131,12 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
   .hero-film::after { background: linear-gradient(#10090394,transparent 22%) }
 }
 @media (max-aspect-ratio: 3/5) {
-  .hero-film .frames :is(video,img) { object-position: center bottom }
+  .hero-film .frames {
+    --film-inset: clamp(0px, 92px - 8svh, 42px);
+    top: var(--film-inset); height: calc(80% - var(--film-inset));
+    mask-image: linear-gradient(transparent, black 8%, black 90%, transparent);
+  }
+  .hero-film .frames :is(video,img) { object-position: center 25% }
 }
 .space { padding: clamp(84px,9vw,174px) calc(var(--gutter) + 2vw) }
 .split { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; gap: 8vw }
