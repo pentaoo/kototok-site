@@ -193,15 +193,6 @@
   .charge h2 { font-size: 9.5vw }
 }
 
-/* Each scene fades all the way out to a clean plate before the next appears. */
-.room .room-stage { --out: 160ms; --in: 230ms }
-.room .room-scene, .room .room-scene + .room-scene {
-  clip-path: none; opacity: 1; transition: opacity var(--in) ease-out var(--out);
-}
-.room .room-scene[aria-hidden=true] { opacity: 0; transition: opacity var(--out) ease-in }
-.room .room-scene .room-copy { transition: none; mask-image: none; visibility: visible; opacity: 1 }
-.room .room-scene .room-copy > div { transform: none }
-.room .room-stage.cut .room-scene { transition: none }
 .room .room-copy p { text-wrap: pretty }
 .room-copy .cell { width: 1.3em; height: 1.3em; vertical-align: -.3em; stroke-width: 1.85 }
 @media (prefers-reduced-motion: no-preference) {
@@ -209,7 +200,6 @@
   .room-scene.storing .cell { --level: 1; transition: --level 3s .35s ease-out }
 }
 .room .room-tools { z-index: 1 }
-.room-empty { background: #493529 }
 .room-tools .switch { background: #120c063d; border-radius: var(--pill); --muted: #fff }
 .room .room-tools .switch button[aria-pressed=true] { background: #fffcf6 }
 @media (max-aspect-ratio: 1/1) {

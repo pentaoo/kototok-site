@@ -180,6 +180,7 @@ function setupRoom() {
   const play = $('.room-play');
   const portrait = matchMedia('(max-aspect-ratio: 1/1)');
   const last = scenes.length - 1;
+  const hold = .2; // The middle 60% of each scroll step moves the wipe.
   let active = 0;
   let paused = reduced.matches;
   let nearby = false;
@@ -214,8 +215,8 @@ function setupRoom() {
             video.load();
           }
         }
-        // Only fetch adjacent video as the next chapter approaches.
-        if (!paused && !video.hasAttribute('src') && (i === active || distance < .8)) {
+        // Warm up the next film just before the wipe reaches it.
+        if (!paused && !video.hasAttribute('src') && distance < .9) {
           video.src = file + '.mp4' + revision;
           video.preload = 'auto';
           const time = resumeAt.get(video);
@@ -248,21 +249,20 @@ function setupRoom() {
     if (viewportWidth === innerWidth) {
       pinned = rect.top <= header.offsetHeight + 2 && rect.bottom >= header.offsetHeight + height - 2;
     }
+    const previous = progress;
     progress = reduced.matches || !distance ? (target ?? active) : last * clamp((header.offsetHeight - rect.top) / distance);
-    // Scroll picks a whole chapter. A small dead band absorbs trackpad jitter.
-    // The short dip to the empty room is timed, so it cannot get stuck halfway.
-    if (Math.abs(progress - active) >= .55) {
-      const previous = active;
-      active = Math.round(progress);
-      stage.classList.toggle('cut', previous === last || active === last);
-      if (!videos[active].loop || active === last) {
-        const next = videos[active];
-        finished.delete(next);
-        resumeAt.delete(next);
-        if (next.hasAttribute('src')) next.currentTime = 0;
-      }
-    }
+    // Keep playback stable around the midpoint, independently of the moving edge.
+    if (Math.abs(progress - active) >= .55) active = Math.round(progress);
     scenes.forEach((scene, i) => {
+      const edge = clamp((i - hold - progress) / (1 - 2 * hold));
+      scene.style.setProperty('--edge', edge * 100 + '%');
+      // Rewind the close-up while fully covered, never halfway through a wipe.
+      const video = videos[i];
+      if ((!video.loop || i === last) && Math.abs(previous - i) < 1 - hold && Math.abs(progress - i) >= 1 - hold) {
+        finished.delete(video);
+        resumeAt.delete(video);
+        if (video.hasAttribute('src')) video.currentTime = 0;
+      }
       if (choices[i].getAttribute('aria-pressed') !== String(i === active)) {
         scene.setAttribute('aria-hidden', String(i !== active));
         choices[i].setAttribute('aria-pressed', String(i === active));

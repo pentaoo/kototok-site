@@ -168,24 +168,30 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
   color: #fffcf6;
 }
 .room-stage { position: sticky; top: var(--header); height: var(--stage); isolation: isolate; overflow: hidden; background: #281c15 }
-.room-scene + .room-scene { clip-path: inset(var(--edge,100%) 0 0) }
-.room-scene video,.room-empty,.room-scene::before {
+.room-scene, .room-shot { position: absolute; inset: 0 }
+.room-shot { isolation: isolate; background: #281c15 }
+.room-scene + .room-scene .room-shot { clip-path: inset(var(--edge,100%) 0 0) }
+.room-shot video,.room-shot::before {
   position: absolute; inset: 0; width: 100%; height: 100%;
 }
-:is(.room-scene video,.room-empty) { z-index: -2; display: block; object-fit: cover; object-position: right top }
-.room-scene { position: absolute; inset: 0; isolation: isolate; background: #281c15 }
+.room-shot video { z-index: -2; display: block; object-fit: cover; object-position: right top }
 .room-care video { object-position: 44% center }
-.room-scene::before {
+.room-shot::before {
   content: ""; z-index: -1;
   background: linear-gradient(90deg, #180e0861, #180e0836 27%, transparent 36%), linear-gradient(0deg,#100b076b,transparent 19%);
 }
-.room-care::before { background: linear-gradient(90deg,#231610d9,#27180fcc 24%,transparent 52%), linear-gradient(0deg,#100b075e,transparent 20%) }
-.room-copy {
-  position: absolute; inset: 3% auto var(--tools) var(--gutter); width: 26.6%;
-  overflow: hidden;
-  mask-image: linear-gradient(transparent, black 7%, black 93%, transparent);
+.room-care .room-shot::before { background: linear-gradient(90deg,#231610d9,#27180fcc 24%,transparent 52%), linear-gradient(0deg,#100b075e,transparent 20%) }
+/* Mark the seam on matching backgrounds, clear of the captions. */
+.room-shot::after {
+  content: ""; position: absolute; inset: var(--edge,100%) 0 0;
+  max-height: min(1px, var(--edge,100%));
+  background: linear-gradient(90deg, transparent 30%, #fffcf68c 38%);
 }
-.room-copy > div { height: 100%; display: flex; flex-direction: column; justify-content: center; transform: translateY(var(--shift,0)) }
+.room-copy {
+  position: absolute; z-index: 1; inset: 3% auto var(--tools) var(--gutter); width: 26.6%;
+  display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+}
+.room-scene[aria-hidden=true] .room-copy { visibility: hidden }
 .room-copy h2 { font: 700 clamp(36px,4.35vw,90px)/1 "HSE Sans",Arial,sans-serif; letter-spacing: -.042em; max-width: 9ch }
 .room-copy p { margin-top: clamp(16px,1.55vw,28px); font-size: clamp(17px,1.4vw,22px); max-width: 29ch; line-height: 1.42 }
 .room-tools {
@@ -213,36 +219,24 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
     --caption: clamp(110px, 34% - var(--tools), 204px);
   }
   .room-stage { container: room / size }
-  /* Keep the previous shot opaque under the dissolve in either direction. */
-  .room-scene + .room-scene { clip-path: none; transition: opacity .48s ease-in-out }
-  .room-scene:not([aria-hidden=true]) ~ .room-scene { opacity: 0 }
-  /* Fade the entire caption out before the next one appears. */
-  .room-copy { transition: opacity .26s ease-out .14s, visibility 0s .14s }
-  .room-scene[aria-hidden=true] .room-copy {
-    opacity: 0; visibility: hidden;
-    transition: opacity .14s ease-in, visibility 0s .14s;
-  }
-  @starting-style {
-    .room-stage > .room-copy { opacity: 0 }
-  }
   /* Mirror the overhead footage and its poster together. The binding is
      64% down the portrait master. Crop from the sofa side first. */
-  :is(.room-scene video,.room-empty) {
+  .room-shot video {
     height: min(100%, 230vw, (100% - var(--tools) - var(--caption)) / .66);
     object-position: left 64%;
     transform: scaleX(-1);
     mask-image: linear-gradient(black 90%, transparent);
   }
   .room-care video { height: min(74%, 112vw); object-position: center; mask-image: linear-gradient(black 74%,transparent) }
-  .room-scene::before {
+  .room-shot::before {
     background: linear-gradient(0deg, #180e09c9, #180e09a8 24%, #180e092b 34%, transparent 42%);
   }
-  .room-care::before { background: linear-gradient(0deg, #180e0980 26%, transparent 50%) }
+  .room-care .room-shot::before { background: linear-gradient(0deg, #180e0980 26%, transparent 50%) }
+  .room-shot::after { bottom: calc(var(--caption) + var(--tools)); background: #fffcf68c }
   .room-copy {
-    inset: auto var(--gutter) var(--tools); width: auto; mask-image: none;
-    height: var(--caption);
+    inset: auto var(--gutter) var(--tools); width: auto;
+    height: var(--caption); justify-content: flex-start;
   }
-  .room-copy > div { justify-content: flex-start; transform: none }
   .room-copy h2 { max-width: none; font-size: clamp(30px,min(10.3vw,5.6cqh),54px) }
   .room-copy p { margin-top: 10px; max-width: 35ch; font-size: clamp(16px,4.35vw,21px); line-height: 1.32 }
   .room-tools { padding-bottom: var(--safe) }
@@ -250,7 +244,7 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
     .room-copy p { margin-top: 8px; font-size: 15px }
   }
   @container room (aspect-ratio > 2/3) {
-    :is(.room-scene:not(.room-care) video,.room-empty) {
+    .room-scene:not(.room-care) video {
       left: auto; width: 66.667cqh;
       mask-image: linear-gradient(90deg, black 62%, transparent);
     }
@@ -261,7 +255,7 @@ h1 { font-size: clamp(76px,8.1vw,176px); line-height: 1.03; margin-left: -.028em
 }
 @media (max-height: 600px) and (orientation: landscape) {
   .room { --tools: 54px }
-  .room-copy { width: 29%; mask-image: none }
+  .room-copy { width: 29% }
   .room-copy h2 { font-size: clamp(23px,4vw,36px) }
   .room-copy p { font-size: clamp(13px,1.85vw,16px); margin-top: 10px; line-height: 1.3 }
   .room-tools { font-size: 14px }
