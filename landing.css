@@ -202,8 +202,12 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 .room-copy {
   position: absolute; z-index: 1; inset: 3% auto var(--tools) var(--gutter); width: 26.6%;
   display: flex; flex-direction: column; justify-content: center; overflow: hidden;
+  --fade: min(10%, 32px, abs(var(--slide, 0)) * 100px);
+  mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
 }
-.room-scene[aria-hidden=true] .room-copy { visibility: hidden }
+.room-scene[aria-hidden=true] { --slide: 1 }
+.room-scene[aria-hidden=true] .room-copy { pointer-events: none }
+.room-copy > * { transform: translateY(calc(var(--slide, 0) * var(--stage))) }
 .room-copy h2 { font-size: clamp(38px,4.65vw,94px); max-width: 10ch }
 .room-copy p { margin-top: clamp(16px,1.55vw,28px); font-size: clamp(17px,1.4vw,22px); max-width: 29ch; line-height: 1.42 }
 .room-tools {
@@ -228,7 +232,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
     --stage: max(440px, 100svh - var(--header));
     --safe: env(safe-area-inset-bottom, 0px);
     --tools: calc(clamp(54px,10svh,90px) + var(--safe));
-    --caption: clamp(110px, 34% - var(--tools), 204px);
+    --caption: clamp(110px, 34cqh - var(--tools), 204px);
   }
   .room-stage { container: room / size }
   /* Mirror the overhead footage and its poster together. The binding is
@@ -249,6 +253,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
     inset: auto var(--gutter) var(--tools); width: auto;
     height: var(--caption); justify-content: flex-start;
   }
+  .room-copy > * { transform: translateY(calc(var(--slide, 0) * var(--caption))) }
   .room-copy h2 { max-width: none; font-size: clamp(30px,min(10.3vw,5.6cqh),54px) }
   .room-copy p { margin-top: 10px; max-width: 35ch; font-size: clamp(16px,4.35vw,21px); line-height: 1.32 }
   .room-tools { padding-bottom: var(--safe) }

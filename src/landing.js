@@ -299,7 +299,10 @@ function setupRoom() {
     if (Math.abs(progress - active) >= .55) active = Math.round(progress);
     scenes.forEach((scene, i) => {
       const edge = clamp((i - hold - progress) / (1 - 2 * hold));
+      const leaving = clamp((progress - i - hold) / (1 - 2 * hold));
       scene.style.setProperty('--edge', edge * 100 + '%');
+      // The caption travels with its own side of the wipe in both directions.
+      scene.style.setProperty('--slide', edge - leaving);
       // Rewind the close-up while fully covered, never halfway through a wipe.
       const video = videos[i];
       if ((!video.loop || i === last) && Math.abs(previous - i) < 1 - hold && Math.abs(progress - i) >= 1 - hold) {
@@ -390,6 +393,13 @@ function setupRoom() {
   function settle() {
     if (!snapTimer || singleTouch) return;
     limitSwipe();
+    // A large wheel delta may already be easing to the adjacent stop.
+    // Release the gesture without restarting that animation.
+    if (swipeBounds?.wheel && snapFrame) {
+      swipeBounds = null;
+      snapTimer = 0;
+      return;
+    }
     cancelSnap();
     if (reduced.matches || document.hidden || window.visualViewport?.scale > 1.01) return;
     const rect = room.getBoundingClientRect();
@@ -404,7 +414,42 @@ function setupRoom() {
   function waitForRest() {
     clearTimeout(snapTimer);
     // Also covers older WebKit and a finger held still before release.
-    snapTimer = setTimeout(settle, 120);
+    snapTimer = setTimeout(settle, swipeBounds?.wheel ? 160 : 120);
+  }
+  // A trackpad delivers a burst of pixel deltas, including momentum. Keep
+  // the original two stops until the entire burst has gone quiet.
+  function onWheel(event) {
+    if (event.defaultPrevented || singleTouch || event.ctrlKey || event.metaKey ||
+        event.shiftKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
+        event.target.closest?.('dialog')) return;
+    if (event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) {
+      cancelSnap();
+      return;
+    }
+    if (!swipeBounds?.wheel) {
+      cancelSnap();
+      swipeBounds = getSwipeBounds();
+      if (!swipeBounds) return;
+      swipeBounds.wheel = true;
+    }
+    waitForRest();
+    const direction = Math.sign(event.deltaY);
+    if (snapFrame) {
+      if (swipeBounds.direction === direction && event.cancelable) {
+        event.preventDefault();
+        return;
+      }
+      cancelAnimationFrame(snapFrame);
+      snapFrame = 0;
+    }
+    const stop = event.deltaY > 0 ? swipeBounds.max : swipeBounds.min;
+    const remaining = stop - scrollY;
+    // Let the browser scroll normally until a packet would cross the stop.
+    if (event.cancelable && Math.abs(event.deltaY) >= direction * remaining) {
+      event.preventDefault();
+      swipeBounds.direction = direction;
+      if (Math.abs(remaining) > .5) finishSwipe(remaining);
+    }
   }
   addEventListener('touchstart', event => {
     cancelSnap();
@@ -412,7 +457,6 @@ function setupRoom() {
     if (singleTouch) swipeBounds = getSwipeBounds();
   }, {passive:true});
   addEventListener('touchmove', enableStops, {passive:true});
-  addEventListener('wheel', cancelSnap, {passive:true});
   addEventListener('keydown', cancelSnap);
   addEventListener('touchend', event => {
     if (swipeBounds && !swipeBounds.enabled && event.target.closest?.('a,button')) cancelSnap();
@@ -425,7 +469,7 @@ function setupRoom() {
   }, {passive:true});
   document.addEventListener('scrollend', () => {
     // Programmatic corrections can fire scrollend before a fling is over.
-    if (!swipeBounds?.limited) settle();
+    if (!swipeBounds?.limited && !swipeBounds?.wheel) settle();
   });
   choices.forEach((choice, i) => choice.addEventListener('click', () => {
     if (reduced.matches) paint(i);
@@ -457,9 +501,10 @@ function setupRoom() {
   new IntersectionObserver(entries => {
     nearby = entries.at(-1).isIntersecting;
     if (nearby) {
+      addEventListener('wheel', onWheel, {passive:false});
       room.classList.add('nearby');
       paint();
-    }
+    } else removeEventListener('wheel', onWheel);
   }, {rootMargin:'320px 0px'}).observe(stage);
   new IntersectionObserver(entries => {
     visible = entries.at(-1).isIntersecting;
@@ -468,7 +513,7 @@ function setupRoom() {
   }).observe(stage);
   addEventListener('scroll', () => {
     limitSwipe();
-    if (snapTimer) waitForRest();
+    if (snapTimer && !swipeBounds?.wheel) waitForRest();
     if (visible && !reduced.matches) schedule();
   }, {passive:true});
   addEventListener('resize', () => {
