@@ -49,7 +49,35 @@
   filter: grayscale(1) brightness(.77) contrast(1.6);
   opacity: .8;
 }
+:is(#kit-preview, .cart-rug)[data-shape=round] { container-type: inline-size }
 :is(#kit-preview, .cart-rug)[data-shape=round]::after { inset: 5%; border-radius: 50% }
+/* The 45% crop cuts off the portrait's sewn edge. Light the yarn over the
+   selected fabric, above the pile and below the toys. */
+:is(#kit-preview, .cart-rug)[data-shape=round]::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 50%;
+  --cord: max(1.5px, 1.62%);
+  /* Keep the stitches at least 1.85 px apart on small previews. */
+  --step: max(.4deg, atan2(1.85px, 45cqw));
+  background:
+    radial-gradient(closest-side,
+      #fff0 calc(100% - 2.8 * var(--cord)), #fff4 calc(100% - 1.2 * var(--cord)),
+      #271c2859 calc(100% - var(--cord)), #fff2 calc(100% - .8 * var(--cord)),
+      #fffcf334 calc(100% - .55 * var(--cord)), #fff1 calc(100% - .24 * var(--cord)), #261c254d),
+    repeating-conic-gradient(#22142138, #fffcf824 calc(.34 * var(--step)),
+      #fff1 calc(.62 * var(--step)), #22142138 var(--step)),
+    repeating-conic-gradient(#fff0, #fff1 1.7deg, #130a170d 3.1deg, #fff0 4deg),
+    linear-gradient(140deg, #fff2, #fff0 65%, #3018310a);
+  --rim: radial-gradient(closest-side,
+    transparent calc(100% - 2.8 * var(--cord)), #0004 calc(100% - 1.2 * var(--cord)),
+    black calc(100% - var(--cord)));
+  -webkit-mask-image: var(--rim);
+  mask-image: var(--rim);
+}
 [data-pile="3"] { --fibres: url("./assets/kototok/play/short.webp") }
 [data-pile="16"] { --fibres: url("./assets/kototok/play/long.webp") }
 

@@ -429,7 +429,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 @media (forced-colors:active) { .shape-options input:checked+span { outline:2px solid Highlight } }
 #kit-preview[data-shape=round] { aspect-ratio:1 }
 #kit-preview[data-shape=round]>img,#cart-items li[data-shape=round]>img {
-  aspect-ratio:1; height:auto; object-fit:cover; clip-path:circle(45%);
+  aspect-ratio:1; height:auto; object-fit:cover; clip-path:ellipse(45% 45%);
 }
 #kit-form:has(.shape-field) fieldset { margin-top:clamp(18px,2.7vh,36px) }
 .colors { display: flex; gap: 15px; margin-left: -5px }

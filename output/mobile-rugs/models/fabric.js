@@ -3,7 +3,7 @@ import {grain} from './parts.js';
 
 // The preview and room use the same local frame: XY in mm, pile tips at Z = 0.
 export const cornerRadius=46;
-const tileMM=256;
+const tileMM=256,stitchTileMM=32;
 const backing={milk:'#c3ae99',clover:'#82916e',lavender:'#9886a8',black:'#37333c'};
 
 function canvas(w,h=w){
@@ -165,16 +165,18 @@ function shell(parent,name,profile,material,cap=0){
   if(shadow)mesh.userData.shadow=true;
   parent.add(mesh);
 
-  return (width,length,radiusMM=cornerRadius)=>{
+  return (width,length,radiusMM=cornerRadius,frontScale=1)=>{
     const w=width-2*radiusMM,h=length-2*radiusMM;
     const runs=[0,w,w+h,2*w+h,2*(w+h)];
     for(let r=0;r<profile.length;r++){
-      const [inset,z,,row]=profile[r],radius=radiusMM-inset;
+      const [inset,z,angle,row]=profile[r];
+      // Widen the top roll and its adjoining pile together, keeping the side and back fixed.
+      const radius=radiusMM-inset*(angle<90?frontScale:1);
       for(let c=0;c<columns;c++){
         const i=r*columns+c,{sx,sy,dx,dy,q,arc}=contour[c];
         const x=sx*w/2+dx*radius,y=sy*h/2+dy*radius;
         pos.setXYZ(i,x,y,-z);
-        if(side)uv.setXY(i,(runs[q]+arc*radiusMM)/32,1-row/64);
+        if(side)uv.setXY(i,(runs[q]+arc*radiusMM)/stitchTileMM,1-row/64);
         else if(!shadow)uv.setXY(i,x/tileMM+.5,y/tileMM+.5);
       }
     }
@@ -240,8 +242,14 @@ export function makeFabric(parent,surface,mode='preview'){
     [5,depth-.1,0,.57],[0,depth-.1,0,.42],[-3,depth-.1,0,.25],
     [-8,depth-.1,0,.12],[-16,depth-.1,0,.045],[-20-pile,depth-.1,0,0]
   ],new T.MeshBasicMaterial({color:0x241811,vertexColors:true,transparent:true,depthWrite:false}));
-  return (width,length,radiusMM=cornerRadius)=>{
-    face(width,length,radiusMM);edge(width,length,radiusMM);
+  return (width,length,radiusMM=cornerRadius,roundBinding=false)=>{
+    // Match the portrait's 1.6% of radius, within the limits of the 4.8 mm profile.
+    const frontScale=roundBinding?T.MathUtils.clamp(radiusMM*.016/4.8,1,3.5):1;
+    binding.color.set(roundBinding&&color==='black'?'#777680':backing[color]);
+    // Close the stitch pattern even while the straight runs shrink into a circle.
+    const tiles=(2*(width+length-4*radiusMM)+2*Math.PI*radiusMM)/stitchTileMM;
+    edgeMap.repeat.x=roundBinding?Math.round(tiles/frontScale)/tiles:1;
+    face(width,length,radiusMM,frontScale);edge(width,length,radiusMM,frontScale);
     if(reverse)reverse(width,length,radiusMM);
     if(shadow)shadow(width,length,radiusMM);
   };

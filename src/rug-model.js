@@ -76,7 +76,7 @@ export function createRugModel(view, onLoss, onRestore) {
     if (canvas.width !== pixelsX || canvas.height !== pixelsY) renderer.setSize(pixelsX, pixelsY, false);
     const radius = round ? Math.min(width, length) / 2 : cornerRadius;
     if (lastWidth !== width || lastLength !== length || lastRadius !== radius) {
-      fit(width, length, radius);
+      fit(width, length, radius, round);
       lastWidth = width;
       lastLength = length;
       lastRadius = radius;
