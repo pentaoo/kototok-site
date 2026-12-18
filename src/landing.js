@@ -287,7 +287,7 @@ function setupRoom() {
   const highlight = chapterHighlight(choices);
   const play = $('.room-play');
   const portrait = matchMedia('(max-aspect-ratio: 1/1)');
-  const revisions = { chase: '?v=chase-75', glow: '?v=wine-18', care: '?v=wine-18' };
+  const revisions = { chase: '?v=chase-original', glow: '?v=wine-18', care: '?v=wine-18' };
   const last = scenes.length - 1;
   const hold = .2; // The middle 60% of each scroll step moves the wipe.
   let active = 0;
@@ -413,13 +413,13 @@ function setupRoom() {
     const old = scenes[previous], next = scenes[i];
     old.classList.add('departing');
     next.classList.add('arriving');
-    const timing = {duration: 420, easing: 'cubic-bezier(.22,.78,.26,1)'};
+    const timing = {duration: 520, easing: 'cubic-bezier(.35,0,.22,1)'};
     const direction = i > previous ? 1 : -1;
     const from = direction > 0 ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)';
     wipe = [
       next.querySelector('.room-shot').animate({clipPath: [from, 'inset(0 0 0 0)']}, timing),
-      old.querySelector('.room-copy').animate({transform: ['none', 'translateY(' + -direction * 20 + 'px)'], opacity: [1, 0]}, {duration: 155, fill: 'forwards'}),
-      next.querySelector('.room-copy').animate({transform: ['translateY(' + direction * 24 + 'px)', 'none'], opacity: [0, 1]}, {...timing, duration: 300, delay: 120, fill: 'backwards'}),
+      old.querySelector('.room-copy').animate({transform: ['none', 'translateY(' + -direction * 100 + '%)']}, timing),
+      next.querySelector('.room-copy').animate({transform: ['translateY(' + direction * 100 + '%)', 'none']}, timing),
     ];
     const current = wipe;
     wipe[0].onfinish = () => { if (wipe === current) stopWipe(); };
