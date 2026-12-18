@@ -66,6 +66,26 @@
   });
 })();
 
+// Switching motion settings also changes the height of the four room scenes above.
+(() => {
+  const detail = document.querySelector('#rug-detail');
+  if (!detail || !window.ScrollVideo) return;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let inView = false;
+  new IntersectionObserver(entries => {
+    inView = entries.at(-1).intersectionRatio >= .98;
+  }, {threshold: .98}).observe(detail.querySelector('.sv-sticky'));
+
+  function update() {
+    detail.classList.toggle('sv-static', motion.matches);
+    if (!motion.matches) detail.scrollVideo ??= new window.ScrollVideo(detail);
+    // Let the neighbouring stages finish their own layout changes first.
+    if (inView) requestAnimationFrame(() => detail.scrollIntoView({behavior: 'instant'}));
+  }
+  motion.addEventListener('change', update);
+  update();
+})();
+
 // The phone controls the footage beside it. Nothing plays until the visitor asks.
 (() => {
   const block = document.querySelector('#play');

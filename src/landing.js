@@ -219,6 +219,7 @@ function setupRoom() {
   const highlight = chapterHighlight(choices);
   const play = $('.room-play');
   const portrait = matchMedia('(max-aspect-ratio: 1/1)');
+  const revisions = { chase: '?v=chase-75', glow: '?v=wine-18', care: '?v=wine-18' };
   const last = scenes.length - 1;
   const hold = .2; // The middle 60% of each scroll step moves the wipe.
   let active = 0;
@@ -244,8 +245,7 @@ function setupRoom() {
         const group = video.dataset.film === 'care' ? 'films/' : 'studio/';
         const file = './assets/kototok/day/room/' + group + video.dataset.film + (portrait.matches ? '-m' : '');
         // Keep each poster and its film on the same revision.
-        const revision = video.dataset.film === 'glow' || video.dataset.film === 'care'
-          ? '?v=wine-18' : portrait.matches ? '?v=portrait-2' : '';
+        const revision = revisions[video.dataset.film] ?? (portrait.matches ? '?v=portrait-2' : '');
         const poster = file + '.webp' + revision;
         if (video.getAttribute('poster') !== poster) {
           video.poster = poster;

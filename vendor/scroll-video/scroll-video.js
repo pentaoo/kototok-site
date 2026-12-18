@@ -25,6 +25,7 @@
  * data-sv-once mantém o maior progresso atingido ao rolar para cima.
  * data-reduced "static": com prefers-reduced-motion o vídeo não carrega e o section ganha .sv-static
  *              (a página mostra a versão estática).
+ * data-stream  usa HTTP Range e troca a fonte ao girar a tela, se houver data-src-mobile.
  * Um .sv-frame dentro do .sv-sticky recebe o vídeo (para a página mover/recortar o quadro).
  * data-alpha   "stacked": vídeo com transparência gerado pelo engine/make-alpha.mjs (cor em cima,
  *              máscara embaixo). Vira um <canvas class="sv-media sv-alpha"> por cima da página; a capa
@@ -64,8 +65,8 @@
       this.measure = this.measure.bind(this);
       this.onScroll = this.onScroll.bind(this);
 
-      // Celular em pé usa a versão vertical leve, se existir (decidido uma vez, sem troca no resize).
-      const mobile = d.srcMobile && matchMedia('(orientation: portrait) and (max-width: 900px)').matches;
+      this.portrait = d.srcMobile ? matchMedia('(orientation: portrait) and (max-width: 900px)') : null;
+      const mobile = this.portrait?.matches;
       if (d.src) this.setupVideo(mobile ? d.srcMobile : d.src, mobile ? (d.posterMobile || d.poster) : d.poster);
       else this.setupFrames();
 
@@ -83,8 +84,9 @@
     measure() {
       const r = this.el.getBoundingClientRect();
       const prev = this.span, w = window.innerWidth, h = window.innerHeight;
-      // posição no filme medida com a geometria ANTERIOR (vale mesmo se o scroll mudou junto com o resize)
-      const p = prev > 0 ? clamp((window.scrollY - this.top) / prev, 0, 1) : this.progress;
+      // On rotation the browser can clamp scrollY to the shorter page before
+      // delivering resize. Use the last position in the old layout instead.
+      const p = this.scrollPosition;
       this.top = r.top + window.scrollY;
       this.span = r.height - h;
       // Janela redimensionada dentro do trecho: mantém o mesmo ponto do filme (altura em vh muda o span).
@@ -95,11 +97,15 @@
         window.scrollTo(0, this.top + p * this.span);
       }
       if (this.canvas) this.sizeCanvas();
-      this.onScroll();
+      // Another pinned section can restore the page position later in this
+      // resize event. Never commit a one-way film using that interim offset.
+      if (resized) requestAnimationFrame(this.onScroll);
+      else this.onScroll();
     }
 
     onScroll() {
       const p = this.span > 0 ? clamp((window.scrollY - this.top) / this.span, 0, 1) : 0;
+      this.scrollPosition = p; // A one-way film can stay finished after we leave it.
       if (this.once && p < this.progress) return;
       if (p === this.progress && !this.fresh) return;
       this.progress = p;
@@ -162,7 +168,8 @@
         if (poster) this.el.classList.add('is-ready');
         return true;
       };
-      const stream = Number.isFinite(this.streamUntil);
+      const responsiveStream = this.el.hasAttribute('data-stream');
+      const stream = responsiveStream || Number.isFinite(this.streamUntil);
       if (!stream && !mount()) return;
       v.addEventListener('error', fail);
 
@@ -186,7 +193,17 @@
         if (stream && !mount()) return;
         // HTTP range requests let the browser show frames before the full
         // download. Keep the offline pack's embedded Blob for file:// origins.
-        if (stream && location.protocol !== 'file:') v.src = src;
+        if (responsiveStream && location.protocol !== 'file:') {
+          // A portrait crop can lose the entire edge when rotated to landscape.
+          // The metadata callback seeks the replacement to the same scroll position.
+          const select = () => {
+            this.duration = 0;
+            this.el.classList.remove('is-ready');
+            v.src = this.portrait?.matches ? this.el.dataset.srcMobile : this.el.dataset.src;
+          };
+          this.portrait?.addEventListener('change', select);
+          select();
+        } else if (stream && location.protocol !== 'file:') v.src = src;
         else this.fetchVideo(src);
       };
       const io = new IntersectionObserver((entries) => {
