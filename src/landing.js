@@ -229,10 +229,6 @@ function setupRoom() {
   let progress = 0;
   let pinned = false;
   let viewportWidth = innerWidth;
-  let singleTouch = false;
-  let swipeBounds = null;
-  let snapTimer = 0;
-  let snapFrame = 0;
   const resumeAt = new Map();
   const finished = new Set();
   const clamp = n => Math.min(1, Math.max(0, n));
@@ -324,153 +320,12 @@ function setupRoom() {
     scheduled = true;
   }
   function jumpTo(i) {
-    cancelSnap();
     const rect = room.getBoundingClientRect();
     const start = scrollY + rect.top - header.offsetHeight;
     if (reduced.matches) paint(i);
     const offset = reduced.matches ? 0 : (rect.height - stage.offsetHeight) * i / last;
     scrollTo({top: start + offset, behavior: 'instant'});
   }
-
-  function cancelSnap() {
-    if (swipeBounds) {
-      document.documentElement.classList.remove('room-swipe');
-      room.style.removeProperty('--prev-stop');
-      room.style.removeProperty('--next-stop');
-      swipeBounds = null;
-    }
-    clearTimeout(snapTimer);
-    snapTimer = 0;
-    cancelAnimationFrame(snapFrame);
-    snapFrame = 0;
-  }
-  // Freeze the two neighbouring stops for the whole gesture, including
-  // momentum. At either end a swipe away from the films can leave freely.
-  function getSwipeBounds() {
-    if (!nearby || reduced.matches || window.visualViewport?.scale > 1.01) return null;
-    const rect = room.getBoundingClientRect();
-    const start = scrollY + rect.top - header.offsetHeight;
-    const step = (rect.height - stage.offsetHeight) / last;
-    const position = (scrollY - start) / step;
-    // When entering from another section, stop at the first film encountered.
-    // Allow for fractional offsets at the ends of the sticky range.
-    let origin = active;
-    if (position < -hold) origin = -1;
-    if (position > last + hold) origin = last + 1;
-    const prev = origin > 0 ? (origin - 1) * step : -Infinity;
-    const next = origin < last ? (origin + 1) * step : Infinity;
-    return {start, min: Math.round(start + prev), max: Math.round(start + next)};
-  }
-  function enableStops() {
-    if (!swipeBounds || swipeBounds.enabled) return;
-    const {start, min, max} = swipeBounds;
-    if (Number.isFinite(min)) room.style.setProperty('--prev-stop', min - start + 'px');
-    if (Number.isFinite(max)) room.style.setProperty('--next-stop', max - start + 'px');
-    document.documentElement.classList.add('room-swipe');
-    swipeBounds.enabled = true;
-  }
-  function limitSwipe() {
-    if (!swipeBounds) return;
-    const top = Math.max(swipeBounds.min, Math.min(swipeBounds.max, scrollY));
-    if (Math.abs(top - scrollY) > .5) {
-      swipeBounds.limited = true;
-      scrollTo({top, behavior: 'instant'});
-    }
-  }
-  // Start at the actual offset after the fling. WebKit can otherwise
-  // animate from a stale position after a native snap stop is removed.
-  function finishSwipe(delta) {
-    const from = scrollY;
-    const start = performance.now();
-    const duration = Math.min(300, 160 + Math.abs(delta) * .35);
-    function frame(now) {
-      const t = clamp((now - start) / duration);
-      scrollTo({top: from + delta * (1 - (1 - t) ** 3), behavior: 'instant'});
-      snapFrame = t < 1 ? requestAnimationFrame(frame) : 0;
-    }
-    snapFrame = requestAnimationFrame(frame);
-  }
-  function settle() {
-    if (!snapTimer || singleTouch) return;
-    limitSwipe();
-    // A large wheel delta may already be easing to the adjacent stop.
-    // Release the gesture without restarting that animation.
-    if (swipeBounds?.wheel && snapFrame) {
-      swipeBounds = null;
-      snapTimer = 0;
-      return;
-    }
-    cancelSnap();
-    if (reduced.matches || document.hidden || window.visualViewport?.scale > 1.01) return;
-    const rect = room.getBoundingClientRect();
-    const distance = rect.height - stage.offsetHeight;
-    const offset = header.offsetHeight - rect.top;
-    // Both ends stay open so a swipe can leave the sticky section.
-    if (offset <= 0 || offset >= distance) return;
-    const step = distance / last;
-    const delta = Math.round(offset / step) * step - offset;
-    if (Math.abs(delta) > 1) finishSwipe(delta);
-  }
-  function waitForRest() {
-    clearTimeout(snapTimer);
-    // Also covers older WebKit and a finger held still before release.
-    snapTimer = setTimeout(settle, swipeBounds?.wheel ? 160 : 120);
-  }
-  // A trackpad delivers a burst of pixel deltas, including momentum. Keep
-  // the original two stops until the entire burst has gone quiet.
-  function onWheel(event) {
-    if (event.defaultPrevented || singleTouch || event.ctrlKey || event.metaKey ||
-        event.shiftKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
-        event.target.closest?.('dialog')) return;
-    if (event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) {
-      cancelSnap();
-      return;
-    }
-    if (!swipeBounds?.wheel) {
-      cancelSnap();
-      swipeBounds = getSwipeBounds();
-      if (!swipeBounds) return;
-      swipeBounds.wheel = true;
-    }
-    waitForRest();
-    const direction = Math.sign(event.deltaY);
-    if (snapFrame) {
-      if (swipeBounds.direction === direction && event.cancelable) {
-        event.preventDefault();
-        return;
-      }
-      cancelAnimationFrame(snapFrame);
-      snapFrame = 0;
-    }
-    const stop = event.deltaY > 0 ? swipeBounds.max : swipeBounds.min;
-    const remaining = stop - scrollY;
-    // Let the browser scroll normally until a packet would cross the stop.
-    if (event.cancelable && Math.abs(event.deltaY) >= direction * remaining) {
-      event.preventDefault();
-      swipeBounds.direction = direction;
-      if (Math.abs(remaining) > .5) finishSwipe(remaining);
-    }
-  }
-  addEventListener('touchstart', event => {
-    cancelSnap();
-    singleTouch = event.touches.length === 1 && !event.target.closest?.('dialog');
-    if (singleTouch) swipeBounds = getSwipeBounds();
-  }, {passive:true});
-  addEventListener('touchmove', enableStops, {passive:true});
-  addEventListener('keydown', cancelSnap);
-  addEventListener('touchend', event => {
-    if (swipeBounds && !swipeBounds.enabled && event.target.closest?.('a,button')) cancelSnap();
-    if (singleTouch && !event.touches.length && !reduced.matches) waitForRest();
-    singleTouch = false;
-  }, {passive:true});
-  addEventListener('touchcancel', () => {
-    singleTouch = false;
-    cancelSnap();
-  }, {passive:true});
-  document.addEventListener('scrollend', () => {
-    // Programmatic corrections can fire scrollend before a fling is over.
-    if (!swipeBounds?.limited && !swipeBounds?.wheel) settle();
-  });
   choices.forEach((choice, i) => choice.addEventListener('click', () => {
     if (reduced.matches) paint(i);
     else jumpTo(i);
@@ -501,21 +356,16 @@ function setupRoom() {
   new IntersectionObserver(entries => {
     nearby = entries.at(-1).isIntersecting;
     if (nearby) {
-      addEventListener('wheel', onWheel, {passive:false});
       room.classList.add('nearby');
       paint();
-    } else removeEventListener('wheel', onWheel);
+    }
   }, {rootMargin:'320px 0px'}).observe(stage);
   new IntersectionObserver(entries => {
     visible = entries.at(-1).isIntersecting;
     if (visible) paint();
     else updatePlayback();
   }).observe(stage);
-  addEventListener('scroll', () => {
-    limitSwipe();
-    if (snapTimer && !swipeBounds?.wheel) waitForRest();
-    if (visible && !reduced.matches) schedule();
-  }, {passive:true});
+  addEventListener('scroll', () => { if (visible && !reduced.matches) schedule(); }, {passive:true});
   addEventListener('resize', () => {
     // The sections above us resize too. Anchor to the same chapter on rotation.
     const retain = viewportWidth !== innerWidth && visible && pinned;

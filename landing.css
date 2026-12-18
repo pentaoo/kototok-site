@@ -164,15 +164,6 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 .switch button { min-height: 44px; padding-inline: clamp(10px,4vw,16px); color: var(--muted) }
 .switch button[aria-pressed=true] { color: inherit; background: var(--control-bg) }
 
-/* Only the two neighbours participate in native fling stopping. */
-:root.room-swipe { scroll-snap-type: y proximity }
-.room-swipe .room { position: relative }
-.room-swipe .room::before, .room-swipe .room::after {
-  content: ""; position: absolute; width: 1px; height: 1px; pointer-events: none;
-  scroll-snap-align: start; scroll-snap-stop: always;
-}
-.room-swipe .room::before { top: var(--prev-stop, var(--next-stop)) }
-.room-swipe .room::after { top: var(--next-stop, var(--prev-stop)) }
 .room {
   --stage: max(260px, 100svh - var(--header));
   --tools: clamp(68px, 12svh, 116px);
