@@ -4,6 +4,12 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const header = $('#header');
 const menu = $('.menu');
 
+// WebKit can mark a dialog's autofocus target as keyboard-focused after a tap.
+document.addEventListener('pointerdown', () => document.documentElement.classList.add('pointing'), true);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Tab' || event.key.startsWith('Arrow')) document.documentElement.classList.remove('pointing');
+}, true);
+
 function setMenu(open) {
   header.classList.toggle('open', open);
   menu.setAttribute('aria-expanded', String(open));
@@ -171,12 +177,46 @@ new IntersectionObserver(([entry], observer) => {
   for (const image of entry.target.querySelectorAll('img')) image.loading = 'eager';
 }, {rootMargin:'32px 0px'}).observe($('#about figure'));
 
+// Clip the light surface and its dark lettering together, even across skipped chapters.
+function chapterHighlight(choices) {
+  const rail = choices[0].parentElement;
+  const pill = document.createElement('span');
+  pill.className = 'chapter-highlight';
+  pill.setAttribute('aria-hidden', 'true');
+  for (const button of choices) {
+    const label = document.createElement('span');
+    label.textContent = button.textContent;
+    pill.append(label);
+  }
+  rail.append(pill);
+  function move(index) {
+    const label = pill.children[index];
+    if (!label.style.width) return;
+    pill.style.setProperty('--start', label.style.left);
+    pill.style.setProperty('--width', label.style.width);
+  }
+  const geometry = new ResizeObserver(() => {
+    const x = rail.getBoundingClientRect().left;
+    choices.forEach((button, index) => {
+      const box = button.getBoundingClientRect();
+      const label = pill.children[index];
+      label.style.left = box.left - x + 'px';
+      label.style.width = box.width + 'px';
+    });
+    move(choices.findIndex(button => button.getAttribute('aria-pressed') === 'true'));
+  });
+  geometry.observe(rail);
+  choices.forEach(button => geometry.observe(button));
+  return move;
+}
+
 function setupRoom() {
   const room = $('#day');
   const stage = $('.room-stage');
   const scenes = all('.room-scene');
   const videos = all('.room-scene video');
   const choices = all('.room-tools .switch button');
+  const highlight = chapterHighlight(choices);
   const play = $('.room-play');
   const portrait = matchMedia('(max-aspect-ratio: 1/1)');
   const last = scenes.length - 1;
@@ -270,6 +310,7 @@ function setupRoom() {
       if (choices[i].getAttribute('aria-pressed') !== String(i === active)) {
         scene.setAttribute('aria-hidden', String(i !== active));
         choices[i].setAttribute('aria-pressed', String(i === active));
+        if (i === active) highlight(i);
       }
     });
     updatePlayback();
@@ -503,6 +544,7 @@ function preparePortraits() {
 }
 
 const kitControls = createKitControls(form, saved, syncKit);
+const kitView = createKitView(dialog, preview);
 function syncKit(persist = true) {
   const kit = kitControls.current();
   const color = kit.color;
@@ -511,7 +553,10 @@ function syncKit(persist = true) {
   $('#legacy-rug-color').hidden = !legacy;
   portraits.forEach((image, index) => image.classList.toggle('current', colors[index].checked));
   preview.dataset.color = color;
-  if (portraits.length) kitControls.decorate(preview, kit);
+  if (portraits.length) {
+    kitControls.decorate(preview, kit);
+    if (dialog.open) kitView.update(kit);
+  }
   kitControls.refresh();
   const description = shapeName(kit.shape) + ' ковёр «' + colorName(color) + '»';
   preview.setAttribute('aria-label', [description, kitControls.describe(kit), kitControls.accessoryNames(kit)].filter(Boolean).join(', '));
@@ -544,7 +589,7 @@ const kitStage = $('.kit-stage');
 let swipe;
 kitStage.addEventListener('pointerdown', event => {
   swipe = null;
-  if (!event.isPrimary || event.button || event.target.closest('button')) return;
+  if (!event.isPrimary || event.button || event.target.closest('button, #kit-preview')) return;
   swipe = event;
   kitStage.setPointerCapture(event.pointerId);
 });
@@ -584,11 +629,11 @@ function fly(rect, reverse) {
     flight.push(animation);
   };
   if (rect) currentRug().classList.add('in-flight');
-  animate(preview, [{ transform: offset, opacity: rect ? 1 : 0 }, { transform: 'none', opacity: 1 }]);
+  animate($('#kit-view'), [{ transform: offset, opacity: rect ? 1 : 0 }, { transform: 'none', opacity: 1 }]);
   animate(dialog, { backgroundColor: ['transparent', '#fff'] }, .46, reverse ? .54 : 0);
   animate($('.kit-surface'), { opacity: [0, 1] }, .67, reverse ? .33 : 0);
   animate(form, { opacity: [0, 1], transform: ['translateX(48px)', 'none'] }, .68, reverse ? 0 : .32);
-  for (const control of all('#close-kit, .kit-gallery, #kit-dialog .cart-button')) {
+  for (const control of all('#close-kit, #rotate-kit, .scale-cat, .kit-gallery, #kit-dialog .cart-button')) {
     animate(control, { opacity: [0, 1] }, .55, reverse ? 0 : .32);
   }
   return flight[0].finished;
@@ -609,6 +654,7 @@ function openKit(trigger) {
   trigger.focus({ preventScroll: true });
   dialog.showModal();
   dialog.scrollTop = 0;
+  kitView.update(kitControls.current(), true);
   if (canMove()) fly(rect, false).then(endFlight);
 }
 
@@ -636,6 +682,19 @@ dialog.addEventListener('cancel', event => {
 });
 
 const cart = $('#cart-dialog');
+cart.querySelector('form').addEventListener('submit', event => {
+  if (event.submitter?.value !== 'continue' || !dialog.open) return;
+  event.preventDefault();
+  cart.close();
+  // The visitor has already interacted. Use up any remaining sticky distance
+  // without moving the row, so the very next scroll reveals the app.
+  const pin = $('.rug-fan__sticky');
+  if (fromRow && Math.abs(pin.getBoundingClientRect().top) < 1) {
+    const remaining = $('#shades').getBoundingClientRect().top;
+    if (remaining > 0) scrollBy({ top: remaining, behavior: 'instant' });
+  }
+  closeKit();
+});
 const cartKey = 'kototok-cart';
 const savedCart = readSaved(cartKey);
 const items = Array.isArray(savedCart) ? savedCart.filter(item =>

@@ -200,8 +200,22 @@
   .room-scene.storing .cell { --level: 1; transition: --level 3s .35s ease-out }
 }
 .room .room-tools { z-index: 1 }
-.room-tools .switch { background: #120c063d; border-radius: var(--pill); --muted: #fff }
-.room .room-tools .switch button[aria-pressed=true] { background: #fffcf6 }
+.room-tools .switch { position: relative; background: #120c0659; border-radius: var(--pill); --muted: #fff }
+.room-tools .switch:has(.chapter-highlight) button { background: transparent; color: white; scale: 1 }
+.chapter-highlight {
+  position: absolute; inset: 0; pointer-events: none; user-select: none;
+  background: #fffcf6; color: var(--ink);
+  clip-path: inset(0 calc(100% - var(--start, 0px) - var(--width, 0px)) 0 var(--start, 0px) round 99px);
+}
+.chapter-highlight span { position: absolute; inset-block: 0; display: grid; place-items: center }
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-highlight[style] { transition: clip-path .4s cubic-bezier(.22,.85,.25,1) }
+  .room-tools .switch:has(.chapter-highlight) button { transition: background-color .18s, translate .18s }
+  .room-tools .switch button:active { translate: 0 1px }
+}
+@media (hover: hover) {
+  .room-tools .switch:has(.chapter-highlight) button[aria-pressed=false]:hover { background: #ffffff20 }
+}
 @media (max-aspect-ratio: 1/1) {
   .room .room-copy p { font-size: clamp(15px,4.2vw,20px) }
 }
@@ -331,6 +345,29 @@
   box-shadow: 0 2cqw 5cqw #433d3220;
 }
 #power svg { width: 49%; stroke: currentColor; fill: none; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round }
+.play-demo:not([data-state]) #power::before,
+.play-demo:not([data-state]) #power::after {
+  content: ""; pointer-events: none; position: absolute; inset: -14%;
+  border-radius: 50%; box-shadow: inset 0 0 6cqw #fdbd4a9c, 0 0 8cqw #ffb84b91;
+  mask: radial-gradient(transparent 54%, black 57%);
+}
+.play-demo:not([data-state]) #power::after {
+  inset: -26%; box-shadow: none;
+  background: repeating-conic-gradient(#db8620 0deg 2deg, transparent 3deg 20deg);
+  mask: radial-gradient(transparent 48%,black 53%,transparent 68%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .play-demo:not([data-state]) #power::before { animation: power-glow 2.8s ease-in-out infinite }
+  .play-demo:not([data-state]) #power::after { animation: power-rays 2.8s ease-in-out infinite }
+}
+@keyframes power-glow {
+  0%,100% { opacity: .38; transform: scale(.88) }
+  48% { opacity: 1; transform: scale(1.05) }
+}
+@keyframes power-rays {
+  0%,100% { opacity: .14; transform: scale(.85) rotate(-5deg) }
+  52% { opacity: .85; transform: scale(1.08) rotate(4deg) }
+}
 #power path + path,[data-state=done] #power path:first-child { display: none }
 [data-state=done] #power path + path { display: block }
 #power:focus-visible { outline-color: #222 }

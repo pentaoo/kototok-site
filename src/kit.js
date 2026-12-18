@@ -84,6 +84,9 @@ function createKitControls(form, saved, onEdit) {
     const round = spec.shape === 'round';
     const name = round ? 'Диаметр' : 'Ширина';
     form.querySelector('#measure-name').textContent = name;
+    for (const field of [width, length]) {
+      field.parentElement.title = 'Тяните влево или вправо' + (round ? '' : '. С Shift — обе стороны пропорционально');
+    }
     width.setAttribute('aria-label', name + ' в сантиметрах');
     length.disabled = round;
     length.parentElement.hidden = round;
@@ -138,7 +141,69 @@ function createKitControls(form, saved, onEdit) {
   form.querySelector('[value=custom]').addEventListener('click', event => {
     if (event.detail) width.focus();
   });
+  // Measure from the start of each drag, so proportional edits never accumulate rounding error.
+  const roundCm = value => Math.round(value * 10) / 10;
+  function resizeSide(input, start, delta, linked) {
+    const side = input.name;
+    const other = input === width ? 'lengthCm' : 'widthCm';
+    const ratio = start[other] / start[side];
+    const both = linked && !length.disabled;
+    const min = both ? Math.max(50, 50 / ratio) : 50;
+    const max = both ? Math.min(400, 400 / ratio) : 400;
+    const value = Math.max(min, Math.min(max, start[side] + delta));
+    const next = {
+      [side]: roundCm(value),
+      [other]: length.disabled ? roundCm(value) : both ? roundCm(value * ratio) : start[other],
+    };
+    if (spec.widthCm === next.widthCm && spec.lengthCm === next.lengthCm) return;
+    setSize(next);
+    onEdit();
+  }
+  function bindMeasure(input) {
+    const label = input.parentElement;
+    const snapshot = () => ({ widthCm: spec.widthCm, lengthCm: spec.lengthCm });
+    let drag;
+    let moved = false;
+    label.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      moved = false;
+      drag = { id: event.pointerId, x: event.clientX, start: snapshot(), linked: event.shiftKey };
+      label.setPointerCapture(event.pointerId);
+    });
+    label.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId) return;
+      if (drag.linked !== event.shiftKey) {
+        if (moved) {
+          drag.start = snapshot();
+          drag.x = event.clientX;
+        }
+        drag.linked = event.shiftKey;
+      }
+      const dx = event.clientX - drag.x;
+      if (!moved && Math.abs(dx) < 4) return;
+      if (!moved) {
+        input.blur();
+        label.classList.add('scrubbing');
+        moved = true;
+      }
+      resizeSide(input, drag.start, Math.round(dx / 2), drag.linked);
+    });
+    label.addEventListener('lostpointercapture', event => {
+      if (drag?.id !== event.pointerId) return;
+      label.classList.remove('scrubbing');
+      drag = null;
+    });
+    label.addEventListener('click', event => {
+      if (moved && event.detail) event.preventDefault();
+    });
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      resizeSide(input, snapshot(), event.key === 'ArrowUp' ? 1 : -1, event.shiftKey);
+    });
+  }
   for (const input of [width, length]) {
+    bindMeasure(input);
     input.addEventListener('focus', () => input.select());
     input.addEventListener('input', () => { if (validate()) onEdit(); });
     input.addEventListener('keydown', event => {
@@ -207,7 +272,6 @@ function createKitControls(form, saved, onEdit) {
     form.querySelector('.kit-cards').append(card);
   }
   function refresh() {
-    form.querySelector('#kit-summary').textContent = 'Шёлк · ' + describe(spec);
     for (const key of keys) {
       const { input, toggle, image } = cards[key];
       const url = part(key, spec.tones[key]);

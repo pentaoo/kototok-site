@@ -18,13 +18,14 @@
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
   <link rel="stylesheet" href="./rug-fan.css">
-  <link rel="stylesheet" href="./landing.css?v=day-18e-step">
-  <link rel="stylesheet" href="./stories.css?v=day-18c">
-  <link rel="stylesheet" href="./kit.css?v=kit-2">
+  <link rel="stylesheet" href="./landing.css?v=studio-1-step">
+  <link rel="stylesheet" href="./stories.css?v=studio-1">
+  <link rel="stylesheet" href="./kit.css?v=studio-1">
   <script defer src="./vendor/scroll-video/scroll-video.js?v=once-1"></script>
-  <script defer src="./src/rug-fan.js?v=once-1"></script>
-  <script defer src="./src/kit.js?v=kit-2"></script>
-  <script defer src="./src/landing.js?v=day-18e-step"></script>
+  <script defer src="./src/rug-fan.js?v=studio-1"></script>
+  <script defer src="./src/kit.js?v=studio-1"></script>
+  <script defer src="./src/kit-view.js?v=studio-1"></script>
+  <script defer src="./src/landing.js?v=studio-1-step"></script>
   <script defer src="./src/stories.js?v=day-18b"></script>
 </head>
 <body>
@@ -68,7 +69,8 @@
           <button type="button" aria-label="Пора играть" aria-controls="closer" aria-pressed="false"></button>
         </div>
         <h1 id="hero-title">Быть ближе</h1>
-        <a class="order" href="#shades">Заказать <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <p>Игровой ковёр снимает заряд с&nbsp;шерсти кота, чтобы вы&nbsp;могли гладить его без&nbsp;искр.</p>
+        <a class="order" href="#shades">Выбрать ковёр <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <a class="down" href="#about" aria-label="Об устройстве ковра"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
       <div class="film-controls" role="group" aria-label="Управление роликом" hidden>
@@ -252,7 +254,7 @@
     <section id="play" class="play-demo" aria-labelledby="play-title">
       <div class="play-copy">
         <h2 id="play-title">Позовите кота играть</h2>
-        <p>Включите подвеску кнопкой на телефоне. Когда кота можно будет погладить, на экране появится зелёная галочка.</p>
+        <p>Играйте с котом через приложение «Кототок». Нажмите кнопку, чтобы раскачать подвеску. Зелёная галочка подскажет, когда можно гладить кота.</p>
       </div>
       <div class="play-screen">
         <video id="hunt" muted playsinline preload="none" data-src="./assets/kototok/play/hunt.mp4" data-poster="./assets/kototok/play/hunt.webp" aria-label="Кот бьёт мячик лапой, обегает ковёр и ловит игрушку"></video>
@@ -338,7 +340,14 @@
     <div class="kit-stage">
       <div class="kit-surface"></div>
       <button type="button" id="close-kit" aria-label="Назад к коврам" autofocus><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg>Назад</button>
-      <div id="kit-preview" role="img"></div>
+      <div id="kit-view">
+        <div id="kit-preview" role="img"></div>
+        <img class="scale-cat" src="./assets/kototok/play/scale-cat.webp" loading="lazy" draggable="false" alt="Для масштаба рядом лежит кот длиной около 50 см">
+      </div>
+      <button type="button" id="rotate-kit" hidden aria-label="Повернуть ковёр" title="Повернуть ковёр">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8C4 8.6 1.7 10.1 1.7 12c0 2.4 4.6 4.5 10.3 4.5S22.3 14.4 22.3 12c0-1.9-2.6-3.5-6.3-4M5 5l3.6 3L6 12"/></svg>
+        360°
+      </button>
       <div class="kit-gallery">
         <button type="button" data-step="-1" aria-label="Предыдущий цвет"><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg></button>
         <span id="kit-color" aria-live="polite"></span>
@@ -350,7 +359,6 @@
     </button>
     <form id="kit-form" novalidate>
       <h2 id="kit-title">Кототок</h2>
-      <p class="kit-material" id="kit-summary"></p>
       <fieldset class="shape-field">
         <legend>Форма ковра</legend>
         <div class="shape-options">
@@ -367,8 +375,8 @@
           <label><input type="radio" name="rugSize" value="custom"><span>Свой размер<small>50–400 см</small></span></label>
         </div>
         <div class="spec-row">
-          <label><span id="measure-name">Ширина</span><input type="text" name="widthCm" inputmode="decimal" autocomplete="off" aria-label="Ширина в сантиметрах" aria-describedby="size-warning">см</label>
-          <label>Длина<input type="text" name="lengthCm" inputmode="decimal" autocomplete="off" aria-label="Длина в сантиметрах" aria-describedby="size-warning">см</label>
+          <label><span id="measure-name">Ширина</span><input type="text" name="widthCm" inputmode="decimal" autocomplete="off" aria-label="Ширина в сантиметрах" aria-describedby="size-warning"><span class="unit">см</span></label>
+          <label>Длина<input type="text" name="lengthCm" inputmode="decimal" autocomplete="off" aria-label="Длина в сантиметрах" aria-describedby="size-warning"><span class="unit">см</span></label>
         </div>
         <p id="size-warning" role="status" hidden>Укажите от 50 до 400 см, не больше одной цифры после запятой.</p>
       </fieldset>
@@ -409,7 +417,7 @@
       <p id="cart-status" role="status"></p>
       <ul id="cart-items"></ul>
       <p id="cart-note">Это демо. Заказ и оплата не оформляются.</p>
-      <button class="button">Продолжить выбор</button>
+      <button class="button" value="continue">Продолжить выбор</button>
     </form>
   </dialog>
   <template id="toy-card">

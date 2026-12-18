@@ -41,14 +41,25 @@
     showPicker(true);
   }
 
-  function finishFan() {
+  function settleRow() {
     finished = true;
-    // Keep the sticky row (or the section below it) at the same screen position.
+    section.style.setProperty('--fan-settle', '1');
+    section.style.setProperty('--sv-length', 'calc(100dvh + clamp(90px, 18dvh, 200px))');
+    showPicker(true);
+  }
+
+  function finishFan() {
+    // Keep a short stretch of native sticky scrolling for the end of the gesture.
+    // Direct links and jumps past the row must still land at the same position.
     const pin = section.querySelector('.rug-fan__sticky');
-    const consumed = pin.getBoundingClientRect().top - section.getBoundingClientRect().top;
-    const top = scrollY - consumed;
-    section.style.setProperty('--sv-length', 'auto');
-    if (consumed > 0) scrollTo({ top, behavior: 'instant' });
+    const rect = section.getBoundingClientRect();
+    const start = scrollY + rect.top;
+    const offset = -rect.top - rowProgress * section.scrollVideo.span;
+    const atEnd = rect.bottom <= innerHeight + 1;
+    settleRow();
+    const extra = section.offsetHeight - pin.offsetHeight;
+    const top = atEnd ? start + extra + innerHeight - rect.bottom : start + Math.min(extra, Math.max(0, offset));
+    scrollTo({ top, behavior: 'instant' });
   }
 
   function syncFrame(video) {
@@ -74,8 +85,14 @@
       return;
     }
     if (still) still.hidden = true;
-    showPicker(false);
     section.classList.remove('sv-static');
+    // On reload the browser restores the scroll offset of the shortened section.
+    // Give direct links that same geometry before the browser positions the page.
+    if (!still && location.hash === '#shades' && section.hasAttribute('data-sv-once')) {
+      settleRow();
+      return;
+    }
+    showPicker(false);
     if (section.scrollVideo) {
       section.scrollVideo.measure();
       syncFrame(section.scrollVideo.video);
