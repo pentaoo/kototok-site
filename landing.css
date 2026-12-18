@@ -83,6 +83,10 @@ header:is(.solid:not(.over-film),.open) :is(.cart-button,.menu) { background-col
 .intro { grid-row: 2; align-self: end; margin-bottom: 4svh }
 h1 { margin-left: -.028em; letter-spacing: -.037em }
 .intro p { margin-top: clamp(14px,2svh,24px); font-size: clamp(17px,1.45vw,24px); letter-spacing: -.012em; line-height: 1.4; max-width: 36ch; text-wrap: balance }
+@media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
+  .intro p { max-width: 45ch }
+  .intro p span { display: block }
+}
 .play-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid #fffd; transition: background-color .22s, color .22s }
 .play-icon::before { content: ""; border: solid transparent; border-width: 6px 0 6px 9px; border-left-color: currentColor; margin-left: 3px }
 .playing .play-icon::before { margin: 0; width: 5px; height: 12px; border: solid currentColor; border-width: 0 2px }
