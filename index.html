@@ -17,16 +17,17 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
-  <link rel="stylesheet" href="./rug-fan.css">
-  <link rel="stylesheet" href="./landing.css?v=room-native-1">
-  <link rel="stylesheet" href="./stories.css?v=detail-1">
-  <link rel="stylesheet" href="./kit.css?v=studio-1">
-  <script defer src="./vendor/scroll-video/scroll-video.js?v=detail-1"></script>
-  <script defer src="./src/rug-fan.js?v=studio-1"></script>
-  <script defer src="./src/kit.js?v=studio-1"></script>
-  <script defer src="./src/kit-view.js?v=studio-1"></script>
-  <script defer src="./src/landing.js?v=chase-75"></script>
-  <script defer src="./src/stories.js?v=detail-1"></script>
+  <link rel="stylesheet" href="./rug-fan.css?v=motion-2">
+  <link rel="stylesheet" href="./landing.css?v=motion-2">
+  <link rel="stylesheet" href="./stories.css?v=motion-2">
+  <link rel="stylesheet" href="./kit.css?v=motion-2">
+  <script defer src="./src/motion.js?v=motion-2"></script>
+  <script defer src="./vendor/scroll-video/scroll-video.js?v=motion-2"></script>
+  <script defer src="./src/rug-fan.js?v=motion-2"></script>
+  <script defer src="./src/kit.js?v=motion-2"></script>
+  <script defer src="./src/kit-view.js?v=motion-2"></script>
+  <script defer src="./src/landing.js?v=motion-2"></script>
+  <script defer src="./src/stories.js?v=motion-2"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -59,7 +60,7 @@
           <source media="(max-aspect-ratio: 3/5)" srcset="./assets/kototok/closer/film-m.jpg?v=9c525548">
           <img class="current" src="./assets/kototok/closer/film.jpg" alt="Хозяйка гладит чёрного кота за ухом" fetchpriority="high">
         </picture>
-        <video id="closer" muted playsinline loop preload="none"
+        <video id="closer" muted playsinline webkit-playsinline loop preload="none"
           data-wide="./assets/kototok/closer/film.mp4?v=c1462e27" data-tall="./assets/kototok/closer/film-m.mp4?v=c84b8f9d"
           aria-label="Между пальцем и шерстью проскакивает искра. Кот играет на ковре, кант светится зелёным, и хозяйка гладит кота без искр."></video>
       </div>
@@ -69,10 +70,12 @@
           <button type="button" aria-label="Пора играть" aria-controls="closer" aria-pressed="false"></button>
         </div>
         <h1 id="hero-title">Быть ближе</h1>
-        <p>«Кототок» — ковёр для&nbsp;электрических котов. <span>Кот гоняется за&nbsp;игрушкой, а&nbsp;заряд с&nbsp;шерсти уходит в&nbsp;аккумулятор.</span> Вы&nbsp;гладите кота без&nbsp;искр, а&nbsp;ковёр греет вам ноги.</p>
+        <p>«Кототок» — ковёр для&nbsp;электрических котов. <span>Пока кот играет, ковёр снимает заряд с&nbsp;шерсти.</span> Вы&nbsp;гладите кота без&nbsp;искр, а&nbsp;ковёр греет вам ноги.</p>
         <a class="order" href="#shades">Выбрать ковёр <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
       </div>
       <a class="down" href="#about" aria-label="Об устройстве ковра"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <button type="button" class="film-option" id="motion-choice" hidden>Включить анимацию</button>
+      <button type="button" class="film-option" id="start-film" aria-controls="closer" hidden>Смотреть видео</button>
       <div class="film-controls" role="group" aria-label="Управление роликом" hidden>
         <button id="restart" aria-controls="closer" aria-label="Смотреть сначала">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.25 8.25 0 1 1 .8 6M4 4.5V10h5.5"/></svg>
@@ -88,7 +91,7 @@
       <div class="charge-text" aria-live="polite" aria-atomic="true">
         <div data-copy="start">
           <h2>А если <br>погладить?</h2>
-          <p>На шерсти скопился заряд. Коснитесь кота и посмотрите, что произойдёт.</p>
+          <p>Шерсть наэлектризовалась. Коснитесь кота, чтобы увидеть искру.</p>
         </div>
         <div data-copy="flow" aria-hidden="true">
           <h2>Заряд <br>уходит</h2>
@@ -96,11 +99,11 @@
         </div>
         <div data-copy="ready" aria-hidden="true">
           <h2>Теперь <br>можно</h2>
-          <p>Зелёный огонёк на ковре подсказывает, что заряд снят. Попробуйте погладить кота ещё раз.</p>
+          <p>Кант светится зелёным. Заряд снят, можно гладить.</p>
         </div>
         <div data-copy="pet" aria-hidden="true">
           <h2>Мур-р-р. <br>Без искр.</h2>
-          <p>Кот подставляет лоб под ладонь. Вечером ковёр пустит запасённую энергию на свет и подогрев.</p>
+          <p>Кот подставляет лоб под ладонь. А запасённый заряд вечером согреет ковёр.</p>
         </div>
       </div>
       <div class="charge-action">
@@ -119,14 +122,22 @@
         <div id="cat" class="cat" aria-describedby="gesture">
           <div class="scene">
             <picture>
-              <source type="image/avif" srcset="./assets/kototok/photo-draft/paw.avif">
-              <img src="./assets/kototok/photo-draft/paw.jpg" width="1536" height="1024" loading="lazy" draggable="false" alt="Кот тянется вперёд и цепляет лапой ворс ковра">
+              <img src="./assets/kototok/charge/paw.webp" width="1536" height="1024" loading="lazy" draggable="false" alt="Кот тянется вперёд и цепляет лапой молочный ворс ковра">
             </picture>
             <picture class="pet-shot" aria-hidden="true">
-              <source type="image/avif" srcset="./assets/kototok/photo-draft/pet.avif">
-              <img src="./assets/kototok/photo-draft/pet.jpg" width="1536" height="1024" loading="lazy" draggable="false" alt="Кот прикрыл глаза и подставил лоб под ладонь">
+              <img src="./assets/kototok/charge/pet.webp" width="1536" height="1024" loading="lazy" draggable="false" alt="Кот прикрыл глаза и подставил лоб под ладонь">
             </picture>
-            <span class="led" aria-hidden="true"></span>
+            <svg class="binding" viewBox="0 0 1536 1024" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="binding-fade" x1="0" x2="0" y1="0" y2="1">
+                  <stop stop-color="currentColor" stop-opacity="0"/>
+                  <stop offset=".74" stop-color="currentColor" stop-opacity=".46"/>
+                  <stop offset="1" stop-color="currentColor"/>
+                </linearGradient>
+              </defs>
+              <path id="bound-edge" d="M445 513 Q18 765 36 856 Q40 890 118 902 C339 920 1080 931 1545 944"/>
+              <use href="#bound-edge"/>
+            </svg>
             <span class="target" aria-hidden="true"></span>
             <svg class="electricity" viewBox="0 0 1536 1024" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <g class="spark" stroke="white" stroke-width="3">
@@ -135,9 +146,9 @@
                 <circle r="6" fill="white"/>
               </g>
               <g class="flow" stroke="#fff4cc">
-                <path pathLength="1" d="M1318 368Q1298 452 1197 534T953 740Q931 785 1019 812T1371 959"/>
-                <path pathLength="1" d="M1296 429Q1231 456 1161 525T919 735Q829 819 1040 840T1396 963"/>
-                <path pathLength="1" d="M1361 338Q1320 496 1170 585T986 760Q998 800 1109 823T1409 964"/>
+                <path pathLength="1" d="M1318 368Q1298 452 1197 534T953 740Q931 785 1019 812T1271 930"/>
+                <path pathLength="1" d="M1296 429Q1231 456 1161 525T919 735Q829 819 1040 840T1296 932"/>
+                <path pathLength="1" d="M1361 338Q1320 496 1170 585T986 760Q998 800 1109 823T1309 933"/>
               </g>
             </svg>
           </div>
@@ -176,7 +187,7 @@
         <div class="room-scene" aria-hidden="true">
           <div class="room-copy">
             <h2>Первые шаги</h2>
-            <p>Заряд уже в аккумуляторе. По мягкому ворсу можно ходить босиком.</p>
+            <p>Когда кант зеленеет, малыш может погладить кота без искр. Собранный заряд согреет ковёр.</p>
           </div>
           <div class="room-shot">
             <video muted loop playsinline preload="none" data-film="steps-room" aria-label="Малыш шагает по ковру к маме. Она обнимает его и снова раскрывает руки"></video>
@@ -212,19 +223,8 @@
       </div>
     </section>
 
-    <section id="rug-detail" class="rug-detail sv sv-static" aria-label="Как устроен ковёр"
-      data-src="./assets/kototok/rug-detail/arc.mp4" data-src-mobile="./assets/kototok/rug-detail/arc-m.mp4"
-      data-sv-init="manual" data-stream data-length="300" data-smooth="0.20" data-snap="0.45" data-preload-margin="0px 0px 110% 0px">
-      <div class="sv-sticky" role="img" aria-label="Следы когтей на ворсе разглаживаются. Сквозь нити канта проходит тёплый свет. Угол ковра приподнимается, показывая слои.">
-        <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcset="./assets/kototok/rug-detail/edge.webp">
-          <img src="./assets/kototok/rug-detail/pile.webp" width="1920" height="1200" loading="lazy" alt="">
-        </picture>
-      </div>
-    </section>
-
     <section class="rug-fan sv sv-static" id="rug" aria-labelledby="rug-title"
-      data-sv-init="manual" data-sv-once data-alpha="stacked" data-length="304" data-timemap="0:0.072,0.25:0.25,1:1" data-fit="contain" data-smooth="1" data-reduced="static" data-preload-margin="45% 0px"
+      data-sv-init="manual" data-sv-once data-alpha="stacked" data-length="304" data-timemap="0:0.072,0.25:0.25,1:1" data-fit="contain" data-smooth="1" data-preload-margin="45% 0px"
       data-src="./assets/kototok/rug-fan/clip.mp4?v=08" data-src-mobile="./assets/kototok/rug-fan/clip-m.mp4?v=08"
       data-poster="./assets/kototok/rug-fan/clip.png?v=07" data-poster-mobile="./assets/kototok/rug-fan/clip-m.png?v=07">
       <span id="shades" aria-hidden="true"></span>
@@ -259,6 +259,29 @@
           <span>Прокрутите вниз</span>
           <button class="rug-fan__skip" type="button">К выбору цвета <span aria-hidden="true">↓</span></button>
         </div>
+      </div>
+    </section>
+
+    <section id="rug-detail" class="rug-detail sv sv-static" aria-label="Как устроен ковёр" data-beat="pile"
+      data-src="./assets/kototok/rug-detail/arc.mp4" data-src-mobile="./assets/kototok/rug-detail/arc-m.mp4"
+      data-sv-init="manual" data-stream data-length="300" data-smooth="0.20" data-snap="0.45" data-preload-margin="0px 0px 55% 0px">
+      <div class="sv-sticky">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcset="./assets/kototok/rug-detail/edge.webp">
+          <img src="./assets/kototok/rug-detail/pile.webp" width="1920" height="1200" loading="lazy" alt="">
+        </picture>
+        <div class="detail-copy">
+          <h2>Как устроен ковёр</h2>
+          <div class="detail-note" data-for="pile"><h3>Плотный ворс</h3><p>После когтей ворсинки расправляются и снова ложатся ровно.</p></div>
+          <div class="detail-note" data-for="edge"><h3>Свет по краю</h3><p>Свет мягко проходит сквозь нити канта по всему контуру.</p></div>
+          <div class="detail-note" data-for="heat"><h3>Мягкое тепло</h3><p>Заряд, который кот накопил за день, согревает место под ногами.</p></div>
+          <div class="detail-note" data-for="layers"><h3>Слои ковра</h3><p>Условная схема</p></div>
+        </div>
+        <ol class="detail-layers" aria-label="Слои сверху вниз">
+          <li>Ворс</li>
+          <li>Подогрев</li>
+          <li>Основа</li>
+        </ol>
       </div>
     </section>
 

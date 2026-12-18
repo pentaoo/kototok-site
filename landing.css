@@ -68,7 +68,7 @@ header:is(.solid:not(.over-film),.open) :is(.cart-button,.menu) { background-col
 .menu { display: none }
 .hero {
   position: relative; isolation: isolate; display: grid; color: white; background: #282828;
-  padding-inline: var(--gutter); min-height: 100svh;
+  padding-inline: var(--gutter); min-height: 100vh; min-height: 100svh;
   grid-template-rows: var(--header) 1fr max(var(--header),46px + env(safe-area-inset-bottom));
 }
 .frames,.frames img,.hero::after { position: absolute; inset: 0; height: 100%; width: 100% }
@@ -82,14 +82,18 @@ header:is(.solid:not(.over-film),.open) :is(.cart-button,.menu) { background-col
 }
 .intro { grid-row: 2; align-self: end; margin-bottom: 4svh }
 h1 { margin-left: -.028em; letter-spacing: -.037em }
-.intro p { margin-top: clamp(14px,2svh,24px); font-size: clamp(17px,1.45vw,24px); letter-spacing: -.012em; line-height: 1.4; max-width: 36ch; text-wrap: balance }
+.intro p { margin-top: clamp(14px,2svh,24px); font-size: clamp(16px,1.16vw,19px); letter-spacing: -.012em; line-height: 1.43; max-width: 36ch; text-wrap: pretty }
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
   .intro p { max-width: 45ch }
   .intro p span { display: block }
 }
 .play-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1px solid #fffd; transition: background-color .22s, color .22s }
-.play-icon::before { content: ""; border: solid transparent; border-width: 6px 0 6px 9px; border-left-color: currentColor; margin-left: 3px }
-.playing .play-icon::before { margin: 0; width: 5px; height: 12px; border: solid currentColor; border-width: 0 2px }
+.play-icon::before, .play-icon::after {
+  content: ""; grid-area: 1 / 1; transition: opacity .16s, transform .2s cubic-bezier(.2,0,0,1), filter .18s;
+}
+.play-icon::before { border: solid transparent; border-width: 6px 0 6px 9px; border-left-color: currentColor; margin-left: 3px }
+.play-icon::after { width: 5px; height: 12px; border: solid currentColor; border-width: 0 2px }
+.playing .play-icon::before, button:not(.playing) .play-icon::after { opacity: 0; transform: scale(.25); filter: blur(4px) }
 .hero-film {
   --bottom: max(28px, 4.5svh, env(safe-area-inset-bottom));
   background: #19130f;
@@ -120,6 +124,16 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 }
 .film-controls,.down { position: absolute; bottom: var(--bottom); display: flex; align-items: center }
 .film-controls { right: var(--gutter); gap: 12px }
+.film-option {
+  position: absolute; left: var(--gutter); top: calc(var(--header) + 10px);
+  min-height: 44px; padding: 0 18px; font-size: 15px; border-radius: var(--pill);
+  background: #1c1613bc; box-shadow: inset 0 0 0 1px #ffffff69;
+}
+.film-option:not([hidden]) + .film-option { top: calc(var(--header) + 62px) }
+#start-film::before {
+  content: ""; display: inline-block; margin-right: 10px; border: 5px solid transparent;
+  border-left: 8px solid; border-right: 0;
+}
 .down,.film-controls button {
   display: grid; place-items: center; width: 48px; height: 48px;
   background: #130d081f; box-shadow: inset 0 0 0 1px #ffffff90;
@@ -136,7 +150,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   .hero-film .frames :is(video,img) { object-position: 70% bottom }
   .hero-film .intro { position: absolute; inset: auto var(--gutter) var(--bottom); margin: 0; padding: 0 }
   .hero-film h1 { font-size: min(15vw,8.4svh) }
-  .hero-film .intro p { max-width: 37ch; font-size: clamp(15px,2svh,20px); margin-top: 10px }
+  .hero-film .intro p { max-width: 38ch; font-size: clamp(14px,3.8vw,17px); margin-top: 10px }
   .hero-film .order { margin-top: clamp(16px,2.7svh,28px) }
   .hero-film .down { display: none }
   .hero-film::after { background: linear-gradient(#10090394,transparent 22%,transparent 48%,#19130f99 74%,#19130f 83%) }
@@ -173,7 +187,13 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 .room-stage { position: sticky; top: var(--header); height: var(--stage); isolation: isolate; overflow: hidden; background: #281c15 }
 .room-scene, .room-shot { position: absolute; inset: 0 }
 .room-shot { isolation: isolate; background: #281c15 }
-.room-scene + .room-scene .room-shot { clip-path: inset(var(--edge,100%) 0 0) }
+.room-scene + .room-scene .room-shot { -webkit-clip-path: inset(var(--edge,100%) 0 0); clip-path: inset(var(--edge,100%) 0 0) }
+.room-scene.departing { z-index: 1 }
+.room-scene.arriving { z-index: 2 }
+.room-scene.departing .room-shot { clip-path: inset(0) }
+.room-scene.departing .room-copy > * { transform: none }
+.room-scene.departing .room-copy { opacity: 1 }
+.room-scene:is(.departing,.arriving) .room-shot::after { display: none }
 .room-shot video,.room-shot::before {
   position: absolute; inset: 0; width: 100%; height: 100%;
 }
@@ -193,12 +213,12 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 .room-copy {
   position: absolute; z-index: 1; inset: 3% auto var(--tools) var(--gutter); width: 26.6%;
   display: flex; flex-direction: column; justify-content: center; overflow: hidden;
-  --fade: min(10%, 32px, abs(var(--slide, 0)) * 100px);
-  mask-image: linear-gradient(transparent, black var(--fade), black calc(100% - var(--fade)), transparent);
+  transition: opacity .16s ease-out .09s;
 }
 .room-scene[aria-hidden=true] { --slide: 1 }
-.room-scene[aria-hidden=true] .room-copy { pointer-events: none }
-.room-copy > * { transform: translateY(calc(var(--slide, 0) * var(--stage))) }
+.room-scene[aria-hidden=true]:not(.departing) .room-copy { opacity: 0; pointer-events: none; transition: opacity .1s }
+.room-scene:is(.arriving,.departing) .room-copy { transition: none }
+.room-copy > * { transform: translateY(calc(var(--slide, 0) * 24px)) }
 .room-copy h2 { font-size: clamp(38px,4.65vw,94px); max-width: 10ch }
 .room-copy p { margin-top: clamp(16px,1.55vw,28px); font-size: clamp(17px,1.4vw,22px); max-width: 29ch; line-height: 1.42 }
 .room-tools {
@@ -223,7 +243,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
     --stage: max(440px, 100svh - var(--header));
     --safe: env(safe-area-inset-bottom, 0px);
     --tools: calc(clamp(54px,10svh,90px) + var(--safe));
-    --caption: clamp(110px, 34cqh - var(--tools), 204px);
+    --caption: clamp(128px, 34cqh - var(--tools), 204px);
   }
   .room-stage { container: room / size }
   /* Mirror the overhead footage and its poster together. The binding is
@@ -244,7 +264,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
     inset: auto var(--gutter) var(--tools); width: auto;
     height: var(--caption); justify-content: flex-start;
   }
-  .room-copy > * { transform: translateY(calc(var(--slide, 0) * var(--caption))) }
+  .room-copy > * { transform: translateY(calc(var(--slide, 0) * 12px)) }
   .room-copy h2 { max-width: none; font-size: clamp(30px,min(10.3vw,5.6cqh),54px) }
   .room-copy p { margin-top: 10px; max-width: 35ch; font-size: clamp(16px,4.35vw,21px); line-height: 1.32 }
   .room-tools { padding-bottom: var(--safe) }
@@ -269,8 +289,8 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   .room-tools { font-size: 14px }
 }
 @media (prefers-reduced-motion: reduce) {
-  .room { height: auto }
-  .room-stage { position: relative; top: 0 }
+  :root:not(.motion-enabled) .room { height: auto }
+  :root:not(.motion-enabled) .room-stage { position: relative; top: 0 }
 }
 
 figcaption { margin-top: 15px }
@@ -294,18 +314,18 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
   gap: var(--fan-gap);
 }
 .rug-fan:not(.sv-static) .rug-fan__selection:not([inert]) { transition: none }
-.rug-fan__stage:has(.rug-fan__selection:not([inert])) .sv-media { visibility: hidden }
+.rug-fan.has-picker .sv-media { visibility: hidden }
 .rug-fan:not(.sv-static) .rug-fan__stage {
   translate: 0 calc(var(--fan-offset) * var(--fan-settle, 0));
 }
-.rug-fan:not(.sv-static):has(.rug-fan__selection:not([inert])) .rug-fan__intro {
+.rug-fan:not(.sv-static).has-picker .rug-fan__intro {
   inset-block-start: calc((var(--header) + var(--fan-offset) + 50dvh - min(20.1vw,35.73dvh)) / 2);
   translate: 0 -55%;
   opacity: 1;
   transition: opacity .32s ease;
 }
 @media (aspect-ratio > 9/10) {
-  .rug-fan:not(.sv-static):has(.rug-fan__selection:not([inert])) h2 {
+  .rug-fan:not(.sv-static).has-picker h2 {
     font-size: min(5.25vw,7.3dvh);
   }
 }
@@ -370,6 +390,9 @@ footer div + div { margin-top: 80px; padding-top: 24px; border-top: 1px solid #f
 footer a { gap: 12px }
 
 dialog { inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; color: var(--ink); overscroll-behavior: contain }
+.modal-open { overflow: hidden }
+.fallback-dialog:not([open]) { display: none }
+.fallback-dialog[open] { display: block; position: fixed; z-index: 20; overflow: auto; box-shadow: 0 0 0 100vmax #19171d40 }
 body { --kit-width: clamp(435px,41vw,760px) }
 #kit-dialog[open] { display: grid; grid-template-columns: 1fr var(--kit-width); background: white; isolation: isolate }
 #kit-dialog::backdrop { background: transparent }
@@ -474,8 +497,8 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 .cart-quantity span { min-width: 2ch; text-align: center }
 .cart-quantity button { width: 44px; height: 44px; font-size: 20px }
 .cart-quantity button:disabled { color: #aaa; cursor: default }
-#toast { position: fixed; bottom: 20px; left: 50%; translate: -50% 0; padding: 12px 18px; color: white; background: var(--ink); font-size: 14px; pointer-events: none; opacity: 0; transition: opacity .2s; width: max-content; max-width: 90%; z-index: 3 }
-#toast.visible { opacity: 1 }
+#toast { position: fixed; bottom: max(20px,env(safe-area-inset-bottom)); left: 50%; translate: -50% 6px; padding: 12px 18px; color: white; background: var(--ink); font-size: 14px; pointer-events: none; opacity: 0; transition: opacity .18s, translate .25s cubic-bezier(.2,0,0,1); width: max-content; max-width: 90%; z-index: 3 }
+#toast.visible { opacity: 1; translate: -50% 0 }
 @media (hover:hover) {
   nav a:hover::after { scale: 1 }
   .film-controls button:hover,.down:hover { background-color: white; color: var(--ink) }
@@ -600,6 +623,18 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   .kit-gallery { bottom: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
-  *,*::before,*::after { transition: none !important }
+  :root:not(.motion-enabled) *, :root:not(.motion-enabled) *::before, :root:not(.motion-enabled) *::after { transition: none !important }
   .rug-fan__choice { --lift: none }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .faq details[open] > :not(summary), .open nav, #toy-dialog[open] { animation: appear .21s cubic-bezier(.2,0,0,1) }
+}
+@keyframes appear {
+  from { opacity: 0; transform: translateY(5px) }
+  to { opacity: 1; transform: translateY(0) }
+}
+.cart-button span { font-variant-numeric: tabular-nums }
+.choose:active { scale: .96 }
+@media (max-height: 540px) and (orientation: landscape) {
+  .film-option { left: auto; right: var(--gutter); top: calc(var(--header) + 6px) }
 }

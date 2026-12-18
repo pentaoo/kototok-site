@@ -1,8 +1,46 @@
 const $ = selector => document.querySelector(selector);
 const all = selector => [...document.querySelectorAll(selector)];
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const reduced = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
 const header = $('#header');
 const menu = $('.menu');
+
+// Older mobile browsers can still configure a rug without native modal dialogs.
+if (typeof document.querySelector('dialog').showModal !== 'function') {
+  const stack = [];
+  for (const modal of all('dialog')) {
+    let trigger;
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.classList.add('fallback-dialog');
+    if (!('open' in modal)) Object.defineProperty(modal, 'open', {get: () => modal.hasAttribute('open')});
+    modal.showModal = () => {
+      if (modal.open) return;
+      trigger = document.activeElement;
+      stack.push(modal);
+      document.body.classList.add('modal-open');
+      modal.setAttribute('open', '');
+      modal.querySelector('[autofocus],button').focus({preventScroll:true});
+    };
+    modal.close = () => {
+      if (stack[stack.length - 1] !== modal) return;
+      stack.pop();
+      modal.removeAttribute('open');
+      document.body.classList.toggle('modal-open', !!stack.length);
+      trigger?.focus({preventScroll:true});
+      modal.dispatchEvent(new Event('close'));
+    };
+  }
+  document.addEventListener('submit', event => {
+    if (!event.defaultPrevented && event.target.getAttribute('method') === 'dialog') {
+      event.preventDefault();
+      event.target.closest('dialog').close();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    const top = stack[stack.length - 1];
+    if (event.key === 'Escape' && top && top.dispatchEvent(new Event('cancel', {cancelable:true}))) top.close();
+  });
+}
 
 // WebKit can mark a dialog's autofocus target as keyboard-focused after a tap.
 document.addEventListener('pointerdown', () => document.documentElement.classList.add('pointing'), true);
@@ -31,7 +69,12 @@ document.addEventListener('keydown', event => {
 header.addEventListener('focusout', event => {
   if (!header.contains(event.relatedTarget)) setMenu(false);
 });
-matchMedia('(max-width: 1120px)').addEventListener('change', () => setMenu(false));
+// Older WebKit exposes only addListener on MediaQueryList.
+function watchMedia(query, onChange) {
+  if (query.addEventListener) query.addEventListener('change', onChange);
+  else query.addListener(onChange);
+}
+watchMedia(matchMedia('(max-width: 1120px)'), () => setMenu(false));
 function updateHeader() {
   header.classList.toggle('solid', scrollY > 50);
 }
@@ -50,6 +93,7 @@ function setupHeroFilm() {
   const controls = $('.film-controls');
   const toggle = $('#story');
   const elapsed = $('.elapsed circle');
+  const start = $('#start-film');
   const portrait = matchMedia('(max-aspect-ratio: 3/5)');
   const preview = new URLSearchParams(location.search).get('hero');
   const picker = $('.film-picker');
@@ -69,6 +113,10 @@ function setupHeroFilm() {
   };
   let visible = false;
   let wanted = !reduced.matches && !navigator.connection?.saveData;
+  let attempt = 0;
+  film.muted = true;
+  film.defaultMuted = true;
+  start.hidden = wanted || reduced.matches;
 
   // The second cut is for layout review only. The main URL keeps its single film.
   function choose(index) {
@@ -97,19 +145,23 @@ function setupHeroFilm() {
   }
 
   function sync() {
+    const request = ++attempt;
     if (!wanted || !visible || document.hidden) {
       film.pause();
       return;
     }
     const source = portrait.matches ? film.dataset.tall : film.dataset.wide;
-    if (film.getAttribute('src') !== source) {
+    if (film.error || film.getAttribute('src') !== source) {
       const time = film.currentTime;
       film.classList.remove('ready');
       film.src = source;
       if (time) film.currentTime = time;
     }
-    film.play().catch(error => {
-      if (error.name !== 'AbortError') wanted = false;
+    film.play().catch(() => {
+      if (request !== attempt || !film.paused) return;
+      wanted = false;
+      start.hidden = false;
+      updateControl();
     });
   }
 
@@ -117,7 +169,10 @@ function setupHeroFilm() {
     toggle.classList.toggle('playing', !film.paused);
     toggle.setAttribute('aria-label', film.paused ? 'Воспроизвести видео' : 'Пауза');
   }
-  film.addEventListener('playing', () => film.classList.add('ready'));
+  film.addEventListener('playing', () => {
+    start.hidden = true;
+    film.classList.add('ready');
+  });
   film.addEventListener('play', updateControl);
   film.addEventListener('pause', updateControl);
   film.addEventListener('timeupdate', () => {
@@ -125,8 +180,14 @@ function setupHeroFilm() {
   });
   film.addEventListener('error', () => {
     film.classList.remove('ready');
-    controls.hidden = true;
+    start.hidden = false;
     wanted = false;
+    updateControl();
+  });
+  start.addEventListener('click', () => {
+    visible = true;
+    wanted = true;
+    sync();
   });
   toggle.addEventListener('click', () => {
     wanted = film.paused;
@@ -137,14 +198,16 @@ function setupHeroFilm() {
     wanted = true;
     sync();
   });
-  portrait.addEventListener('change', sync);
+  watchMedia(portrait, sync);
   reduced.addEventListener('change', () => {
-    if (reduced.matches) wanted = false;
+    wanted = !reduced.matches;
+    start.hidden = true;
     sync();
   });
   document.addEventListener('visibilitychange', sync);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
+  new IntersectionObserver(entries => {
+    visible = entries[entries.length - 1].isIntersecting;
     sync();
   }).observe($('#home'));
   controls.hidden = false;
@@ -183,24 +246,29 @@ function chapterHighlight(choices) {
   const pill = document.createElement('span');
   pill.className = 'chapter-highlight';
   pill.setAttribute('aria-hidden', 'true');
+  const labels = document.createElement('span');
+  labels.className = 'chapter-labels';
   for (const button of choices) {
     const label = document.createElement('span');
     label.textContent = button.textContent;
-    pill.append(label);
+    labels.append(label);
   }
+  pill.append(labels);
   rail.append(pill);
+  rail.classList.add('has-highlight');
   function move(index) {
-    const label = pill.children[index];
+    const label = labels.children[index];
     if (!label.style.width) return;
-    pill.style.setProperty('--start', label.style.left);
-    pill.style.setProperty('--width', label.style.width);
+    pill.style.left = label.style.left;
+    pill.style.width = label.style.width;
+    labels.style.transform = 'translateX(-' + label.style.left + ')';
   }
   const geometry = new ResizeObserver(() => {
     const x = rail.getBoundingClientRect().left;
     choices.forEach((button, index) => {
       const box = button.getBoundingClientRect();
-      const label = pill.children[index];
-      label.style.left = box.left - x + 'px';
+      const label = labels.children[index];
+      label.style.left = Math.max(0, box.left - x) + 'px';
       label.style.width = box.width + 'px';
     });
     move(choices.findIndex(button => button.getAttribute('aria-pressed') === 'true'));
@@ -233,6 +301,7 @@ function setupRoom() {
   const resumeAt = new Map();
   const finished = new Set();
   const clamp = n => Math.min(1, Math.max(0, n));
+  videos.forEach(video => { video.muted = true; });
 
   // Fill the battery once, as the first chase actually starts, even on a direct link.
   videos[0].addEventListener('playing', () => scenes[0].classList.add('storing'), { once: true });
@@ -268,7 +337,7 @@ function setupRoom() {
         if (!video.paused) video.pause();
       } else if (video.paused) {
         video.play().catch(error => {
-          if (error.name !== 'AbortError' && i === active) {
+          if (error.name !== 'AbortError' && i === active && video.paused && visible) {
             paused = true;
             updatePlayback();
           }
@@ -291,6 +360,7 @@ function setupRoom() {
     }
     const previous = progress;
     progress = reduced.matches || !distance ? (target ?? active) : last * clamp((header.offsetHeight - rect.top) / distance);
+    if (wipe.length && Math.abs(progress - active) > .015) stopWipe();
     // Keep playback stable around the midpoint, independently of the moving edge.
     if (Math.abs(progress - active) >= .55) active = Math.round(progress);
     scenes.forEach((scene, i) => {
@@ -326,9 +396,33 @@ function setupRoom() {
     const offset = reduced.matches ? 0 : (rect.height - stage.offsetHeight) * i / last;
     scrollTo({top: start + offset, behavior: 'instant'});
   }
+  // Taps reveal one film directly. The wheel and touch scroll stay native.
+  let wipe = [];
+  function stopWipe() {
+    wipe.forEach(animation => animation.cancel());
+    wipe = [];
+    scenes.forEach(scene => scene.classList.remove('departing', 'arriving'));
+  }
   choices.forEach((choice, i) => choice.addEventListener('click', () => {
-    if (reduced.matches) paint(i);
-    else jumpTo(i);
+    if (reduced.matches) return paint(i);
+    const previous = active;
+    stopWipe();
+    jumpTo(i);
+    paint();
+    if (previous === i || !stage.animate) return;
+    const old = scenes[previous], next = scenes[i];
+    old.classList.add('departing');
+    next.classList.add('arriving');
+    const timing = {duration: 420, easing: 'cubic-bezier(.22,.78,.26,1)'};
+    const direction = i > previous ? 1 : -1;
+    const from = direction > 0 ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)';
+    wipe = [
+      next.querySelector('.room-shot').animate({clipPath: [from, 'inset(0 0 0 0)']}, timing),
+      old.querySelector('.room-copy').animate({transform: ['none', 'translateY(' + -direction * 20 + 'px)'], opacity: [1, 0]}, {duration: 155, fill: 'forwards'}),
+      next.querySelector('.room-copy').animate({transform: ['translateY(' + direction * 24 + 'px)', 'none'], opacity: [0, 1]}, {...timing, duration: 300, delay: 120, fill: 'backwards'}),
+    ];
+    const current = wipe;
+    wipe[0].onfinish = () => { if (wipe === current) stopWipe(); };
   }));
   const variant = new URLSearchParams(location.search).get('day');
   const links = new Map([['morning',0],['steps',1],['feet',1],['day',1],['evening',2],['care',3]]);
@@ -346,6 +440,10 @@ function setupRoom() {
     }
   }));
   play.addEventListener('click', () => {
+    if (videos[active].error) {
+      videos[active].removeAttribute('src');
+      paused = true;
+    }
     if (finished.delete(videos[active])) {
       videos[active].currentTime = 0;
       paused = false;
@@ -354,18 +452,20 @@ function setupRoom() {
   });
   // Restoring scroll can queue the initial and restored positions together.
   new IntersectionObserver(entries => {
-    nearby = entries.at(-1).isIntersecting;
+    nearby = entries[entries.length - 1].isIntersecting;
     if (nearby) {
       room.classList.add('nearby');
       paint();
     }
   }, {rootMargin:'320px 0px'}).observe(stage);
   new IntersectionObserver(entries => {
-    visible = entries.at(-1).isIntersecting;
+    visible = entries[entries.length - 1].isIntersecting;
     if (visible) paint();
     else updatePlayback();
   }).observe(stage);
-  addEventListener('scroll', () => { if (visible && !reduced.matches) schedule(); }, {passive:true});
+  addEventListener('scroll', () => {
+    if (visible && !reduced.matches) schedule();
+  }, {passive:true});
   addEventListener('resize', () => {
     // The sections above us resize too. Anchor to the same chapter on rotation.
     const retain = viewportWidth !== innerWidth && visible && pinned;
@@ -375,6 +475,7 @@ function setupRoom() {
   });
   document.addEventListener('visibilitychange', updatePlayback);
   reduced.addEventListener('change', () => {
+    stopWipe();
     paused = reduced.matches;
     if (visible) jumpTo(active);
     paint();
@@ -541,6 +642,7 @@ function endFlight() {
 }
 
 function openKit(trigger) {
+  if (dialog.open || closing) return;
   fromRow = !!trigger.closest('.rug-fan__selection');
   if (trigger.dataset.rug) form.elements.color.value = trigger.dataset.rug;
   preparePortraits();
@@ -582,7 +684,7 @@ cart.querySelector('form').addEventListener('submit', event => {
   event.preventDefault();
   cart.close();
   // The visitor has already interacted. Use up any remaining sticky distance
-  // without moving the row, so the very next scroll reveals the app.
+  // without moving the row, so the very next scroll reveals the close-up.
   const pin = $('.rug-fan__sticky');
   if (fromRow && Math.abs(pin.getBoundingClientRect().top) < 1) {
     const remaining = $('#shades').getBoundingClientRect().top;
@@ -641,6 +743,7 @@ function saveCart(message = '', kit = null) {
 }
 
 function showCart() {
+  if (cart.open) return;
   cart.showModal();
   cart.scrollTop = 0;
   if (canMove()) cart.animate({ transform: ['translateX(100%)', 'none'] },
@@ -669,7 +772,7 @@ $('#cart-items').addEventListener('click', event => {
 });
 form.addEventListener('submit', event => {
   event.preventDefault();
-  if (closing || !kitControls.validate(true)) return;
+  if (!dialog.open || closing || cart.open || !kitControls.validate(true)) return;
   const kit = kitControls.current();
   const existing = items.find(item => kitControls.same(item, kit));
   if (existing) existing.quantity++;

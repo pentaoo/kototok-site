@@ -3,7 +3,7 @@ function createKitView(dialog, preview) {
   const view = dialog.querySelector('#kit-view');
   const cat = view.querySelector('.scale-cat');
   const turn = dialog.querySelector('#rotate-kit');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const catLength = 500; // Approximate nose-to-rump length in millimetres.
   const catWidth = catLength * 2 / 3;
   const home = { pitch: .24, yaw: .09 };
@@ -109,7 +109,7 @@ function createKitView(dialog, preview) {
       measure();
     }
     if (!model) {
-      loading ??= load().then(() => {
+      if (!loading) loading = load().then(() => {
         if (model && dialog.open) update(kit);
       }).catch(() => setReady(false));
     } else if (!lost && kit.color !== 'sunset') {
@@ -147,8 +147,8 @@ function createKitView(dialog, preview) {
     switch (event.key) {
       case 'ArrowLeft': rotate(target.yaw - step, target.pitch); break;
       case 'ArrowRight': rotate(target.yaw + step, target.pitch); break;
-      case 'ArrowDown': rotate(target.yaw, target.pitch + step); break;
-      case 'ArrowUp': rotate(target.yaw, target.pitch - step); break;
+      case 'ArrowDown': rotate(target.yaw, target.pitch - step); break;
+      case 'ArrowUp': rotate(target.yaw, target.pitch + step); break;
       case 'Home': reset(); break;
       default: return;
     }
@@ -163,9 +163,14 @@ function createKitView(dialog, preview) {
     if (event.pointerId !== dragging?.id) return;
     const sensitivity = Math.PI / Math.min(440, w);
     rotate(dragging.yaw + (event.clientX - dragging.x) * sensitivity,
-      dragging.pitch + (event.clientY - dragging.y) * sensitivity);
+      dragging.pitch - (event.clientY - dragging.y) * sensitivity);
   });
-  preview.addEventListener('lostpointercapture', () => { dragging = null; });
+  function release(event) {
+    if (dragging?.id === event.pointerId) dragging = null;
+  }
+  preview.addEventListener('lostpointercapture', release);
+  preview.addEventListener('pointercancel', release);
+  preview.addEventListener('pointerup', release);
   dialog.addEventListener('close', () => {
     dragging = null;
     cancelAnimationFrame(frame);

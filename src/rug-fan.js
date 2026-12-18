@@ -4,7 +4,7 @@
   const still = section.querySelector('.rug-fan__still');
   const controls = section.querySelector('.rug-fan__controls');
   const skip = section.querySelector('.rug-fan__skip');
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const reducedMotion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const centerStart = (31 - 1) / 24;
   const rowFrame = 142 - 1;
   const rowTime = rowFrame / 24;
@@ -14,12 +14,17 @@
   let finished = false;
 
   function showPicker(visible) {
-    if (selection.inert === !visible) return;
+    if (selection.inert === !visible && controls.hidden === visible && section.classList.contains('has-picker') === visible) return;
     if (!visible) {
       controls.hidden = false;
       if (selection.contains(document.activeElement)) skip.focus({ preventScroll: true });
     }
     selection.inert = !visible;
+    selection.toggleAttribute('inert', !visible);
+    section.classList.toggle('has-picker', visible);
+    if (!('inert' in HTMLElement.prototype)) {
+      selection.querySelectorAll('button').forEach(button => { button.disabled = !visible; });
+    }
     selection.setAttribute('aria-hidden', String(!visible));
     if (visible && (focusOnArrival || document.activeElement === skip)) {
       focusOnArrival = false;
@@ -44,7 +49,8 @@
   function settleRow() {
     finished = true;
     section.style.setProperty('--fan-settle', '1');
-    section.style.setProperty('--sv-length', 'calc(100dvh + clamp(90px, 18dvh, 200px))');
+    const unit = CSS.supports('height', '1dvh') ? 'dvh' : 'vh';
+    section.style.setProperty('--sv-length', 'calc(100' + unit + ' + clamp(90px, 18' + unit + ', 200px))');
     showPicker(true);
   }
 
@@ -88,7 +94,10 @@
     section.classList.remove('sv-static');
     // On reload the browser restores the scroll offset of the shortened section.
     // Give direct links that same geometry before the browser positions the page.
-    if (!still && location.hash === '#shades' && section.hasAttribute('data-sv-once')) {
+    const destination = document.getElementById(location.hash.slice(1));
+    const beyondFan = destination && (destination.id === 'shades' ||
+      (!section.contains(destination) && (section.compareDocumentPosition(destination) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    if (!still && beyondFan && section.hasAttribute('data-sv-once')) {
       settleRow();
       return;
     }

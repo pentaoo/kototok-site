@@ -105,7 +105,7 @@ function createKitControls(form, saved, onEdit) {
       const raw = field.value.trim().replace(',', '.');
       const value = Number(raw);
       const valid = /^\d{1,3}(\.\d)?$/.test(raw) && validSize(value);
-      if (!valid) bad ??= field;
+      if (!valid && !bad) bad = field;
       field.setAttribute('aria-invalid', String(!valid && report));
       values.push(value);
     }

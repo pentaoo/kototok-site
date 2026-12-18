@@ -75,7 +75,7 @@
       new ResizeObserver(() => this.measure()).observe(document.body); // fontes/imagens mudam a altura da página
       window.addEventListener('scroll', this.onScroll, { passive: true });
       // A fragment jump can queue the initial and final positions together.
-      new IntersectionObserver((entries) => { this.visible = entries.at(-1).isIntersecting; if (this.visible) this.start(); },
+      new IntersectionObserver((entries) => { this.visible = entries[entries.length - 1].isIntersecting; if (this.visible) this.start(); },
         { rootMargin: '50% 0px' }).observe(el);
       this.onScroll();
     }
@@ -201,13 +201,14 @@
             this.el.classList.remove('is-ready');
             v.src = this.portrait?.matches ? this.el.dataset.srcMobile : this.el.dataset.src;
           };
-          this.portrait?.addEventListener('change', select);
+          if (this.portrait?.addEventListener) this.portrait.addEventListener('change', select);
+          else this.portrait?.addListener(select);
           select();
         } else if (stream && location.protocol !== 'file:') v.src = src;
         else this.fetchVideo(src);
       };
       const io = new IntersectionObserver((entries) => {
-        this.loadNearby = entries.at(-1).isIntersecting ? load : null;
+        this.loadNearby = entries[entries.length - 1].isIntersecting ? load : null;
         if (this.loadNearby) this.start();
       }, { rootMargin: this.el.dataset.preloadMargin || '150% 0px' });
       io.observe(this.el);

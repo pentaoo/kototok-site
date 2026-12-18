@@ -70,15 +70,29 @@
 (() => {
   const detail = document.querySelector('#rug-detail');
   if (!detail || !window.ScrollVideo) return;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
+  const stage = detail.querySelector('.sv-sticky');
   let inView = false;
+  // Labels sit on the same features after object-fit: cover crops the sides.
+  function alignLayers() {
+    const video = detail.querySelector('video');
+    const ratio = video?.videoWidth ? video.videoWidth / video.videoHeight : 1.6;
+    stage.style.setProperty('--frame-height', Math.max(stage.clientHeight, stage.clientWidth / ratio) + 'px');
+  }
+  new ResizeObserver(alignLayers).observe(stage);
+  detail.addEventListener('loadedmetadata', alignLayers, true);
+  detail.addEventListener('sv:progress', event => {
+    const p = event.detail.smooth;
+    const beat = p < .255 ? 'pile' : p < .505 ? 'edge' : p < .86 ? 'heat' : 'layers';
+    if (detail.dataset.beat !== beat) detail.dataset.beat = beat;
+  });
   new IntersectionObserver(entries => {
-    inView = entries.at(-1).intersectionRatio >= .98;
-  }, {threshold: .98}).observe(detail.querySelector('.sv-sticky'));
+    inView = entries[entries.length - 1].intersectionRatio >= .98;
+  }, {threshold: .98}).observe(stage);
 
   function update() {
     detail.classList.toggle('sv-static', motion.matches);
-    if (!motion.matches) detail.scrollVideo ??= new window.ScrollVideo(detail);
+    if (!motion.matches && !detail.scrollVideo) detail.scrollVideo = new window.ScrollVideo(detail);
     // Let the neighbouring stages finish their own layout changes first.
     if (inView) requestAnimationFrame(() => detail.scrollIntoView({behavior: 'instant'}));
   }
@@ -132,7 +146,7 @@
   video.addEventListener('error', () => show('error'));
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   new IntersectionObserver(entries => {
-    if (!entries.at(-1).isIntersecting) pause();
+    if (!entries[entries.length - 1].isIntersecting) pause();
   }).observe(video);
 })();
 
@@ -140,7 +154,7 @@
   const track = document.querySelector('#toys');
   const cards = [...track.children];
   const [previous, next] = document.querySelectorAll('.accessory-controls button');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
 
   function update() {
     previous.disabled = track.scrollLeft < 1;

@@ -12,8 +12,10 @@
   padding-block: clamp(44px, 5vw, 92px);
 }
 .charge-text { grid-area: text; align-self: end; display: grid }
-.charge-text > div { grid-area: 1 / 1; transition: opacity .24s ease-out }
-.charge-text > [aria-hidden=true] { opacity: 0; visibility: hidden }
+.charge-text > div {
+  grid-area: 1 / 1; transition: opacity .23s ease-out, transform .32s cubic-bezier(.2,0,0,1), visibility 0s;
+}
+.charge-text > [aria-hidden=true] { opacity: 0; visibility: hidden; transform: translateY(6px); transition-duration: .12s, .16s, 0s; transition-delay: 0s, 0s, .12s }
 .charge h2 {
   font: 400 clamp(50px, 5.85vw, 116px)/.97 var(--display);
   letter-spacing: -.042em;
@@ -33,8 +35,13 @@
   display: inline-flex; align-items: center; justify-content: center;
 }
 .charge-action .icon { stroke-width: 1.5 }
-.charge-action .again, [data-phase=pet] .charge-action .hand { display: none }
-[data-phase=pet] .charge-action .again { display: initial }
+.charge-action :is(.again,.hand), #power path {
+  transform-origin: center; transition: transform .24s cubic-bezier(.2,0,0,1), opacity .18s, filter .18s;
+}
+.charge:not([data-phase=pet]) .again, [data-phase=pet] .charge-action .hand,
+.play-demo:not([data-state=done]) #power path + path,[data-state=done] #power path:first-child {
+  opacity: 0; transform: scale(.25); filter: blur(4px);
+}
 .charge-action button[aria-disabled=true] { cursor: progress; background: #5e4d3d; scale: 1 }
 .charge-figure { grid-area: image; min-width: 0; align-self: center }
 .charge .cat {
@@ -66,21 +73,18 @@
 .charge:has(.cat:hover, #stroke:hover) .target { scale: 1.15 }
 .charge:is([data-phase=spark],[data-phase=flow],[data-phase=pet]) .target { opacity: 0 }
 .charge:is([data-phase=spark],[data-phase=flow]) .cat { cursor: progress }
-.charge .led {
-  position: absolute; inset: 93.35% auto auto 86.38%; width: 8.73%; height: 1.48%;
-  rotate: 3deg; border-radius: 99px; opacity: 0;
-  background: #fff3bb; box-shadow: 0 0 6px 2px #ffc55c, 0 0 20px 4px #f89116;
-  transition: opacity .18s, background-color .32s, box-shadow .32s;
+.charge .binding {
+  color: #ffac40; stroke: url(#binding-fade); stroke-width: 20;
+  opacity: 0; transition: opacity .42s ease, color .6s ease;
 }
-.charge[data-phase=flow] .led { opacity: 1; animation: light-up 2.35s ease-in-out }
-@keyframes light-up { 0% { opacity: 0 } 25%, 75% { opacity: 1 } 50% { opacity: .52 } }
+.binding path { filter: blur(8px); opacity: .62 }
+.binding use { stroke-width: 67; filter: blur(27px); transform: translateY(16px); opacity: .64 }
+.binding stop { transition: stop-color .5s }
+.charge[data-phase=flow] .binding { opacity: .85; transition-delay: .56s }
 .charge:is([data-phase=ready],[data-phase=pet]) {
   --mark: #26804d; --signal: #195e3a;
 }
-.charge:is([data-phase=ready],[data-phase=pet]) .led {
-  opacity: 1; background: #c1ffbb; box-shadow: 0 0 6px 2px #85ff79, 0 0 22px 4px #5fe663;
-}
-.charge[data-phase=pet] .led { left: 74.4%; top: 93.2%; width: 5.97%; height: 1.26%; rotate: 8deg }
+.charge:is([data-phase=ready],[data-phase=pet]) .binding { opacity: .82; color: #99eb9c }
 .charge .spark, .charge .flow { opacity: 0 }
 .charge[data-phase=spark] .spark {
   filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 11px #acd4ff);
@@ -140,7 +144,7 @@
 @media (max-height: 540px) and (min-aspect-ratio: 13/10) {
   .charge {
     grid-template-columns: minmax(0,.94fr) minmax(0,1.06fr);
-    grid-template-areas: 'text image' 'action image'; grid-template-rows: auto auto;
+    grid-template-areas: 'text image' 'action image' 'path path'; grid-template-rows: auto auto auto;
     padding-block: 20px; gap: 14px 4vw;
   }
   .charge h2 { font-size: clamp(32px, 4.9vw, 44px) }
@@ -149,11 +153,15 @@
   .charge figcaption { font-size: 12px; margin-top: 8px }
   .charge .signal svg { width: 26px }
   .charge-action button { min-height: 44px; width: auto; padding-inline: 16px; min-width: 0 }
+  .charge .charge-path { padding-top: 12px; font-size: 13px }
+  .charge .charge-path li:not(:last-child)::after { margin: 0 1.2vw }
+  .charge .signal svg { display: none }
+  .charge .charge-figure { min-width: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
-  .charge *, .charge *::after { animation: none !important }
-  .charge[data-phase=spark] .spark { opacity: 1 }
-  .charge[data-phase=flow] .flow { display: none }
+  :root:not(.motion-enabled) .charge *, :root:not(.motion-enabled) .charge *::after { animation: none !important }
+  :root:not(.motion-enabled) .charge[data-phase=spark] .spark { opacity: 1 }
+  :root:not(.motion-enabled) .charge[data-phase=flow] .flow { display: none }
 }
 
 .charge-path {
@@ -214,6 +222,80 @@
   scroll-margin-top: 0;
 }
 .rug-detail:is(.sv-static, .is-failed) .sv-media { display: none }
+.rug-detail .sv-sticky::after {
+  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(0deg,#180e09ad,transparent 52%), linear-gradient(35deg,#1d120b77,transparent 50%);
+}
+.detail-copy, .detail-layers {
+  position: absolute; inset: 0; z-index: 3; color: white; pointer-events: none;
+}
+.detail-copy { z-index: 4; padding: 0 var(--gutter) max(5vh,32px); display: grid; align-content: end }
+.detail-copy h2 {
+  margin: 0 0 14px; font: 500 clamp(13px,1vw,17px)/1.3 var(--sans); letter-spacing: .01em; transition: opacity .16s;
+}
+.detail-note {
+  grid-area: 2 / 1; opacity: 0; transform: translateY(8px);
+  transition: opacity .16s ease, transform .26s cubic-bezier(.2,0,0,1);
+}
+.detail-note h3 {
+  margin: 0 0 .22em; font: 400 clamp(36px,5vw,90px)/1 var(--display); letter-spacing: -.042em;
+}
+.detail-note p { max-width: 35ch; font-size: clamp(16px,1.3vw,21px); line-height: 1.4; text-wrap: pretty }
+.detail-note[data-for=layers] { position: absolute; grid-area: auto; top: 4vh; left: var(--gutter) }
+.detail-note[data-for=layers] h3 { font-size: clamp(34px,min(5vw,7.3vh),78px) }
+.rug-detail[data-beat=layers] h2 { opacity: 0 }
+[data-beat=pile] [data-for=pile], [data-beat=edge] [data-for=edge],
+[data-beat=heat] [data-for=heat], [data-beat=layers] [data-for=layers] {
+  opacity: 1; transform: none; transition-delay: .08s;
+}
+.detail-layers {
+  list-style: none; padding: 0; margin: 0; opacity: 0;
+  background: linear-gradient(90deg, #1d110bc9, #2416074a 28%, transparent 58%),linear-gradient(#1b10098f,transparent 37%);
+  transition: opacity .2s ease;
+}
+.detail-layers li {
+  display: flex; align-items: center; position: absolute; left: var(--gutter); right: 56%;
+  top: calc(50% + var(--y) * var(--frame-height,100vh)); transform: translateY(-50%);
+  font-size: clamp(16px,1.55vw,26px); text-shadow: 0 1px 5px #0005;
+}
+.detail-layers li:first-child { --y: -.239 }
+.detail-layers li:nth-child(2) { --y: .059 }
+.detail-layers li:last-child { --y: .186 }
+.detail-layers li::before {
+  content: ""; order: 1; height: 1px; margin-left: .85em; background: #fffd; flex: 1;
+  transform: scaleX(0); transform-origin: left; transition: transform .32s cubic-bezier(.2,0,0,1);
+}
+.detail-layers li::after {
+  content: ""; order: 2; width: 7px; height: 7px; border-radius: 50%; background: white;
+  box-shadow: 0 0 0 4px #ffffff38; opacity: 0; transition: opacity .15s;
+}
+[data-beat=layers] .detail-layers { opacity: 1 }
+[data-beat=layers] .detail-layers li::before { transform: none }
+[data-beat=layers] .detail-layers li::after { opacity: 1; transition-delay: .16s }
+.rug-detail .sv-sticky::after { transition: opacity .3s }
+.rug-detail[data-beat=layers] .sv-sticky::after { opacity: .18 }
+.rug-detail:is(.sv-static,.is-failed) :is(.detail-layers,.detail-note) { display: none }
+.rug-detail:is(.sv-static,.is-failed) h2 { opacity: 1; font: 400 clamp(32px,5vw,78px)/1 var(--display); letter-spacing: -.035em }
+@media (max-aspect-ratio: 1/1) {
+  .detail-layers { background: linear-gradient(90deg,#201003bc,transparent 68%), linear-gradient(#2010036b,transparent 33%) }
+  .detail-layers li { right: 48% }
+  .detail-copy { padding-bottom: max(4vh,24px) }
+  .detail-note h3 { font-size: clamp(35px,10.6vw,64px) }
+}
+@media (max-height: 690px), (min-aspect-ratio: 17/10) {
+  .detail-copy h2 { margin-bottom: 6px }
+  .detail-note h3 { font-size: clamp(30px,min(7.5vh,9vw),54px) }
+  .detail-note p { font-size: 15px }
+  .detail-copy { padding-bottom: 5vh }
+  .detail-note[data-for=layers] p { display: none }
+}
+@media (max-height: 480px), (min-aspect-ratio: 2/1) {
+  .detail-note[data-for=layers] { display: none }
+}
+@media (min-aspect-ratio: 23/10) {
+  .rug-detail .sv-media, .rug-detail img { object-position: center 45% }
+  .detail-layers li { top: calc(45% + (var(--y) + .05) * var(--frame-height)) }
+}
 
 .room .room-copy p { text-wrap: pretty }
 .room-copy .cell { width: 1.3em; height: 1.3em; vertical-align: -.3em; stroke-width: 1.85 }
@@ -221,22 +303,21 @@
   .room-scene:has([data-film=chase]) .cell { --level: .12 }
   .room-scene.storing .cell { --level: 1; transition: --level 3s .35s ease-out }
 }
-.room .room-tools { z-index: 1 }
+.room .room-tools { z-index: 3 }
 .room-tools .switch { position: relative; background: #120c0659; border-radius: var(--pill); --muted: #fff }
-.room-tools .switch:has(.chapter-highlight) button { background: transparent; color: white; scale: 1 }
+.room-tools .switch.has-highlight button { background: transparent; color: white; scale: 1 }
 .chapter-highlight {
-  position: absolute; inset: 0; pointer-events: none; user-select: none;
-  background: #fffcf6; color: var(--ink);
-  clip-path: inset(0 calc(100% - var(--start, 0px) - var(--width, 0px)) 0 var(--start, 0px) round 99px);
+  position: absolute; top: 0; bottom: 0; overflow: hidden; border-radius: var(--pill);
+  pointer-events: none; user-select: none; background: #fffcf6; color: var(--ink);
+  --travel: .38s cubic-bezier(.22,.85,.25,1);
+  transition: left var(--travel), width var(--travel);
 }
-.chapter-highlight span { position: absolute; inset-block: 0; display: grid; place-items: center }
-@media (prefers-reduced-motion: no-preference) {
-  .chapter-highlight[style] { transition: clip-path .4s cubic-bezier(.22,.85,.25,1) }
-  .room-tools .switch:has(.chapter-highlight) button { transition: background-color .18s, translate .18s }
-  .room-tools .switch button:active { translate: 0 1px }
-}
+.chapter-labels { position: absolute; inset: 0; transition: transform var(--travel) }
+.chapter-labels span { position: absolute; inset-block: 0; display: grid; place-items: center }
+.room-tools .switch.has-highlight button { transition: background-color .18s, translate .18s }
+.room-tools .switch button:active { translate: 0 1px }
 @media (hover: hover) {
-  .room-tools .switch:has(.chapter-highlight) button[aria-pressed=false]:hover { background: #ffffff20 }
+  .room-tools .switch.has-highlight button[aria-pressed=false]:hover { background: #ffffff20 }
 }
 @media (max-aspect-ratio: 1/1) {
   .room .room-copy p { font-size: clamp(15px,4.2vw,20px) }
@@ -336,7 +417,7 @@
 
 /* The same single power control as in the opening film. */
 .play-demo {
-  background: #f5f2eb; display: grid; grid-template-columns: 42% 58%; align-items: center;
+  background: var(--paper); display: grid; grid-template-columns: 42% 58%; align-items: center;
   --phone: clamp(170px, 17.4vw, 356px);
 }
 .play-copy { padding: 6vw 10.5vw 6vw calc(var(--gutter) + 2vw) }
@@ -390,8 +471,7 @@
   0%,100% { opacity: .14; transform: scale(.85) rotate(-5deg) }
   52% { opacity: .85; transform: scale(1.08) rotate(4deg) }
 }
-#power path + path,[data-state=done] #power path:first-child { display: none }
-[data-state=done] #power path + path { display: block }
+#power { transition: scale .16s, color .24s, background-color .24s, box-shadow .32s }
 #power:focus-visible { outline-color: #222 }
 @media (hover:hover) { #power:hover { scale: 1.04 } }
 #power:active { scale: .96 }
@@ -410,7 +490,7 @@
   .play-copy p { max-width: 42ch }
   .play-screen { min-height: calc(var(--phone) * 2.55) }
   .play-screen video { left: 16%; width: 84%; object-position: 69% center }
-  .play-screen { background: linear-gradient(90deg, #f5f2eb 17%, #482b19 17%) }
+  .play-screen { background: linear-gradient(90deg, var(--paper) 17%, #482b19 17%) }
   .handset { left: var(--gutter); translate: 0 -50% }
   .phone-status { font-size: 7.6cqw }
 }
@@ -430,12 +510,42 @@
 @media (max-height: 640px) and (orientation: portrait) {
   .charge { gap: 12px; padding-block: 15px }
   .charge p { font-size: 15px; line-height: 1.32 }
-  .charge .cat { aspect-ratio: 1.58 }
-  .charge .scene { height: auto; width: 100%; bottom: 0 }
+  .charge .cat { aspect-ratio: 1.5 }
   .charge-action button { min-height: 46px }
   .play-demo { padding-top: 21px; --phone: 108px }
   .play-copy { padding-bottom: 16px }
   .play-copy h2 { font-size: 9.5vw; margin-block: 10px }
   .play-copy p { font-size: 15px; line-height: 1.34 }
   .phone-status { font-size: 8.6cqw }
+}
+
+/* Preserve the layout on browsers with viewport units but no container units. */
+@supports not (height: 1cqh) {
+  .rug-fan__selection { --frame-width: min(100vw,177.778vh) }
+  .room { --caption: clamp(132px, 22vh, 204px) }
+  .room-copy h2 { font-size: clamp(29px,min(9.8vw,5.6vh),60px) }
+  .phone-face { border: 3px solid #171211; border-radius: 14.5%; box-shadow: 0 0 0 2px #b69085,0 6px 12px #3b271f57 }
+  .phone-bar { font-size: calc(var(--phone) * .04); margin: 5% 8% }
+  .phone-brand { font-size: calc(var(--phone) * .065); margin: 12% 7% }
+  .phone-bar svg { width: 16% }
+  .phone-status, .play-again { font-size: max(10px, var(--phone) * .064) }
+  .play-demo:not([data-state]) #power::after { display: none }
+}
+@supports not (height: 1svh) {
+  .hero-film { --bottom: 24px }
+  .hero-film .frames { --film-inset: 20px }
+  .hero-film h1 { font-size: min(14vw,9vh) }
+  .hero-film .order { margin-top: 16px }
+  .hero-film .intro p { margin-top: 10px }
+  .room { --stage: max(260px,100vh - var(--header)); --tools: clamp(56px,10vh,90px); height: calc(var(--stage) + 300vh) }
+  .rug-fan { --fan-offset: min(12vh,var(--header)); --fan-gap: clamp(20px,5vh,60px) }
+  #shades, .rug-fan .rug-fan__sticky, .kit-stage { height: 100vh }
+  .sv-static #shades { height: 100% }
+  .rug-fan.sv-static .rug-fan__sticky { height: auto }
+  .rug-fan:not(.sv-static).has-picker .rug-fan__intro { top: calc((var(--header) + var(--fan-offset) + 50vh - min(20.1vw,35.73vh)) / 2) }
+  .rug-detail .sv-sticky { height: calc(100vh - var(--header)) }
+  @media (max-width: 760px), (max-aspect-ratio: 9/10) {
+    #kit-dialog { --preview-height: clamp(200px,32vh,470px) }
+    .kit-stage { height: var(--preview-height) }
+  }
 }
