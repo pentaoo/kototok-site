@@ -109,10 +109,6 @@
 
 .rug-fan__action { justify-self: center; }
 
-.kit-colors--fan { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.kit-colors--fan label { text-align: center; text-wrap: balance; }
-.kit-colors--fan label[hidden] { display: none; }
-
 .rug-fan__picker legend,
 .rug-fan__choice input {
   position: absolute;
@@ -152,26 +148,6 @@
   inset-block-end: 100%;
   block-size: calc(var(--frame-height) * .49);
 }
-
-.rug-fan__chip {
-  inline-size: clamp(17px, 4vw, 22px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--swatch);
-  border: 1px solid rgb(0 0 0 / 15%);
-  transition: scale 130ms ease-out;
-}
-
-.rug-fan__choice input:checked + .rug-fan__chip {
-  box-shadow: 0 0 0 2px var(--fan-paper), 0 0 0 3px var(--fan-ink);
-}
-
-.rug-fan__choice input:focus-visible + .rug-fan__chip {
-  outline: 2px solid #5843bd;
-  outline-offset: 5px;
-}
-
-.rug-fan__choice:active .rug-fan__chip { scale: .96; }
 
 .rug-fan__controls {
   position: absolute;
@@ -240,10 +216,6 @@
   .rug-fan.sv-static .rug-fan__sticky { padding-block-end: 88px; }
 }
 
-@media (max-width: 450px) {
-  .kit-colors--fan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 @media (max-height: 450px) and (orientation: landscape) {
   .rug-fan__intro { inset-block-start: calc(var(--fan-header, 0px) + 8px); }
   .rug-fan__intro h2 { font-size: clamp(26px, 7svh, 44px); }
@@ -252,6 +224,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rug-fan:not(.sv-static) .rug-fan__selection:not([inert]),
-  .rug-fan__chip { transition: none; }
+  .rug-fan:not(.sv-static) .rug-fan__selection:not([inert]) { transition: none; }
 }
