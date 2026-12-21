@@ -540,7 +540,7 @@ function preparePortraits() {
 }
 
 const kitControls = createKitControls(form, saved, syncKit);
-const kitView = createKitView(dialog, preview);
+const kitView = createKitView(dialog, preview, kitControls.toyPreview);
 function syncKit(persist = true) {
   const kit = kitControls.current();
   const color = kit.color;
@@ -582,10 +582,31 @@ all('.kit-gallery button').forEach(button => button.addEventListener('click', ()
 
 // Keep vertical scrolling and pinch zoom native in the product sheet.
 const kitStage = $('.kit-stage');
+// Keep the bag outside the scrolling glass panel on phones.
+const kitBag = dialog.querySelector('.cart-button');
+const stackedKit = matchMedia('(max-width: 760px), (max-aspect-ratio: 9/10)');
+function positionKitBag() {
+  if (stackedKit.matches) kitStage.append(kitBag);
+  else form.prepend(kitBag);
+}
+watchMedia(stackedKit, positionKitBag);
+positionKitBag();
+// Frost the pinned footer only while there are options underneath it.
+const buyArea = form.querySelector('.buy-area');
+function updateBuyArea() {
+  const scroll = stackedKit.matches ? dialog : form;
+  form.classList.toggle('scrolling', scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 1);
+}
+const panelResize = new ResizeObserver(updateBuyArea);
+panelResize.observe(form);
+panelResize.observe(buyArea);
+panelResize.observe(form.querySelector('.size-field'));
+form.addEventListener('scroll', updateBuyArea, { passive: true });
+dialog.addEventListener('scroll', updateBuyArea, { passive: true });
 let swipe;
 kitStage.addEventListener('pointerdown', event => {
   swipe = null;
-  if (!event.isPrimary || event.button || event.target.closest('button, #kit-preview')) return;
+  if (!event.isPrimary || event.button || event.target.closest('button, #kit-preview, [data-piece]')) return;
   swipe = event;
   kitStage.setPointerCapture(event.pointerId);
 });
@@ -626,10 +647,14 @@ function fly(rect, reverse) {
   };
   if (rect) currentRug().classList.add('in-flight');
   animate($('#kit-view'), [{ transform: offset, opacity: rect ? 1 : 0 }, { transform: 'none', opacity: 1 }]);
-  animate(dialog, { backgroundColor: ['transparent', '#fff'] }, .46, reverse ? .54 : 0);
+  animate(dialog, { backgroundColor: ['transparent', getComputedStyle(dialog).backgroundColor] }, .46, reverse ? .54 : 0);
   animate($('.kit-surface'), { opacity: [0, 1] }, .67, reverse ? .33 : 0);
-  animate(form, { opacity: [0, 1], transform: ['translateX(48px)', 'none'] }, .68, reverse ? 0 : .32);
-  for (const control of all('#close-kit, #rotate-kit, .scale-cat, .kit-gallery, #kit-dialog .cart-button')) {
+  animate(form, [
+    { opacity: 0, transform: 'scale(.92)' },
+    { opacity: 1, transform: 'scale(1.008)', offset: .72 },
+    { opacity: 1, transform: 'none' },
+  ], .76, reverse ? 0 : .24);
+  for (const control of all('#close-kit, #reset-kit, .kit-zoom, .kit-gallery, .kit-stage .cart-button')) {
     animate(control, { opacity: [0, 1] }, .55, reverse ? 0 : .32);
   }
   return flight[0].finished;
@@ -651,6 +676,7 @@ function openKit(trigger) {
   trigger.focus({ preventScroll: true });
   dialog.showModal();
   dialog.scrollTop = 0;
+  form.scrollTop = 0;
   kitView.update(kitControls.current(), true);
   if (canMove()) fly(rect, false).then(endFlight);
 }
@@ -671,7 +697,14 @@ async function closeKit() {
   closing = false;
 }
 
-all('[data-rug], [data-open-kit]').forEach(button => button.addEventListener('click', () => openKit(button)));
+all('[data-rug], [data-open-kit]').forEach(button => {
+  // Start the shared 3D import on intent, off the landing page's critical path.
+  if (!navigator.connection?.saveData) {
+    button.addEventListener('pointerenter', kitView.prepare, { once: true });
+    button.addEventListener('focus', kitView.prepare, { once: true });
+  }
+  button.addEventListener('click', () => openKit(button));
+});
 $('#close-kit').addEventListener('click', closeKit);
 dialog.addEventListener('cancel', event => {
   event.preventDefault();
@@ -683,13 +716,6 @@ cart.querySelector('form').addEventListener('submit', event => {
   if (event.submitter?.value !== 'continue' || !dialog.open) return;
   event.preventDefault();
   cart.close();
-  // The visitor has already interacted. Use up any remaining sticky distance
-  // without moving the row, so the very next scroll reveals the close-up.
-  const pin = $('.rug-fan__sticky');
-  if (fromRow && Math.abs(pin.getBoundingClientRect().top) < 1) {
-    const remaining = $('#shades').getBoundingClientRect().top;
-    if (remaining > 0) scrollBy({ top: remaining, behavior: 'instant' });
-  }
   closeKit();
 });
 const cartKey = 'kototok-cart';

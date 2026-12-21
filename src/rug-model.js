@@ -1,21 +1,46 @@
 import * as T from '../vendor/three.module.min.js';
+import { makeCat } from './kit-cat.js';
 import { cornerRadius, fabricSurface, makeFabric } from '../output/mobile-rugs/models/fabric.js';
 import { buildParts, lightScene, tonePart } from '../output/mobile-rugs/models/parts.js';
 
-// Use the same millimetre geometry, materials and toy colours as the room preview.
-function placeToy(key, part, width, length, round) {
-  if (round) {
-    const angle = { tease: Math.PI / 2, scratch: 7 * Math.PI / 6, chase: -Math.PI / 6 }[key];
-    const radius = Math.min(width * .31, width / 2 - 122);
-    part.position.set(radius * Math.cos(angle), radius * Math.sin(angle), 0);
-  } else {
-    const x = key === 'chase' ? 1 : -1;
-    const y = key === 'tease' ? 1 : -1;
-    part.position.set(x * width * .245, y * length * .265, 0);
-  }
+// Keep the yarn at a constant physical scale in close-up. The broad nap
+// and the individual tufts run in different directions to hide tile seams.
+function finishPile(material, surface, bounds) {
+  const relief = new T.CanvasTexture(surface.fibres);
+  relief.wrapS = relief.wrapT = T.RepeatWrapping;
+  relief.anisotropy = 4;
+  material.addEventListener('dispose', () => relief.dispose());
+  material.normalScale.setScalar(.85);
+  if (surface.color === 'milk') material.color.multiplyScalar(.76);
+  material.onBeforeCompile = shader => {
+    shader.uniforms.tufts = { value: relief };
+    shader.uniforms.rugBounds = { value: bounds };
+    shader.uniforms.pileMM = { value: surface.pile };
+    shader.fragmentShader = `
+      uniform sampler2D tufts;
+      uniform vec3 rugBounds;
+      uniform float pileMM;
+    ` + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 uv = vMapUv - 0.5;
+      vec2 brushed = mat2(.8, .6, -.6, .8) * uv;
+      vec2 warp = sin(brushed.yx * 4.5 + sin(uv * 8.0)) * .046;
+      vec2 yarn = uv + warp;
+      vec3 dye = mix(texture2D(map, yarn + .5).rgb,
+                     texture2D(map, brushed * .73 + .3).rgb, .46);
+      float tuft = texture2D(tufts, yarn * 1.34).r - .5;
+      float fluff = texture2D(tufts, brushed * 3.8).r - .5;
+      float nap = texture2D(tufts, brushed * .21).r - .5;
+      vec2 q = abs(uv * 256.) - rugBounds.xy + rugBounds.z;
+      float edge = rugBounds.z - length(max(q, vec2(0.))) - min(max(q.x, q.y), 0.);
+      float roll = smoothstep(4., 15. + pileMM, edge + tuft * pileMM);
+      float sheen = .97 + .05 * sin(brushed.y * 2.2 + .4 * sin(uv.x * 4.));
+      diffuseColor.rgb *= dye * sheen * mix(.75, 1., roll) *
+        clamp(1. + tuft * .72 + fluff * .44 + nap * .42, .49, 1.36);
+    `);
+  };
 }
 
-export function createRugModel(view, onLoss, onRestore) {
+export function createRugModel(view, photo, catYaw, onLoss, onRestore) {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
   if (!gl) return null;
@@ -33,7 +58,12 @@ export function createRugModel(view, onLoss, onRestore) {
   const fabric = new T.Group();
   rug.add(fabric);
   scene.add(rug);
-  const parts = {};
+  const { cat, setDetail } = makeCat(photo);
+  cat.rotation.z = catYaw;
+  const parts = { cat: new T.Group() };
+  parts.cat.add(cat);
+  scene.add(parts.cat);
+  const boundsMM = new T.Vector3();
   let surface, fit, round;
   let lastWidth, lastLength, lastRadius;
 
@@ -50,46 +80,63 @@ export function createRugModel(view, onLoss, onRestore) {
       }
       fabric.clear();
       fit = makeFabric(fabric, surface);
-      // Reserve highlight detail on ivory silk under the studio key light.
-      if (kit.color === 'milk') {
-        const pile = fabric.getObjectByName('Pile').material;
-        pile.color.multiplyScalar(.81);
-        pile.normalScale.setScalar(1.3);
-      }
+      finishPile(fabric.getObjectByName('Pile').material, surface, boundsMM);
       lastWidth = null;
     }
     const missing = kit.modules.filter(key => !parts[key]);
     if (missing.length) {
-      Object.assign(parts, buildParts(missing));
-      for (const key of missing) rug.add(parts[key]);
+      const toys = buildParts(missing);
+      for (const key of missing) {
+        // Keep the toy's own orientation inside a movable frame.
+        const frame = new T.Group();
+        frame.add(toys[key]);
+        scene.add(frame);
+        parts[key] = frame;
+      }
     }
     for (const [key, part] of Object.entries(parts)) {
+      if (key === 'cat') continue;
       part.visible = kit.modules.includes(key);
       if (part.visible) tonePart(part, key, kit.tones[key]);
     }
   }
 
-  function draw({ width, length, pitch, yaw, scale, centerX, w, h }) {
-    const dpr = Math.min(2.5, window.devicePixelRatio || 1, 1800 / Math.max(w, h));
+  function draw({ width, length, pitch, yaw, scale, centerX, centerY, canvas: bounds, toys, zoom, active }) {
+    const { h } = bounds;
+    const w = zoom > 1.03 ? bounds.full : bounds.w;
+    const dpr = Math.min(active ? 1.25 : 2.5, window.devicePixelRatio || 1, 2400 / Math.max(w, h));
     const pixelsX = Math.round(w * dpr);
     const pixelsY = Math.round(h * dpr);
     if (canvas.width !== pixelsX || canvas.height !== pixelsY) renderer.setSize(pixelsX, pixelsY, false);
     const radius = round ? Math.min(width, length) / 2 : cornerRadius;
     if (lastWidth !== width || lastLength !== length || lastRadius !== radius) {
+      boundsMM.set(width / 2, length / 2, radius);
       fit(width, length, radius, round);
       lastWidth = width;
       lastLength = length;
       lastRadius = radius;
     }
-    for (const [key, part] of Object.entries(parts)) {
-      if (part.visible) placeToy(key, part, width, length, round);
+    rug.rotation.set(-pitch, 0, yaw, 'XYZ');
+    for (const [key, place] of Object.entries(toys)) {
+      const part = parts[key];
+      part.visible = !!place;
+      if (!place) continue;
+      if (place.u == null) {
+        // Orthographic projection keeps the size constant in front of the rug.
+        part.position.set((place.x - centerX) / scale, (centerY - place.y) / scale, place.held ? 4000 : 3400);
+        part.rotation.set(-place.pitch, 0, place.yaw, 'XYZ');
+      } else {
+        part.position.set(place.u * width, place.v * length, 0).applyQuaternion(rug.quaternion);
+        part.rotation.copy(rug.rotation);
+      }
+      part.scale.setScalar(place.lift ? 1.04 : place.factor ?? 1);
     }
-    camera.left = -centerX / scale;
-    camera.right = (w - centerX) / scale;
-    camera.top = h / (2 * scale);
-    camera.bottom = -camera.top;
+    setDetail(active ? 0 : scale * parts.cat.scale.x * dpr * 500);
+    camera.left = -(centerX + bounds.x) / scale;
+    camera.right = camera.left + w / scale;
+    camera.top = (centerY + bounds.y) / scale;
+    camera.bottom = camera.top - h / scale;
     camera.updateProjectionMatrix();
-    rug.rotation.set(-pitch, yaw, 0, 'XYZ');
     renderer.render(scene, camera);
   }
 

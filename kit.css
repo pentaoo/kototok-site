@@ -1,48 +1,101 @@
 /* The stage stays in view while the options scroll. Fit the full size range in either orientation. */
-.kit-stage { container-type: size }
-.kit-gallery button, .cart-close, #rotate-kit, #close-kit, .choose {
+.kit-stage { container-type: size; overflow: clip }
+#close-kit, #reset-kit, .kit-zoom, .kit-gallery { z-index: 1 }
+.kit-zoom {
+  position: absolute; top: calc(var(--header)/2 - 22px); right: calc(var(--gutter) + 132px);
+  display: flex; align-items: center; border-radius: var(--pill); background: #fffc;
+}
+.kit-zoom button { width: 44px; height: 44px; display: grid; place-items: center }
+.kit-zoom button:disabled { opacity: .32; cursor: default }
+.kit-zoom .icon, #reset-kit .icon { width: 21px; height: 21px; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+@media (hover: hover) { .kit-zoom button:enabled:hover { background-color: #19171d0a } }
+.kit-gallery button, .cart-close, #reset-kit, #close-kit, .choose {
   transition: scale .16s ease-out, background-color .18s ease, color .18s ease;
 }
-.kit-gallery button:active, #rotate-kit:active, #close-kit:active { scale: .96 }
+.kit-gallery button:active, #reset-kit:active, #close-kit:active { scale: .96 }
 #kit-dialog { scroll-padding-bottom: max(84px, 68px + env(safe-area-inset-bottom)) }
 #kit-view {
   inset: 72px 6.5% 82px;
   position: absolute; inset: max(72px, 12cqh) 6.5% max(82px, 13cqh);
-  transform-origin: var(--center) center;
+  transform-origin: var(--center) var(--mid);
+  isolation: isolate;
   pointer-events: none;
 }
 #kit-dialog #kit-preview {
-  position: absolute; top: 50%; left: var(--center); margin: 0;
+  position: absolute; top: var(--mid); left: var(--center); margin: 0;
   translate: -50% -50%; isolation: isolate; transition: opacity .22s;
 }
 #kit-view canvas {
-  position: absolute; inset: 0; width: 100%; height: 100%;
+  position: absolute; left: var(--canvas-left); top: var(--canvas-top); width: 100cqw; height: 100cqh;
   opacity: 0; transition: opacity .22s;
-  filter: drop-shadow(0 13px 15px #34272323) drop-shadow(0 3px 3px #34272326);
+  filter: drop-shadow(0 14px 16px #34272324) drop-shadow(0 3px 3px #3427232b);
 }
+#kit-view.zoomed canvas { width: 100vw }
 #kit-view.has-model canvas { opacity: 1 }
-#kit-view.has-model #kit-preview { opacity: 0; pointer-events: auto; cursor: grab; touch-action: pinch-zoom }
-#kit-view.has-model #kit-preview:active { cursor: grabbing }
-.scale-cat {
-  position: absolute; width: auto; aspect-ratio: 2 / 3; translate: 0 -50%;
-  filter: drop-shadow(0 6px 6px #251b1845) drop-shadow(0 2px 2px #251b1845);
+#kit-view #kit-preview { pointer-events: auto; touch-action: none }
+#kit-view.has-model #kit-preview { opacity: 0; cursor: grab }
+#kit-view [data-piece] {
+  position: absolute; translate: -50% -50%; z-index: 1;
+  pointer-events: auto; touch-action: none; cursor: grab;
+  -webkit-touch-callout: none; border-radius: 24%;
 }
-#rotate-kit {
+#kit-view [data-piece] img { transition: opacity .22s, scale .14s ease-out }
+#kit-view.has-model [data-piece] img { opacity: 0 }
+#kit-view.has-model #kit-preview:active, #kit-view [data-piece]:active { cursor: grabbing }
+#kit-view [data-piece].held { z-index: 3 }
+@media (pointer: coarse) {
+  #kit-view [data-piece]::before {
+    content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+    min-width: 44px; min-height: 44px; border-radius: 50%;
+  }
+}
+#kit-view .scale-cat { z-index: 2 }
+.scale-cat {
+  aspect-ratio: 2 / 3;
+  filter: drop-shadow(0 6px 6px #251b1845) drop-shadow(0 2px 2px #251b1845);
+  transition: scale .15s ease-out, filter .15s ease-out, opacity .15s ease-out;
+}
+@media (hover: hover) { #kit-view:not(.has-model) .scale-cat:hover { scale: 1.025 } }
+[data-piece].held img { scale: 1.055 }
+.scale-cat.held { filter: drop-shadow(0 12px 10px #251b1845) drop-shadow(0 3px 4px #251b1833) }
+#kit-view.has-model .scale-cat { filter: none; border-radius: 45% }
+#kit-view [data-piece][inert] { pointer-events: none }
+:root:not(.pointing) #kit-view [data-piece]:focus-visible { outline-color: #406ed6 }
+#reset-kit {
   position: absolute; top: calc(var(--header)/2 - 22px); right: var(--gutter);
   display: inline-flex; align-items: center; justify-content: center;
   gap: 7px; min-height: 44px; padding-inline: 14px; font-size: 15px; background: #fffc;
+  transition: scale .16s, box-shadow .35s ease-out, background-color .28s, color .28s;
 }
-#rotate-kit .icon { transition: rotate .36s cubic-bezier(.2,.72,.24,1) }
-@media (hover: hover) { #rotate-kit:hover .icon { rotate: -22deg } }
-:root:not(.pointing) #kit-view:has(:focus-visible) + #rotate-kit { box-shadow: 0 0 0 2px #32293b65 }
+#reset-kit.has-fallen {
+  color: #fff; background-color: #312a39;
+  box-shadow: 0 4px 14px #33203929, 0 6px 24px #ad88f24d;
+}
+/* Pulse behind the label without moving the button's hit area. */
+#reset-kit.has-fallen::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  border-radius: inherit; background: inherit; opacity: 0;
+  box-shadow: 0 4px 16px #ad88f29c;
+  animation: reset-pulse 2.4s ease-in-out .55s infinite;
+}
+@keyframes reset-pulse {
+  45% { transform: scale(1.035, 1.06); opacity: .85 }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.motion-enabled) #reset-kit.has-fallen::before { animation: none }
+}
+#reset-kit.has-fallen .icon { rotate: -360deg }
+#reset-kit .icon { transition: rotate .36s cubic-bezier(.2,.72,.24,1) }
+@media (hover: hover) { #reset-kit:hover .icon { rotate: -22deg } }
+:root:not(.pointing) #kit-view:has(#kit-preview:focus-visible) + #reset-kit:not(.has-fallen) { box-shadow: 0 0 0 2px #32293b65 }
 #cart-items .cart-rug {
   aspect-ratio: var(--ratio);
   width: min(100%, calc(144px * var(--ratio)));
   justify-self: center;
   isolation: isolate;
 }
-#kit-dialog #kit-preview img:not([data-toy]), #cart-items .cart-rug img:first-child { height: 100%; width: 100% }
-#kit-dialog #kit-preview img[data-toy], #cart-items .cart-rug img[data-toy] { width: var(--toy-size); z-index: 1 }
+#kit-dialog #kit-preview img, #cart-items .cart-rug img:first-child { height: 100%; width: 100% }
+#cart-items .cart-rug img[data-toy] { width: var(--toy-size); z-index: 1 }
 :is(#kit-preview, .cart-rug):not([data-pile="8"])::after {
   content: "";
   position: absolute;
@@ -87,16 +140,14 @@
 [data-pile="16"] { --fibres: url("./assets/kototok/play/long.webp") }
 
 /* Form groups have the same order and touch targets on both layouts. */
-#kit-form {
-  container-type: inline-size;
-  width: min(100% - 52px, 480px);
-  padding: clamp(24px, 4dvh, 60px) 0 0;
-}
+#kit-form { container-type: inline-size }
 #kit-title { font-size: clamp(44px, 4vw, 64px) }
 #kit-form:has(.shape-field) fieldset { margin-top: clamp(14px, 2dvh, 26px) }
 #kit-form legend { font-size: 17px; margin-bottom: 7px }
-#kit-form .buy-area { position: sticky; bottom: 0; padding: 16px 0 max(16px, env(safe-area-inset-bottom)); background: white; z-index: 1 }
-#kit-form .button { margin: 0; min-height: 52px }
+#kit-form .buy-area { position: sticky; bottom: 0; padding: 16px 0 var(--pad); z-index: 1 }
+#kit-form .button { margin: 0; height: 64px; min-height: 64px; border-radius: 32px; font-size: 18px; padding-inline: 16px }
+#kit-form .button .icon { width: 24px; height: 24px }
+#kit-form .shape-options span { min-height: 40px }
 .size-options, .pile-options { display: grid; gap: 6px; font-size: 14px; letter-spacing: -.01em }
 .size-options { grid-template-columns: repeat(4, minmax(0, 1fr)) }
 .pile-options { grid-template-columns: repeat(3, minmax(0, 1fr)) }
@@ -108,26 +159,26 @@
   text-align: center;
   background: #f4f4f5;
   height: 100%;
-  min-height: 54px;
-  border-radius: 16px;
+  min-height: 40px;
+  line-height: 1.2;
+  border-radius: 20px;
   pointer-events: none;
   transition: background-color .18s;
 }
-.size-options small { font-size: 12px; color: var(--muted); line-height: 1.4 }
-.pile-options span { min-height: 44px; padding: 7px; grid-template-columns: 30px 1fr; align-items: center; border-radius: var(--pill) }
+.size-options small { font-size: 12px; color: var(--muted); line-height: 1.2 }
+.pile-options span { padding: 5px; grid-template-columns: 30px 1fr; align-items: center; border-radius: var(--pill) }
 .pile-options img { width: 30px; height: 30px; object-fit: cover; object-position: 30% 73%; border-radius: 50% }
 #kit-form:has([value=clover]:checked) .pile-options img { filter: hue-rotate(-176deg) saturate(.87) }
 #kit-form:has([value=milk]:checked) .pile-options img { filter: grayscale(1) sepia(.17) brightness(1.23) }
 #kit-form:has([value=black]:checked) .pile-options img { filter: grayscale(.76) brightness(.42) }
-:is(.size-options, .pile-options) input:checked + span { background: white; box-shadow: inset 0 0 0 1.5px var(--ink) }
 :root:not(.pointing) :is(.size-options, .pile-options) input:focus-visible + span { outline: 2px solid #406ed6; outline-offset: 2px }
 .spec-row { display: flex; gap: 6px; margin-top: 8px }
 #kit-form .spec-row label {
-  flex: 1; display: flex; align-items: center; gap: 6px; height: 44px;
-  padding: 0 15px; color: var(--muted); font-size: 14px; cursor: ew-resize;
+  flex: 1; display: flex; align-items: center; gap: 6px; height: 40px;
+  padding: 0 16px; color: var(--muted); font-size: 14px; cursor: ew-resize;
   touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none;
-  transition: background-color .18s, border-color .18s;
-  border-radius: var(--pill); border: 1px solid var(--line);
+  transition: background-color .18s;
+  border-radius: var(--pill); background-color: #fffc;
 }
 #kit-form .spec-row input {
   flex: 1; min-width: 0; width: 0; padding: 0; border: 0; outline: 0; color: var(--ink);
@@ -135,24 +186,25 @@
   background: transparent; touch-action: pan-y pinch-zoom;
 }
 #kit-form .spec-row input:focus { cursor: text }
-#kit-form .spec-row label:focus-within { border-color: #858585 }
+#kit-form .spec-row label:focus-within { background-color: white }
+:root:not(.pointing) .spec-row label:has(input:focus-visible) { outline: 2px solid #406ed6; outline-offset: 2px }
 .unit { display: grid; place-items: center; height: 100%; min-width: 20px }
 @media (hover: hover) {
-  #kit-form .spec-row label:hover { background-color: #f7f7f7 }
+  #kit-form .spec-row label:hover { background-color: white }
   .spec-row label:hover:not(:focus-within) .unit { font-size: 0 }
   .spec-row label:hover:not(:focus-within) .unit::after { content: "↔"; font-size: 18px }
 }
-#kit-form .spec-row label.scrubbing { border-color: #929292; background-color: var(--control-bg) }
+#kit-form .spec-row label.scrubbing { background-color: #fff }
 .spec-row label:has([aria-invalid=true]) { outline: 1.5px solid #ad2f1e; outline-offset: -1.5px }
 #size-warning { margin-top: 6px; font-size: 14px; color: #ad2f1e }
 
 /* Tap the image to choose a colour, or use the separate add/remove button. */
 .kit-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
-.toy-cell { position: relative; border-radius: 22px; background: #f7f6f4; isolation: isolate }
+.toy-cell { --inset: 4px; position: relative; border-radius: calc(22px + var(--inset)); background: #f7f6f4; isolation: isolate }
 .kit-card { display: grid; width: 100%; height: 100%; grid-template-rows: 1fr 54px; text-align: left; align-items: center; border-radius: inherit }
 .kit-card img { width: 78%; height: clamp(86px, 22cqw, 112px); object-fit: contain; justify-self: center; filter: drop-shadow(0 5px 3px #4123171c); pointer-events: none; margin-top: 8px }
 .kit-card span { margin: 0 46px 0 12px; line-height: 1.15; font-size: 14px; letter-spacing: -.025em }
-.add-one { position: absolute; bottom: 4px; right: 3px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50% }
+.add-one { position: absolute; bottom: var(--inset); right: var(--inset); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50% }
 .add-one::before, .add-one svg { grid-area: 1/1 }
 .add-one::before { content: ""; width: 32px; height: 32px; border-radius: 50%; background: white }
 .add-one .icon { width: 18px; height: 18px; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round }
@@ -181,32 +233,31 @@
   .size-options { font-size: 13px }
   .size-options small { font-size: 11px }
   .kit-card span { margin-right: 40px; margin-left: 9px; font-size: 13px }
-  .add-one { right: 0 }
+  .toy-cell { --inset: 1px }
   .add-one::before { width: 29px; height: 29px }
 }
 @container (max-width: 365px) {
   .size-options { grid-template-columns: repeat(2, 1fr) }
-  .size-options span { min-height: 46px }
   .size-options small { font-size: 12px }
   .pile-options span { grid-template-columns: 24px 1fr; font-size: 13px }
   .pile-options img { width: 24px; height: 24px }
   #kit-form .spec-row label { padding-inline: 10px; font-size: 13px; gap: 4px }
 }
 @media (min-width: 761px) and (aspect-ratio > 9/10) and (max-height: 855px) {
-  #kit-form { padding-top: clamp(16px, 10dvh - 54px, 30px) }
   #kit-title { font-size: clamp(40px, 10dvh - 30px, 54px) }
   #kit-form:has(.shape-field) fieldset { margin-top: clamp(10px, 5dvh - 25px, 16px) }
   #kit-form legend { font-size: 16px; margin-bottom: 4px }
-  #kit-form fieldset:has(.colors) legend { float: left; margin: 0 24px 0 0; line-height: 46px }
-  #kit-form .buy-area { padding-block: 12px }
+  #kit-form fieldset:has(.colors) { position: relative }
+  #kit-form fieldset:has(.colors) legend { position: absolute; top: 0; left: 0; line-height: 46px }
+  #kit-form .colors { margin-left: 118px; gap: clamp(5px, 3cqw, 15px) }
+  #kit-form .buy-area { padding-top: 12px }
   .kit-card img { height: clamp(70px, 20dvh - 70px, 100px) }
 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
-  #kit-view { inset: 13px max(50px, 8%) 64px }
-  #rotate-kit { left: calc(var(--gutter) - 10px); right: auto; top: calc(var(--header)/2 + 30px); padding: 0; width: 44px; font-size: 0; gap: 0 }
+  #kit-view { inset: 13px max(56px, 8%) 64px }
+  .kit-zoom { right: calc(var(--gutter) - 10px); top: calc(var(--header)/2 + 30px); flex-direction: column-reverse }
+  #reset-kit { left: calc(var(--gutter) - 10px); right: auto; top: calc(var(--header)/2 + 30px); padding: 0; width: 44px; font-size: 0; gap: 0 }
   #kit-view canvas { filter: drop-shadow(0 6px 6px #34272330) drop-shadow(0 1px 1px #3427232b) }
-  #kit-dialog .cart-button { position: fixed }
-  #kit-form { width: min(100% - 2 * var(--gutter), 550px); padding-top: 20px }
   #kit-title { font-size: 42px }
   .kit-cards {
     display: flex; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
@@ -218,7 +269,6 @@
   .kit-card span { margin: 0 44px 0 12px; font-size: 14px }
   #cart-items li { gap: 10px }
   #kit-form .buy-area { padding-top: 12px }
-  #kit-form .buy-area::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(-1 * var(--gutter)); background: white }
 }
 @media (max-width: 360px) {
   #toy-dialog { padding: 18px }
@@ -230,4 +280,107 @@
 }
 @media (forced-colors: active) {
   :is(.size-options, .pile-options) input:checked + span, .toy-cell:has([aria-pressed=true]) { outline: 2px solid Highlight }
+}
+
+/* Controls sit closer to the rim than headings and explanatory text. */
+#kit-dialog, #toy-dialog {
+  --pad: clamp(14px, 1.8vmin, 20px);
+  --text-inset: clamp(10px, 1.45vmin, 16px);
+  --top-radius: calc(22px + var(--pad));
+  --base-radius: calc(32px + var(--pad));
+  --tint: #ffffff91;
+}
+#kit-dialog[open] {
+  --air: clamp(14px, 2.4vmin, 30px);
+  --glow: #ceb088;
+  background-image:
+    radial-gradient(ellipse at 98% 86%, color-mix(in srgb, var(--glow) 48%, transparent), transparent 40%),
+    radial-gradient(ellipse at 70% 4%, #fff8, transparent 36%);
+}
+#kit-dialog:has([data-color=lavender]) { --glow: #b7a5d0 }
+#kit-dialog:has([data-color=clover]) { --glow: #a2b58d }
+#kit-dialog:has([data-color=black]) { --glow: #a5a1af }
+#kit-form, #toy-dialog {
+  --muted: #504f53;
+  --line: #1a161e26;
+  --control-bg: #21162910;
+  background:
+    linear-gradient(146deg, #ffffff64, transparent 33%, #ffffff20 78%, #ffffff50),
+    var(--tint);
+  -webkit-backdrop-filter: blur(28px) saturate(155%);
+  backdrop-filter: blur(28px) saturate(155%);
+  border-radius: var(--top-radius) var(--top-radius) var(--base-radius) var(--base-radius);
+  box-shadow:
+    inset 0 1.5px 1px #fffe, inset 1px 0 1px #fff9, inset -1px -1px 1px #fffa,
+    inset 0 0 12px #fff6, 0 0 0 .5px #362b400e,
+    0 2px 6px #31233a09, 0 16px 46px #31233a14;
+}
+#kit-form { padding: var(--pad) var(--pad) 0; isolation: isolate }
+#kit-title, #kit-form legend, #size-warning, #toy-title, #toy-description, .toy-tones {
+  padding-inline: var(--text-inset);
+}
+#kit-form :is(.shape-options, .pile-options, .size-options) input:not(:checked) + span,
+#kit-form .cart-button, #drop-toy { background-color: var(--control-bg) }
+#kit-form :is(.shape-options, .pile-options, .size-options) input:checked + span {
+  background-color: white;
+  box-shadow: 0 2px 8px #26193212, 0 1px 2px #26193208;
+}
+#kit-form .toy-cell { background: #ffffff75; border: 0 }
+#kit-form .toy-cell:not(:has([aria-pressed=true])) { background: #2116290b }
+#kit-form.scrolling .buy-area::before {
+  content: ""; position: absolute; z-index: -1;
+  inset: 0 calc(-1 * var(--pad));
+  border-radius: 0 0 var(--base-radius) var(--base-radius);
+  background: linear-gradient(transparent, #faf9fbce 35%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(transparent, black 18%);
+}
+#kit-view.zoomed ~ .kit-gallery span {
+  background: #fffd; border-radius: var(--pill); padding: 10px 12px;
+}
+#toy-dialog { --base-radius: calc(26px + var(--pad)); --tint: #ffffff94; padding: var(--pad) }
+#toy-dialog .cart-close { top: var(--pad); right: var(--pad) }
+#toy-dialog::backdrop { background-color: #241a302e }
+@supports (transition-behavior: allow-discrete) {
+  #toy-dialog {
+    opacity: 0; transform: scale(.92);
+    transition: opacity .16s, transform .2s ease-in, display .2s allow-discrete, overlay .2s allow-discrete;
+  }
+  #toy-dialog[open] {
+    opacity: 1; transform: none; transition: opacity .18s, transform .35s cubic-bezier(.22,1.28,.36,1);
+  }
+  @starting-style { #toy-dialog[open] { opacity: 0; transform: scale(.92) } }
+}
+@media (hover: hover) {
+  #kit-form :is(.shape-options, .pile-options, .size-options) input:not(:checked):hover + span,
+  #drop-toy:hover { background-color: #21162918 }
+}
+@media (min-width: 761px) and (aspect-ratio > 9/10) {
+  /* Let the magnified model continue under the translucent panel. */
+  #kit-dialog[open] { overflow: clip }
+  .kit-stage { overflow: visible }
+  #kit-form {
+    position: relative; z-index: 2; width: calc(100% - var(--air)); max-width: 544px;
+    max-height: calc(100dvh - 2 * var(--air)); margin: auto var(--air) auto 0;
+    overflow: auto; scrollbar-width: none; scroll-padding-bottom: 108px;
+  }
+  #kit-form::-webkit-scrollbar { display: none }
+  #kit-dialog .cart-button { top: var(--pad); right: var(--pad) }
+  #kit-title { padding-right: 52px; line-height: 1 }
+  #kit-form:has(.shape-field) fieldset { margin-top: clamp(12px, 4vh - 18px, 26px) }
+  @container (max-width: 410px) {
+    #reset-kit { font-size: 0; padding: 0; width: 44px; gap: 0 }
+    .kit-zoom { right: calc(var(--gutter) + 52px) }
+  }
+}
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  #kit-dialog[open] { --air: 10px; --pad: clamp(10px, 3.4vw, 18px) }
+  #kit-form.scrolling .buy-area::before { border-radius: 0; background: linear-gradient(transparent, #faf9fbf5 20%) }
+  .kit-surface { background-color: var(--studio); transition: background-color .4s }
+  #kit-form { width: min(100% - 2 * var(--air), 550px); margin: 0 auto max(var(--air), env(safe-area-inset-bottom)) }
+  #kit-form .kit-cards { margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); scroll-padding-inline: var(--pad) }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  #kit-form, #toy-dialog { background: Canvas; color: CanvasText; backdrop-filter: none }
 }

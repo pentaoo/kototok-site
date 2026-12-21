@@ -45,6 +45,9 @@ function createKitControls(form, saved, onEdit) {
   function accessoryNames(kit) {
     return kit.modules.map(key => toys[key].name + ' («' + toys[key].tones[kit.tones[key]][0] + '»)').join(', ');
   }
+  function toyPreview(key, tone) {
+    return { name: toys[key].name, src: part(key, tone, true) };
+  }
   function same(a, b) {
     return ['color', 'shape', 'widthCm', 'lengthCm', 'pile'].every(key => a[key] === b[key]) &&
       a.modules.length === b.modules.length && a.modules.every(key =>
@@ -284,6 +287,8 @@ function createKitControls(form, saved, onEdit) {
   function decorate(surface, kit) {
     surface.dataset.shape = kit.shape;
     surface.dataset.pile = kit.pile;
+    // The interactive view positions its own toys, including outside the rug.
+    if (surface.id === 'kit-preview') return;
     surface.style.setProperty('--ratio', kit.widthCm / kit.lengthCm);
     // Keep accessories at physical scale as the rug grows, including on custom runners.
     const size = Math.min(kit.shape === 'round' ? 36 : 42, 2500 / kit.widthCm, 42 * kit.lengthCm / kit.widthCm);
@@ -305,5 +310,5 @@ function createKitControls(form, saved, onEdit) {
     }
   }
 
-  return { current, validate, refresh, normalize, same, describe, accessoryNames, decorate };
+  return { current, validate, refresh, normalize, same, describe, accessoryNames, toyPreview, decorate };
 }

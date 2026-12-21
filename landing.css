@@ -396,18 +396,19 @@ dialog { inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%;
 .modal-open { overflow: hidden }
 .fallback-dialog:not([open]) { display: none }
 .fallback-dialog[open] { display: block; position: fixed; z-index: 20; overflow: auto; box-shadow: 0 0 0 100vmax #19171d40 }
-body { --kit-width: clamp(435px,41vw,760px) }
-#kit-dialog[open] { display: grid; grid-template-columns: 1fr var(--kit-width); background: white; isolation: isolate }
+body { --kit-width: clamp(420px,41vw,584px) }
+#kit-dialog[open] { display: grid; grid-template-columns: 1fr var(--kit-width); background-color: var(--studio); isolation: isolate }
 #kit-dialog::backdrop { background: transparent }
 .kit-stage {
   position: sticky; top: 0; height: 100dvh;
   display: grid; place-items: center;
   z-index: 1;
 }
-.kit-surface { position: absolute; inset: 0; background: #f5f4f1; transition: background-color .4s }
-.kit-stage:has([data-color=lavender]) .kit-surface { background: #f4f2f6 }
-.kit-stage:has([data-color=clover]) .kit-surface { background: #f2f4ef }
-.kit-stage:has([data-color=milk]) .kit-surface { background: #d7d2ca }
+#kit-dialog { --studio: #efede9; transition: background-color .4s }
+#kit-dialog:has([data-color=lavender]) { --studio: #efedf2 }
+#kit-dialog:has([data-color=clover]) { --studio: #ecefe9 }
+#kit-dialog:has([data-color=milk]) { --studio: #dcd7d0 }
+.kit-surface { position: absolute; inset: 0; background: radial-gradient(ellipse at 38% 36%, #fff7, transparent 68%) }
 #close-kit,.kit-gallery,.kit-gallery button,.cart-button,.cart-close { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px }
 #close-kit { position: absolute; top: calc(var(--header)/2 - 22px); left: var(--gutter); gap: 14px; font-size: 15px }
 #close-kit:not(.kit-tool),.kit-gallery button { background: #fffc }
@@ -449,7 +450,6 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 }
 .shape-options span::before { content:""; width:17px; height:12px; border:1.5px solid currentColor; border-radius:3px }
 .shape-options [value=round]+span::before { width:15px; height:15px; border-radius:50% }
-.shape-options input:checked+span { box-shadow:inset 0 0 0 1.5px var(--ink); background:white }
 :root:not(.pointing) .shape-options input:focus-visible+span { outline:2px solid #406ed6; outline-offset:2px }
 @media (hover:hover) { .shape-options input:not(:checked):hover+span { background:#e9e9eb } }
 @media (forced-colors:active) { .shape-options input:checked+span { outline:2px solid Highlight } }
@@ -464,6 +464,23 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 .colors span { width: 36px; height: 36px; pointer-events: none; background: var(--swatch); border-radius: 50%; box-shadow: inset 0 0 0 1px #0001; transition: scale .2s }
 .colors input:checked + span { outline: 1px solid; outline-offset: 4px }
 :root:not(.pointing) .colors input:focus-visible + span { box-shadow: 0 0 0 6px #fff,0 0 0 8px var(--ink) }
+.kit-additions label {
+  display: flex; align-items: center; gap: 16px; min-height: clamp(54px,7.3vh,76px);
+  border-top: 1px solid var(--line); font-size: 16px; letter-spacing: -.01em;
+}
+.kit-additions label:last-child { border-bottom: 1px solid var(--line) }
+.kit-additions .icon { width: 31px; height: 31px }
+.kit-additions input {
+  appearance: none; margin: 0 0 0 auto; width: 23px; height: 23px; flex: none;
+  border: 1px solid #aaa; border-radius: 50%; display: grid; place-items: center;
+  transition: background-color .18s, border-color .18s;
+}
+.kit-additions input::after {
+  content: ""; width: 10px; height: 10px;
+  background: linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat, linear-gradient(currentColor,currentColor) center / 1px 100% no-repeat;
+}
+.kit-additions input:checked { background: var(--ink); border-color: var(--ink) }
+.kit-additions input:checked::after { width: 5px; height: 9px; margin-top: -2px; border: solid white; border-width: 0 1.5px 1.5px 0; background: none; rotate: 45deg }
 #kit-form .button { width: 100%; gap: 15px; margin-top: clamp(28px,5vh,60px); min-height: 57px }
 #kit-form .button .icon { width: 20px }
 #cart-dialog { inset: 0 0 0 auto; width: min(100%,510px); background: white }
@@ -497,6 +514,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   .rug-fan__choice:hover .rug-photo { transform: var(--lift); filter: var(--shadow) }
   #close-kit:hover .icon,.kit-gallery button:hover .back { translate: -4px 0 }
   .kit-gallery button:last-child:hover .icon { translate: 4px 0 }
+  .kit-additions label:hover input { border-color: var(--ink) }
   .colors label:hover input:not(:checked) + span { scale: 1.08 }
 }
 @media (max-width: 1120px) {
@@ -552,6 +570,8 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   #kit-title { font-size: 42px }
   #kit-form fieldset { margin-top: 18px }
   #kit-form legend { font-size: 17px; margin-bottom: 6px }
+  .kit-additions label { font-size: 15px; min-height: 48px; gap: 12px }
+  .kit-additions .icon { width: 26px; height: 26px }
   .colors span { width: 31px; height: 31px }
   #kit-form .button { margin-top: 22px; min-height: 52px }
 }

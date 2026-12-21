@@ -353,7 +353,7 @@
 .cart-rug { position: relative; aspect-ratio: 2 / 3; align-self: center }
 [data-shape=round] .cart-rug { aspect-ratio: 1 }
 [data-shape=round] .cart-rug > img:first-child { aspect-ratio: 1; object-fit: cover; clip-path: circle(45%) }
-#kit-preview img[data-toy], .cart-rug img[data-toy] {
+.cart-rug img[data-toy] {
   position: absolute; inset: var(--y) auto auto var(--x); width: 43%; aspect-ratio: 1; height: auto;
   translate: -50% -50%; opacity: 1; clip-path: none; pointer-events: none;
 }
@@ -363,7 +363,7 @@
 [data-shape=round] [data-toy=tease] { --x: 50%; --y: 29% }
 [data-shape=round] [data-toy=chase] { --x: 69%; --y: 62% }
 [data-shape=round] [data-toy=scratch] { --x: 31%; --y: 62% }
-#kit-preview[data-shape=round] img[data-toy], [data-shape=round] .cart-rug img[data-toy] { width: 36% }
+[data-shape=round] .cart-rug img[data-toy] { width: 36% }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   .kit-stage { position: sticky; height: var(--preview-height) }
   #kit-dialog {

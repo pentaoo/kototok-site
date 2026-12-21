@@ -49,23 +49,21 @@
   function settleRow() {
     finished = true;
     section.style.setProperty('--fan-settle', '1');
-    const unit = CSS.supports('height', '1dvh') ? 'dvh' : 'vh';
-    section.style.setProperty('--sv-length', 'calc(100' + unit + ' + clamp(90px, 18' + unit + ', 200px))');
+    // The finished row occupies exactly its own height in the page flow.
+    section.style.setProperty('--sv-length', 'auto');
     showPicker(true);
   }
 
   function finishFan() {
-    // Keep a short stretch of native sticky scrolling for the end of the gesture.
-    // Direct links and jumps past the row must still land at the same position.
-    const pin = section.querySelector('.rug-fan__sticky');
-    const rect = section.getBoundingClientRect();
-    const start = scrollY + rect.top;
-    const offset = -rect.top - rowProgress * section.scrollVideo.span;
-    const atEnd = rect.bottom <= innerHeight + 1;
+    // Remove only the distance already traversed. Keep the rest of a wheel
+    // gesture and preserve the destination of jumps to later sections.
+    const { top, bottom } = section.getBoundingClientRect();
+    const distance = bottom <= innerHeight + 1
+      ? section.scrollVideo.span
+      : Math.min(-top, rowProgress * section.scrollVideo.span);
+    const position = scrollY - distance;
     settleRow();
-    const extra = section.offsetHeight - pin.offsetHeight;
-    const top = atEnd ? start + extra + innerHeight - rect.bottom : start + Math.min(extra, Math.max(0, offset));
-    scrollTo({ top, behavior: 'instant' });
+    scrollTo({ top: position, behavior: 'instant' });
   }
 
   function syncFrame(video) {

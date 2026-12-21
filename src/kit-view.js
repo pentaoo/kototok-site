@@ -1,49 +1,148 @@
-// Lay out the first paint, the WebGL scene and the scale reference in the same units.
-function createKitView(dialog, preview) {
+// The flat fallback, WebGL objects and pointer targets share one projection.
+function createKitView(dialog, preview, toyPreview) {
   const view = dialog.querySelector('#kit-view');
+  const CAT_YAW = 1.03;
   const cat = view.querySelector('.scale-cat');
-  const turn = dialog.querySelector('#rotate-kit');
   const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
-  const catLength = 500; // Approximate nose-to-rump length in millimetres.
-  const catWidth = catLength * 2 / 3;
-  const home = { pitch: .24, yaw: .09 };
+  const zoomButtons = dialog.querySelectorAll('[data-zoom]');
+  const resetButton = dialog.querySelector('#reset-kit');
+  const home = { pitch: 1.04, yaw: -.15, zoom: 1, panX: 0, panY: 0 };
   const pose = { ...home };
   const target = { ...home };
-  let kit, model, loading, dragging;
+  const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+  let kit, model, loading, dragging, pinch, layout;
   let ready = false;
   let lost = false;
   let frame = 0;
   let lastTime = 0;
-  let w, h;
+  let w, h, canvas;
+  const pointers = new Map();
+  // Keep fallen accessories off screen even if toggled off and on again.
+  const fallen = new Set();
+  const hint = 'Перетаскивайте или двигайте стрелками. Двойной щелчок или Home вернёт на место';
+  cat.title = hint;
+  const pieces = { cat: { element: cat } };
 
-  function draw() {
+  function syncPieces() {
+    for (const key of Object.keys(pieces)) {
+      if (key === 'cat' || kit.modules.includes(key)) continue;
+      pieces[key].element.remove();
+      delete pieces[key];
+      if (dragging?.key === key) cancelDrag();
+    }
+    for (const key of kit.modules) {
+      const { name, src } = toyPreview(key, kit.tones[key]);
+      if (!pieces[key]) {
+        // The same handle works above the canvas and with the flat image fallback.
+        const element = document.createElement('div');
+        element.dataset.piece = key;
+        element.tabIndex = 0;
+        element.title = hint;
+        element.setAttribute('role', 'img');
+        element.setAttribute('aria-label', name);
+        const image = new Image();
+        image.alt = '';
+        image.draggable = false;
+        element.append(image);
+        view.append(element);
+        pieces[key] = { element, image };
+      }
+      const { image } = pieces[key];
+      if (image.getAttribute('src') !== src) image.src = src;
+    }
+  }
+
+  function constrain(piece, point) {
+    return {
+      x: clamp(point.x, piece.width / 2, w - piece.width / 2),
+      y: clamp(point.y, piece.height / 2, h - piece.height / 2),
+    };
+  }
+
+  function startSlide() {
+    for (const [key, piece] of Object.entries(pieces)) {
+      if (key === dragging?.key || fallen.has(key)) continue;
+      fallen.add(key);
+      piece.position = { ...piece.anchor };
+      piece.fall = { speed: 0, pitch: home.pitch, yaw: home.yaw };
+    }
+    resetButton.classList.add('has-fallen');
+    Object.assign(target, { zoom: 1, panX: 0, panY: 0 });
+    updateZoomButtons();
+  }
+
+  function placePiece(key, dt) {
+    const piece = pieces[key];
+    const { element } = piece;
+    const { scale, initial, project, toScreen } = layout;
+    const held = dragging?.key === key && dragging.moved;
+    const size = key === 'cat' ? 500 : key === 'chase' ? 214 : 250;
+    if (piece.fall) {
+      if (motion.matches) piece.fall = null;
+      else stepKitFall(piece, layout, pose, dt, canvas.h - canvas.y, size);
+    }
+    const dropped = fallen.has(key);
+    element.hidden = dropped && !piece.fall;
+    if (element.hidden) return null;
+    const anchor = piece.position || initial(key);
+    piece.anchor = anchor;
+    const free = held || anchor.u == null;
+    const airborne = dropped && free;
+    const angle = held ? dragging.orientation : piece.fall || home;
+    const pitch = free ? angle.pitch : pose.pitch;
+    const yaw = free ? angle.yaw : pose.yaw;
+    const zoom = airborne ? 1 : pose.zoom;
+    const unit = airborne ? piece.fall.scale : scale;
+    piece.height = size * unit;
+    piece.width = key === 'cat' ? piece.height * 2 / 3 : piece.height;
+    if (key === 'cat' && ready) {
+      const a = yaw + CAT_YAW;
+      piece.width = Math.hypot(300 * Math.cos(a), 490 * Math.sin(a)) * unit;
+      piece.height = Math.hypot(300 * Math.sin(a) * Math.cos(pitch),
+        490 * Math.cos(a) * Math.cos(pitch), 205 * Math.sin(pitch)) * unit;
+    }
+    const point = held ? layout.fromScreen(dragging.x, dragging.y) : project(anchor);
+    const base = free && !airborne ? constrain(piece, point) : point;
+    piece.x = base.x;
+    piece.y = base.y;
+    const screen = airborne ? base : toScreen(base.x, base.y);
+    // Put the handle over the raised arc as well as its base at low angles.
+    const rise = key === 'cat' ? 185 : key === 'tease' ? 156 : key === 'scratch' ? 88 : 38;
+    const lift = ready ? Math.sin(pitch) * rise * unit / 2 : 0;
+    element.style.width = piece.width * zoom + 'px';
+    element.style.height = piece.height * zoom + 'px';
+    element.style.left = screen.x + 'px';
+    element.style.top = screen.y - lift * zoom + 'px';
+    // Do not let the tab sequence move into objects behind the options panel.
+    const outside = screen.x < -canvas.x || screen.x > w + canvas.x ||
+      screen.y < -canvas.y || screen.y > canvas.h - canvas.y;
+    element.toggleAttribute('inert', dropped || outside && !held);
+    if (!free) return anchor;
+    return { ...screen, pitch, yaw, held, factor: airborne ? unit / (scale * pose.zoom) : 1, lift: held && !motion.matches };
+  }
+
+  function draw(dt = 0, active = false) {
     if (!w || !h || !dialog.open) return;
-    const { width, length, pitch, yaw } = pose;
-    // At an oblique angle the long diagonal and the arc of the hanging toy
-    // can project outside the overhead footprint. Keep both in the viewport.
-    const sy = Math.abs(Math.sin(yaw));
-    const sp = Math.abs(Math.sin(pitch));
-    const cy = Math.abs(Math.cos(yaw));
-    const cp = Math.abs(Math.cos(pitch));
-    const height = kit.modules.includes('tease') ? 188 : kit.modules.includes('scratch') ? 108 : 52;
-    const depth = Math.max(width * .5 * sy + 25 * cy, (width * .245 + 111) * sy + height * cy);
-    const across = Math.max(width, width * cy + 50 * sy, (width * .49 + 222) * cy + height * 2 * sy);
-    const along = Math.max(length, length * cp + 2 * depth * sp);
-    const gap = Math.min(34, w * .045);
-    const scale = Math.min((w - gap) / (across + catWidth), h / along);
-    const centerX = (w - gap - catWidth * scale) / 2;
+    layout = kitLayout(pose, w, h, kit.shape === 'round', ready);
+    const { centerX, centerY, scale, across, along } = layout;
+    const magnified = scale * pose.zoom;
+    view.classList.toggle('zoomed', pose.zoom > 1.03);
     view.style.setProperty('--center', centerX + 'px');
-    preview.style.width = width * scale + 'px';
-    preview.style.height = length * scale + 'px';
-    cat.style.height = catLength * scale + 'px';
-    cat.style.left = centerX + across * scale / 2 + gap + 'px';
-    cat.style.top = (h + (length - catLength) * scale * .56) / 2 + 'px';
-    if (ready) model.draw({ ...pose, w, h, scale, centerX });
+    view.style.setProperty('--mid', centerY + 'px');
+    preview.style.width = across * magnified + 'px';
+    preview.style.height = Math.max(44, along * magnified) + 'px';
+    const toys = { cat: placePiece('cat', dt) };
+    for (const key of kit.modules) toys[key] = placePiece(key, dt);
+    if (ready) model.draw({ ...pose, canvas, scale: magnified, centerX, centerY, toys, active });
   }
 
   function measure() {
     w = view.clientWidth;
     h = view.clientHeight;
+    const stage = view.parentElement;
+    canvas = { w: stage.clientWidth, full: dialog.clientWidth, h: stage.clientHeight, x: view.offsetLeft, y: view.offsetTop };
+    view.style.setProperty('--canvas-left', -canvas.x + 'px');
+    view.style.setProperty('--canvas-top', -canvas.y + 'px');
     if (kit) draw();
   }
   new ResizeObserver(measure).observe(view);
@@ -51,13 +150,14 @@ function createKitView(dialog, preview) {
   function tick(time) {
     frame = 0;
     if (!dialog.open) return;
-    const elapsed = Math.min(60, Math.max(1, time - lastTime));
+    const elapsed = clamp(time - lastTime, 1, 50);
     lastTime = time;
     let moving = false;
+    const previousPitch = pose.pitch;
     for (const key of Object.keys(target)) {
       const resize = key === 'width' || key === 'length';
       const difference = target[key] - pose[key];
-      if (motion.matches || Math.abs(difference) < (resize ? .5 : .001)) {
+      if (motion.matches || pinch || Math.abs(difference) < (resize ? .5 : .0005)) {
         pose[key] = target[key];
       } else {
         const duration = resize ? 92 : dragging ? 32 : 85;
@@ -65,8 +165,11 @@ function createKitView(dialog, preview) {
         moving = true;
       }
     }
-    draw();
-    if (moving) frame = requestAnimationFrame(tick);
+    if (ready && previousPitch >= .46 && pose.pitch < .46) startSlide();
+    const animating = moving || pose.zoom !== target.zoom ||
+      Object.values(pieces).some(piece => piece.fall);
+    draw(elapsed / 1000, !!(animating || dragging || pinch));
+    if (animating) frame = requestAnimationFrame(tick);
   }
   function schedule() {
     if (frame) return;
@@ -77,42 +180,50 @@ function createKitView(dialog, preview) {
   function setReady(value) {
     ready = value;
     view.classList.toggle('has-model', ready);
-    turn.hidden = !ready;
-    if (ready) {
-      preview.tabIndex = 0;
-      preview.title = 'Вращайте мышью или стрелками. Двойной щелчок вернёт исходный вид';
-    } else {
-      preview.removeAttribute('tabindex');
-      preview.removeAttribute('title');
-    }
+    preview.tabIndex = 0;
+    preview.title = ready
+      ? 'Тяните в стороны, чтобы повернуть ковёр. Потяните вниз, чтобы предметы соскользнули. Масштаб меняется колёсиком или двумя пальцами'
+      : 'Приближайте колёсиком или двумя пальцами';
   }
 
   // Keep the portrait available during loading, on older devices and on context loss.
   async function load() {
-    const { createRugModel } = await import('./rug-model.js');
-    model = createRugModel(view, () => {
+    const photo = cat.querySelector('img');
+    photo.loading = 'eager';
+    const [{ createRugModel }] = await Promise.all([import('./rug-model.js?v=offscreen'), photo.decode()]);
+    model = createRugModel(view, photo, CAT_YAW, () => {
       lost = true;
       setReady(false);
+      schedule();
     }, () => {
       lost = false;
       if (dialog.open) update(kit);
     });
   }
+  function prepare() {
+    if (!loading) loading = load().then(() => {
+      if (model && dialog.open) update(kit);
+    }).catch(() => {
+      loading = null;
+      setReady(false);
+    });
+  }
   function update(next, opening = false) {
     kit = next;
+    syncPieces();
     target.width = next.widthCm * 10;
     target.length = next.lengthCm * 10;
     if (opening) {
+      restorePieces();
+      home.yaw = kit.shape === 'round' ? 0 : -.15;
       Object.assign(target, home);
       Object.assign(pose, target);
+      updateZoomButtons();
       setReady(false);
       measure();
     }
-    if (!model) {
-      if (!loading) loading = load().then(() => {
-        if (model && dialog.open) update(kit);
-      }).catch(() => setReady(false));
-    } else if (!lost && kit.color !== 'sunset') {
+    if (!model) prepare();
+    else if (!lost && kit.color !== 'sunset') {
       const image = preview.querySelector('img.current');
       if (image.naturalWidth) {
         model.configure(kit, image);
@@ -128,53 +239,160 @@ function createKitView(dialog, preview) {
   }
 
   function rotate(yaw, pitch) {
+    if (!ready) return;
     target.yaw = yaw;
-    target.pitch = Math.min(1.2, Math.max(-1.2, pitch));
+    target.pitch = clamp(pitch, -2.1, 1.48);
     schedule();
   }
-  function reset() {
-    // Retrace the shortest arc even after several full turns.
-    pose.yaw -= Math.round((pose.yaw - home.yaw) / (2 * Math.PI)) * 2 * Math.PI;
-    rotate(home.yaw, home.pitch);
+
+  function restorePieces() {
+    fallen.clear();
+    resetButton.classList.remove('has-fallen');
+    for (const piece of Object.values(pieces)) piece.position = piece.fall = null;
   }
-  turn.addEventListener('click', () => {
-    if (Math.abs(target.yaw - home.yaw) + Math.abs(target.pitch - home.pitch) < .01) rotate(-.72, .68);
-    else reset();
-  });
-  preview.addEventListener('dblclick', reset);
+  function reset() {
+    cancelDrag();
+    restorePieces();
+    pose.yaw -= Math.round((pose.yaw - home.yaw) / (2 * Math.PI)) * 2 * Math.PI;
+    Object.assign(target, home);
+    updateZoomButtons();
+    schedule();
+  }
+  function updateZoomButtons() {
+    for (const button of zoomButtons) button.disabled = button.dataset.zoom === '1' ? target.zoom >= 6 : target.zoom <= 1;
+  }
+  function zoomTo(next, x = layout.cx, y = layout.cy) {
+    next = clamp(next, 1, 6);
+    const ratio = next / target.zoom;
+    const limit = (next - 1) / 2;
+    target.panX = clamp(target.panX * ratio + (1 - ratio) * (x - layout.cx) / w, -limit, limit);
+    target.panY = clamp(target.panY * ratio + (1 - ratio) * (y - layout.cy) / h, -limit, limit);
+    target.zoom = next;
+    updateZoomButtons();
+    schedule();
+  }
+  resetButton.addEventListener('click', reset);
+  for (const button of zoomButtons) {
+    button.addEventListener('click', () => zoomTo(target.zoom * 1.55 ** Number(button.dataset.zoom)));
+  }
+  view.addEventListener('wheel', event => {
+    if (dragging || !event.deltaY) return;
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+    if (delta > 0 && target.zoom === 1 && !event.ctrlKey) return;
+    event.preventDefault();
+    const rect = view.getBoundingClientRect();
+    zoomTo(target.zoom * Math.exp(-delta * (event.ctrlKey ? .01 : .0025)),
+      event.clientX - rect.left, event.clientY - rect.top);
+  }, { passive: false });
+  preview.addEventListener('dblclick', () => { if (!fallen.size) reset(); });
   preview.addEventListener('keydown', event => {
     const step = event.shiftKey ? Math.PI / 4 : Math.PI / 12;
     switch (event.key) {
-      case 'ArrowLeft': rotate(target.yaw - step, target.pitch); break;
-      case 'ArrowRight': rotate(target.yaw + step, target.pitch); break;
+      case 'ArrowLeft': rotate(target.yaw + step, target.pitch); break;
+      case 'ArrowRight': rotate(target.yaw - step, target.pitch); break;
       case 'ArrowDown': rotate(target.yaw, target.pitch - step); break;
       case 'ArrowUp': rotate(target.yaw, target.pitch + step); break;
-      case 'Home': reset(); break;
+      case '+': case '=': zoomTo(target.zoom * 1.55); break;
+      case '-': zoomTo(target.zoom / 1.55); break;
+      case 'Home': if (!fallen.size) reset(); break;
       default: return;
     }
     event.preventDefault();
   });
-  preview.addEventListener('pointerdown', event => {
-    if (!ready || !event.isPrimary || event.button) return;
-    dragging = { id: event.pointerId, x: event.clientX, y: event.clientY, ...pose };
-    preview.setPointerCapture(event.pointerId);
+
+  function drop(piece, point) {
+    piece.position = layout.locate(constrain(piece, point));
+    schedule();
+  }
+  view.addEventListener('keydown', event => {
+    const piece = pieces[event.target.dataset.piece];
+    if (!piece || dragging || fallen.has(event.target.dataset.piece)) return;
+    const step = (event.shiftKey ? 30 : 8) / pose.zoom;
+    const { x, y } = piece;
+    switch (event.key) {
+      case 'ArrowLeft': drop(piece, { x: x - step, y }); break;
+      case 'ArrowRight': drop(piece, { x: x + step, y }); break;
+      case 'ArrowDown': drop(piece, { x, y: y + step }); break;
+      case 'ArrowUp': drop(piece, { x, y: y - step }); break;
+      case 'Home': piece.position = null; schedule(); break;
+      default: return;
+    }
+    event.preventDefault();
   });
-  preview.addEventListener('pointermove', event => {
+  view.addEventListener('dblclick', event => {
+    const piece = pieces[event.target.dataset.piece];
+    if (piece && !fallen.has(event.target.dataset.piece)) {
+      piece.position = null;
+      schedule();
+    }
+  });
+
+  function cancelDrag() {
+    pieces[dragging?.key]?.element.classList.remove('held');
+    dragging = pinch = null;
+    pointers.clear();
+  }
+  function pinchDistance() {
+    const [a, b] = pointers.values();
+    return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+  }
+  view.addEventListener('pointerdown', event => {
+    if (event.button || pointers.size >= 2) return;
+    const key = event.target.dataset.piece;
+    const piece = pieces[key];
+    if (fallen.has(key) || (!piece && event.target !== preview)) return;
+    event.target.setPointerCapture(event.pointerId);
+    pointers.set(event.pointerId, event);
+    if (pointers.size === 2) {
+      pieces[dragging?.key]?.element.classList.remove('held');
+      dragging = null;
+      const [a, b] = pointers.values();
+      const rect = view.getBoundingClientRect();
+      pinch = { distance: pinchDistance(), zoom: pose.zoom,
+        x: (a.clientX + b.clientX) / 2 - rect.left, y: (a.clientY + b.clientY) / 2 - rect.top };
+      schedule();
+      return;
+    }
+    dragging = { id: event.pointerId, key, startX: event.clientX, startY: event.clientY, ...pose };
+    if (piece) {
+      dragging.origin = layout.toScreen(piece.x, piece.y);
+      dragging.orientation = piece.anchor.u == null ? home : { pitch: pose.pitch, yaw: pose.yaw };
+    }
+  });
+  view.addEventListener('pointermove', event => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, event);
+    if (pinch) return zoomTo(pinch.zoom * pinchDistance() / pinch.distance, pinch.x, pinch.y);
     if (event.pointerId !== dragging?.id) return;
-    const sensitivity = Math.PI / Math.min(440, w);
-    rotate(dragging.yaw + (event.clientX - dragging.x) * sensitivity,
-      dragging.pitch - (event.clientY - dragging.y) * sensitivity);
+    const dx = event.clientX - dragging.startX;
+    const dy = event.clientY - dragging.startY;
+    if (dragging.key) {
+      if (!dragging.moved && Math.hypot(dx, dy) < 3) return;
+      dragging.moved = true;
+      dragging.x = dragging.origin.x + dx;
+      dragging.y = dragging.origin.y + dy;
+      event.target.classList.add('held');
+      schedule();
+      return;
+    }
+    rotate(dragging.yaw - dx * Math.PI / Math.min(440, w),
+      dragging.pitch - dy * Math.PI / Math.min(600, h * 1.5));
   });
   function release(event) {
-    if (dragging?.id === event.pointerId) dragging = null;
+    if (!pointers.delete(event.pointerId)) return;
+    if (dragging?.moved && event.type === 'pointerup') {
+      drop(pieces[dragging.key], layout.fromScreen(dragging.x, dragging.y));
+    }
+    cancelDrag();
+    schedule();
   }
-  preview.addEventListener('lostpointercapture', release);
-  preview.addEventListener('pointercancel', release);
-  preview.addEventListener('pointerup', release);
+  view.addEventListener('lostpointercapture', release);
+  view.addEventListener('pointercancel', release);
+  view.addEventListener('pointerup', release);
   dialog.addEventListener('close', () => {
-    dragging = null;
+    cancelDrag();
     cancelAnimationFrame(frame);
     frame = 0;
   });
-  return { update };
+  return { update, prepare };
 }

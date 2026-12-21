@@ -10,26 +10,24 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:title" content="Кототок — Быть ближе">
-  <meta property="og:description" content="Ковёр снимает заряд с шерсти, чтобы вы могли гладить кота без искр. Накопленная энергия согревает ноги.">
+  <meta property="og:description" content="«Кототок» — ковёр для электрических котов. Вы гладите кота без искр, а ковёр греет вам ноги.">
   <meta property="og:url" content="https://pentaoo.github.io/kototok-site/">
-  <meta property="og:image" content="https://pentaoo.github.io/kototok-site/assets/kototok/closer/share-v2.jpg">
-  <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Чёрный кот на светлом ковре с зелёным кантом">
+  <meta property="og:image" content="https://pentaoo.github.io/kototok-site/assets/kototok/closer/film.jpg">
+  <meta property="og:image:alt" content="Хозяйка гладит чёрного кота за ухом">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
-  <link rel="stylesheet" href="./rug-fan.css?v=share-2">
-  <link rel="stylesheet" href="./landing.css?v=share-2">
-  <link rel="stylesheet" href="./stories.css?v=review-3">
-  <link rel="stylesheet" href="./kit.css?v=motion-2">
+  <link rel="stylesheet" href="./rug-fan.css?v=motion-2">
+  <link rel="stylesheet" href="./landing.css?v=offscreen">
+  <link rel="stylesheet" href="./stories.css?v=kit-cat">
+  <link rel="stylesheet" href="./kit.css?v=offscreen">
   <script defer src="./src/motion.js?v=motion-2"></script>
   <script defer src="./vendor/scroll-video/scroll-video.js?v=motion-2"></script>
-  <script defer src="./src/rug-fan.js?v=motion-2"></script>
-  <script defer src="./src/kit.js?v=motion-2"></script>
-  <script defer src="./src/kit-view.js?v=motion-2"></script>
-  <script defer src="./src/landing.js?v=review-3"></script>
+  <script defer src="./src/rug-fan.js?v=free-scroll"></script>
+  <script defer src="./src/kit.js?v=kit-cat"></script>
+  <script defer src="./src/kit-layout.js?v=offscreen"></script>
+  <script defer src="./src/kit-view.js?v=offscreen"></script>
+  <script defer src="./src/landing.js?v=free-scroll"></script>
   <script defer src="./src/stories.js?v=motion-2"></script>
 </head>
 <body>
@@ -274,7 +272,7 @@
     </section>
 
     <section id="rug-detail" class="rug-detail sv sv-static" aria-label="Как устроен ковёр" data-beat="pile"
-      data-src="./assets/kototok/rug-detail/arc.mp4?v=layers-compact-1" data-src-mobile="./assets/kototok/rug-detail/arc-m.mp4?v=layers-compact-1"
+      data-src="./assets/kototok/rug-detail/arc.mp4" data-src-mobile="./assets/kototok/rug-detail/arc-m.mp4"
       data-sv-init="manual" data-stream data-length="300" data-smooth="0.20" data-snap="0.45" data-preload-margin="0px 0px 55% 0px">
       <div class="sv-sticky">
         <picture>
@@ -387,22 +385,32 @@
       <button type="button" id="close-kit" aria-label="Назад к коврам" autofocus><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg>Назад</button>
       <div id="kit-view">
         <div id="kit-preview" role="img"></div>
-        <img class="scale-cat" src="./assets/kototok/play/scale-cat.webp" loading="lazy" draggable="false" alt="Для масштаба рядом лежит кот длиной около 50 см">
+        <div class="scale-cat" data-piece="cat" tabindex="0" role="img" aria-label="Кот длиной около 50 см для сравнения с ковром">
+          <img src="./assets/kototok/play/scale-cat.webp" loading="lazy" draggable="false" alt="">
+        </div>
       </div>
-      <button type="button" id="rotate-kit" hidden aria-label="Повернуть ковёр" title="Повернуть ковёр">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8C4 8.6 1.7 10.1 1.7 12c0 2.4 4.6 4.5 10.3 4.5S22.3 14.4 22.3 12c0-1.9-2.6-3.5-6.3-4M5 5l3.6 3L6 12"/></svg>
-        360°
+      <button type="button" id="reset-kit" title="Вернуть исходный ракурс, масштаб и расстановку" aria-label="Сбросить ракурс, масштаб и расстановку">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.25 8.25 0 1 1 .8 6M4 4.5V10h5.5"/></svg>
+        Сбросить
       </button>
+      <div class="kit-zoom" role="group" aria-label="Масштаб ковра">
+        <button type="button" data-zoom="-1" aria-label="Отдалить ковёр" title="Отдалить">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+        </button>
+        <button type="button" data-zoom="1" aria-label="Приблизить ковёр" title="Приблизить">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+        </button>
+      </div>
       <div class="kit-gallery">
         <button type="button" data-step="-1" aria-label="Предыдущий цвет"><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg></button>
         <span id="kit-color" aria-live="polite"></span>
         <button type="button" data-step="1" aria-label="Следующий цвет"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
     </div>
-    <button class="cart-button" data-open-cart aria-label="Корзина" aria-haspopup="dialog">
-      <svg class="icon" aria-hidden="true"><use href="#bag"/></svg><span hidden></span>
-    </button>
     <form id="kit-form" novalidate>
+      <button type="button" class="cart-button" data-open-cart aria-label="Корзина" aria-haspopup="dialog">
+        <svg class="icon" aria-hidden="true"><use href="#bag"/></svg><span hidden></span>
+      </button>
       <h2 id="kit-title">Кототок</h2>
       <fieldset class="shape-field">
         <legend>Форма ковра</legend>
@@ -473,7 +481,7 @@
       </button>
     </div>
   </template>
-  <dialog id="toy-dialog" aria-labelledby="toy-title" aria-describedby="toy-description">
+  <dialog id="toy-dialog" closedby="any" aria-labelledby="toy-title" aria-describedby="toy-description">
     <button class="cart-close" aria-label="Закрыть настройки игрушки" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
     <img class="toy-object" alt="">
     <h2 id="toy-title"></h2>
