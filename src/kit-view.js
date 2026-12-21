@@ -288,8 +288,8 @@ function createKitView(dialog, preview, toyPreview) {
   preview.addEventListener('keydown', event => {
     const step = event.shiftKey ? Math.PI / 4 : Math.PI / 12;
     switch (event.key) {
-      case 'ArrowLeft': rotate(target.yaw + step, target.pitch); break;
-      case 'ArrowRight': rotate(target.yaw - step, target.pitch); break;
+      case 'ArrowLeft': rotate(target.yaw - step, target.pitch); break;
+      case 'ArrowRight': rotate(target.yaw + step, target.pitch); break;
       case 'ArrowDown': rotate(target.yaw, target.pitch - step); break;
       case 'ArrowUp': rotate(target.yaw, target.pitch + step); break;
       case '+': case '=': zoomTo(target.zoom * 1.55); break;
@@ -375,7 +375,8 @@ function createKitView(dialog, preview, toyPreview) {
       schedule();
       return;
     }
-    rotate(dragging.yaw - dx * Math.PI / Math.min(440, w),
+    // The near edge of the rug follows the horizontal drag.
+    rotate(dragging.yaw + dx * Math.PI / Math.min(440, w),
       dragging.pitch - dy * Math.PI / Math.min(600, h * 1.5));
   });
   function release(event) {

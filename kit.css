@@ -323,7 +323,6 @@
 #kit-form .cart-button, #drop-toy { background-color: var(--control-bg) }
 #kit-form :is(.shape-options, .pile-options, .size-options) input:checked + span {
   background-color: white;
-  box-shadow: 0 2px 8px #26193212, 0 1px 2px #26193208;
 }
 #kit-form .toy-cell { background: #ffffff75; border: 0 }
 #kit-form .toy-cell:not(:has([aria-pressed=true])) { background: #2116290b }
