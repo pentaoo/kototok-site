@@ -19,6 +19,8 @@ function createKitView(dialog, preview, toyPreview) {
   const pointers = new Map();
   // Keep fallen accessories off screen even if toggled off and on again.
   const fallen = new Set();
+  const spawnDuration = 260;
+  let recallMs = 0;
   const hint = 'Перетаскивайте или двигайте стрелками. Двойной щелчок или Home вернёт на место';
   cat.title = hint;
   const pieces = { cat: { element: cat } };
@@ -46,6 +48,7 @@ function createKitView(dialog, preview, toyPreview) {
         element.append(image);
         view.append(element);
         pieces[key] = { element, image };
+        if (fallen.size) fallen.add(key);
       }
       const { image } = pieces[key];
       if (image.getAttribute('src') !== src) image.src = src;
@@ -60,13 +63,13 @@ function createKitView(dialog, preview, toyPreview) {
   }
 
   function startSlide() {
+    recallMs = 0;
     for (const [key, piece] of Object.entries(pieces)) {
       if (key === dragging?.key || fallen.has(key)) continue;
       fallen.add(key);
-      piece.position = { ...piece.anchor };
+      piece.position = { ...(piece.anchor || layout.initial(key)) };
       piece.fall = { speed: 0, pitch: home.pitch, yaw: home.yaw };
     }
-    resetButton.classList.add('has-fallen');
     Object.assign(target, { zoom: 1, panX: 0, panY: 0 });
     updateZoomButtons();
   }
@@ -82,7 +85,7 @@ function createKitView(dialog, preview, toyPreview) {
       else stepKitFall(piece, layout, pose, dt, canvas.h - canvas.y, size);
     }
     const dropped = fallen.has(key);
-    element.hidden = dropped && !piece.fall;
+    element.hidden = (dropped && !piece.fall) || recallMs >= spawnDuration;
     if (element.hidden) return null;
     const anchor = piece.position || initial(key);
     piece.anchor = anchor;
@@ -116,7 +119,12 @@ function createKitView(dialog, preview, toyPreview) {
     // Do not let the tab sequence move into objects behind the options panel.
     const outside = screen.x < -canvas.x || screen.x > w + canvas.x ||
       screen.y < -canvas.y || screen.y > canvas.h - canvas.y;
-    element.toggleAttribute('inert', dropped || outside && !held);
+    element.toggleAttribute('inert', dropped || recallMs > 0 || outside && !held);
+    if (recallMs > 0) {
+      // A small overshoot as each 3D object settles on its own anchor.
+      const t = recallMs / spawnDuration;
+      return { ...anchor, factor: 1 - t * t * (2.2 * t - 1.2) };
+    }
     if (!free) return anchor;
     return { ...screen, pitch, yaw, held, factor: airborne ? unit / (scale * pose.zoom) : 1, lift: held && !motion.matches };
   }
@@ -132,6 +140,8 @@ function createKitView(dialog, preview, toyPreview) {
     preview.style.width = across * magnified + 'px';
     preview.style.height = Math.max(44, along * magnified) + 'px';
     const toys = { cat: placePiece('cat', dt) };
+    // Wait for the cat to leave the rug so the button doesn't cover the slide.
+    resetButton.classList.toggle('has-fallen', fallen.has('cat') && toys.cat?.u == null);
     for (const key of kit.modules) toys[key] = placePiece(key, dt);
     if (ready) model.draw({ ...pose, canvas, scale: magnified, centerX, centerY, toys, active });
   }
@@ -166,7 +176,8 @@ function createKitView(dialog, preview, toyPreview) {
       }
     }
     if (ready && previousPitch >= .46 && pose.pitch < .46) startSlide();
-    const animating = moving || pose.zoom !== target.zoom ||
+    recallMs = motion.matches ? 0 : Math.max(0, recallMs - elapsed);
+    const animating = moving || recallMs > 0 || pose.zoom !== target.zoom ||
       Object.values(pieces).some(piece => piece.fall);
     draw(elapsed / 1000, !!(animating || dragging || pinch));
     if (animating) frame = requestAnimationFrame(tick);
@@ -246,15 +257,23 @@ function createKitView(dialog, preview, toyPreview) {
   }
 
   function restorePieces() {
+    recallMs = 0;
     fallen.clear();
     resetButton.classList.remove('has-fallen');
     for (const piece of Object.values(pieces)) piece.position = piece.fall = null;
   }
   function reset() {
+    const recall = fallen.size > 0;
     cancelDrag();
+    if (document.activeElement === resetButton) preview.focus({ preventScroll: true });
     restorePieces();
-    pose.yaw -= Math.round((pose.yaw - home.yaw) / (2 * Math.PI)) * 2 * Math.PI;
     Object.assign(target, home);
+    if (recall) {
+      target.yaw = 0;
+      // Let the rug turn level before the pieces appear, using the same render loop.
+      if (!motion.matches) recallMs = 180 + spawnDuration;
+    }
+    pose.yaw -= Math.round((pose.yaw - target.yaw) / (2 * Math.PI)) * 2 * Math.PI;
     updateZoomButtons();
     schedule();
   }

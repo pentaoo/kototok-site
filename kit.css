@@ -2,12 +2,12 @@
 .kit-stage { container-type: size; overflow: clip }
 #close-kit, #reset-kit, .kit-zoom, .kit-gallery { z-index: 1 }
 .kit-zoom {
-  position: absolute; top: calc(var(--header)/2 - 22px); right: calc(var(--gutter) + 132px);
+  position: absolute; top: calc(var(--header)/2 - 22px); right: var(--gutter);
   display: flex; align-items: center; border-radius: var(--pill); background: #fffc;
 }
 .kit-zoom button { width: 44px; height: 44px; display: grid; place-items: center }
 .kit-zoom button:disabled { opacity: .32; cursor: default }
-.kit-zoom .icon, #reset-kit .icon { width: 21px; height: 21px; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+.kit-zoom .icon { width: 21px; height: 21px; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
 @media (hover: hover) { .kit-zoom button:enabled:hover { background-color: #19171d0a } }
 .kit-gallery button, .cart-close, #reset-kit, #close-kit, .choose {
   transition: scale .16s ease-out, background-color .18s ease, color .18s ease;
@@ -62,14 +62,16 @@
 #kit-view [data-piece][inert] { pointer-events: none }
 :root:not(.pointing) #kit-view [data-piece]:focus-visible { outline-color: #406ed6 }
 #reset-kit {
-  position: absolute; top: calc(var(--header)/2 - 22px); right: var(--gutter);
-  display: inline-flex; align-items: center; justify-content: center;
-  gap: 7px; min-height: 44px; padding-inline: 14px; font-size: 15px; background: #fffc;
-  transition: scale .16s, box-shadow .35s ease-out, background-color .28s, color .28s;
-}
-#reset-kit.has-fallen {
-  color: #fff; background-color: #312a39;
+  display: none; position: absolute; left: 50%; top: 50%; translate: -50% -50%; pointer-events: auto;
+  align-items: center; justify-content: center; gap: 8px; white-space: nowrap;
+  min-height: 52px; padding-inline: 20px 24px; font-size: 18px;
+  color: white; background-color: var(--ink);
   box-shadow: 0 4px 14px #33203929, 0 6px 24px #ad88f24d;
+}
+#reset-kit span { font-size: 22px; line-height: 1 }
+#reset-kit.has-fallen { display: inline-flex; animation: call-cat .22s ease-out }
+@keyframes call-cat {
+  from { opacity: 0; transform: scale(.9) }
 }
 /* Pulse behind the label without moving the button's hit area. */
 #reset-kit.has-fallen::before {
@@ -82,12 +84,9 @@
   45% { transform: scale(1.035, 1.06); opacity: .85 }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:not(.motion-enabled) #reset-kit.has-fallen::before { animation: none }
+  :root:not(.motion-enabled) #reset-kit, :root:not(.motion-enabled) #reset-kit::before { animation: none }
 }
-#reset-kit.has-fallen .icon { rotate: -360deg }
-#reset-kit .icon { transition: rotate .36s cubic-bezier(.2,.72,.24,1) }
-@media (hover: hover) { #reset-kit:hover .icon { rotate: -22deg } }
-:root:not(.pointing) #kit-view:has(#kit-preview:focus-visible) + #reset-kit:not(.has-fallen) { box-shadow: 0 0 0 2px #32293b65 }
+:root:not(.pointing) #reset-kit:focus-visible { outline-color: #406ed6 }
 #cart-items .cart-rug {
   aspect-ratio: var(--ratio);
   width: min(100%, calc(144px * var(--ratio)));
@@ -255,7 +254,6 @@
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   #kit-view { inset: 13px max(56px, 8%) 64px }
   .kit-zoom { right: calc(var(--gutter) - 10px); top: calc(var(--header)/2 + 30px); flex-direction: column-reverse }
-  #reset-kit { left: calc(var(--gutter) - 10px); right: auto; top: calc(var(--header)/2 + 30px); padding: 0; width: 44px; font-size: 0; gap: 0 }
   #kit-view canvas { filter: drop-shadow(0 6px 6px #34272330) drop-shadow(0 1px 1px #3427232b) }
   #kit-title { font-size: 42px }
   .kit-cards {
@@ -385,10 +383,6 @@
     .kit-card span { margin: 0 16px 14px }
     .add-one { top: var(--inset); bottom: auto }
     .kit-card img { margin-top: 24px }
-  }
-  @container (max-width: 410px) {
-    #reset-kit { font-size: 0; padding: 0; width: 44px; gap: 0 }
-    .kit-zoom { right: calc(var(--gutter) + 52px) }
   }
 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {

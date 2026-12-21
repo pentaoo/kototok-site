@@ -20,13 +20,13 @@
   <link rel="stylesheet" href="./rug-fan.css?v=motion-2">
   <link rel="stylesheet" href="./landing.css?v=offscreen">
   <link rel="stylesheet" href="./stories.css?v=kit-cat">
-  <link rel="stylesheet" href="./kit.css?v=spaced-options">
+  <link rel="stylesheet" href="./kit.css?v=call-cat">
   <script defer src="./src/motion.js?v=motion-2"></script>
   <script defer src="./vendor/scroll-video/scroll-video.js?v=motion-2"></script>
   <script defer src="./src/rug-fan.js?v=free-scroll"></script>
   <script defer src="./src/kit.js?v=kit-cat"></script>
   <script defer src="./src/kit-layout.js?v=offscreen"></script>
-  <script defer src="./src/kit-view.js?v=rotation"></script>
+  <script defer src="./src/kit-view.js?v=call-cat"></script>
   <script defer src="./src/landing.js?v=free-scroll"></script>
   <script defer src="./src/stories.js?v=motion-2"></script>
 </head>
@@ -388,11 +388,10 @@
         <div class="scale-cat" data-piece="cat" tabindex="0" role="img" aria-label="Кот длиной около 50 см для сравнения с ковром">
           <img src="./assets/kototok/play/scale-cat.webp" loading="lazy" draggable="false" alt="">
         </div>
+        <button type="button" id="reset-kit" title="Позвать кота, вернуть игрушки и выровнять ковёр">
+          <span aria-hidden="true">😺</span> Кис-кис
+        </button>
       </div>
-      <button type="button" id="reset-kit" title="Вернуть исходный ракурс, масштаб и расстановку" aria-label="Сбросить ракурс, масштаб и расстановку">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.25 8.25 0 1 1 .8 6M4 4.5V10h5.5"/></svg>
-        Сбросить
-      </button>
       <div class="kit-zoom" role="group" aria-label="Масштаб ковра">
         <button type="button" data-zoom="-1" aria-label="Отдалить ковёр" title="Отдалить">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
