@@ -1,6 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
 import { makeCat } from './kit-cat.js?v=cat-detail';
-import { cornerRadius, fabricSurface, makeFabric } from '../output/mobile-rugs/models/fabric.js';
+import { cornerRadius, fabricSurface, makeFabric } from '../output/mobile-rugs/models/fabric.js?v=mobile-fan';
 import { buildParts, lightScene, tonePart } from '../output/mobile-rugs/models/parts.js';
 
 // Keep the yarn at a constant physical scale in close-up. The broad nap

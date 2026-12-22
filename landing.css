@@ -171,7 +171,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 .indicator-frame { position: relative; aspect-ratio: 16/9 }
 /* Reserve space for the next scene without competing with the cover photo. */
 @media (scripting: enabled) {
-  #about figure:not(.nearby) img { display: none }
+  #about figure:not(.nearby) img, .photo-fan:not(.nearby) .rug-photo { display: none }
 }
 .light { position: absolute; left: 28.571429%; top: 49.52381%; width: 45.535714%; opacity: 0; transition: opacity .32s }
 .charging { clip-path: inset(0 100% 0 0); transition: clip-path .65s ease, opacity .28s }
@@ -319,6 +319,19 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
   gap: var(--fan-gap);
 }
 .rug-fan:not(.sv-static) .rug-fan__selection:not([inert]) { transition: none }
+.photo-fan .rug-fan__selection[inert] {
+  opacity: 1;
+  transform: translate(-50%, calc((100cqh - var(--frame-height)) * var(--fan-drop, .25)));
+}
+.photo-fan .rug-fan__selection[inert] .rug-fan__legacy { visibility: hidden }
+.photo-fan .rug-fan__selection[inert] .rug-photo { filter: none; transition: none }
+@media (min-aspect-ratio: 3/2) {
+  /* Leave room for the fixed header above the spread, then fill the row. */
+  .photo-fan .rug-fan__selection[inert] .rug-fan__picker {
+    transform-origin: bottom;
+    scale: calc(.84 + .16 * var(--fan-settle, 0));
+  }
+}
 .rug-fan.has-picker .sv-media { visibility: hidden }
 .rug-fan:not(.sv-static) .rug-fan__stage {
   translate: 0 calc(var(--fan-offset) * var(--fan-settle, 0));
@@ -340,12 +353,23 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
 .rug-fan__choice { grid-template-columns: minmax(0,1fr); font-weight: 400; padding: 0 }
 .rug-fan__choice:active { scale: 1 }
 .rug-fan__choice::before { content: none }
+.rug-fan__choice picture { display: block; width: 100% }
+/* Keep colours visible under the transparent portraits while they load. */
+.photo-fan [data-rug=milk] { --sample: #f8f4ee }
+.photo-fan [data-rug=clover] { --sample: #b9c5a3 }
+.photo-fan [data-rug=lavender] { --sample: #bcb0d0 }
+.photo-fan [data-rug=black] { --sample: #322f38 }
+.photo-fan .rug-fan__choice:not(.in-flight, .loaded)::before {
+  content: ""; inset: 5% 10%; block-size: auto; border-radius: 8% / 5.3%;
+  background: var(--sample); box-shadow: inset 0 0 0 1px #0001;
+}
 .rug-fan__choice:focus { outline: none }
 .rug-fan__choice,.kit-stage,.cart-rug { user-select: none; -webkit-user-select: none }
 .rug-fan__choice img,.kit-stage img,.cart-rug img { pointer-events: none; -webkit-user-drag: none }
 .rug-fan__action { transition: opacity .22s, scale .2s, background-color .25s }
 .rug-fan__selection[inert] .rug-fan__action { opacity: 0 }
 .rug-photo {
+  margin-inline: auto;
   width: calc(100% * .62 / .69);
   aspect-ratio: 2 / 3;
   transition: transform .42s cubic-bezier(.2,.72,.24,1), filter .38s;
@@ -362,6 +386,64 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
 @media (orientation: landscape) {
   .rug-fan.sv-static h2 { font-size: min(8svh,5.25vw,100px) }
 }
+
+/* The last part of the fan reveal enlarges the same four portraits into
+   a carousel. Leave at least a fingertip of each neighbour on screen. */
+#rug.mobile {
+  --expand: var(--fan-settle, 0);
+  --fan-height: 100dvh;
+  --fan-gap: clamp(24px, var(--fan-height) * .05, 54px);
+  --fan-title: var(--section-title, clamp(34px, 10.4vw, 68px));
+  --space: calc(var(--fan-gap) + max(74px, var(--fan-title) + 36px));
+  --card: min(67.5vw, (var(--fan-height) - var(--header) - 2 * var(--space) - env(safe-area-inset-bottom)) / 1.5);
+  --step: calc(50vw + var(--card) * .46 - max(44px, 14.5vw));
+  --size: calc(100vw * .62 / 3.26 * (1 - var(--expand)) + var(--card) * var(--expand));
+}
+@supports not (height: 1dvh) { #rug.mobile { --fan-height: 100vh } }
+#rug.mobile.has-picker { --expand: 1 }
+#rug.mobile .rug-fan__intro h2 { font-size: var(--fan-title) }
+#rug.mobile .rug-fan__stage { translate: 0 calc(var(--header) * .5 * var(--expand)) }
+#rug.mobile .rug-fan__selection {
+  inline-size: 100%;
+  inset-block-start: calc(50% - 100vw * .19 / 3.26 * (1 - var(--expand)) - var(--size) * .75);
+  grid-template-columns: minmax(0, 1fr);
+}
+#rug.mobile.has-picker .rug-fan__intro {
+  position: absolute;
+  inset-block-start: calc(50% + var(--header) * .5 - var(--card) * .75 - var(--fan-gap));
+  translate: 0 -100%;
+}
+#rug.mobile .rug-fan__options {
+  grid-template: 100% / 100%;
+  place-items: center;
+  height: calc(var(--size) * 1.5);
+  touch-action: pan-y pinch-zoom;
+}
+#rug.mobile .rug-fan__legacy {
+  position: absolute;
+  inset-block-start: calc(var(--size) * 1.5 + var(--fan-gap) * .5);
+  translate: 0 -50%;
+}
+#rug.mobile .rug-fan__choice {
+  grid-area: 1 / 1;
+  order: var(--slot);
+  width: var(--size);
+  aspect-ratio: 2 / 3;
+  --row-x: calc((var(--slot) - 1.5) * 100vw * .69 / 3.26);
+  translate: calc(var(--row-x) * (1 - var(--expand)) + var(--offset) * var(--step) * var(--expand)) 0;
+  scale: calc(1 - .08 * var(--depth) * var(--expand));
+  transition: none;
+}
+#rug.mobile .rug-photo { width: 100%; transform: none }
+#rug.mobile.has-picker .rug-photo { filter: drop-shadow(0 6px 8px #32293b18) }
+#rug.mobile.has-picker [aria-current] .rug-photo {
+  filter: drop-shadow(0 12px 14px #32293b1a) drop-shadow(0 2px 3px #32293b10);
+}
+:root:not(.pointing) #rug.mobile .rug-fan__choice:focus-visible { outline: 2px solid currentColor }
+#rug.mobile.sv-static #shades { scroll-margin-top: calc(-1 * var(--header)) }
+#rug.mobile.sv-static .rug-fan__sticky { position: relative; height: var(--fan-height); padding: 0; overflow: hidden }
+#rug.mobile.sv-static .rug-fan__stage { position: absolute; width: 100%; max-width: none; margin: 0; aspect-ratio: auto }
+
 .faq { border-top: 1px solid var(--line) }
 .detail { height: 100%; min-height: 520px; max-height: 720px; object-fit: cover; object-position: 65% center }
 .accessory-list button,summary {

@@ -92,7 +92,8 @@ export function fabricSurface(image,color,pile,previous){
   // Sample only the unbound centre of the selected portrait. No border or baked
   // shadow is repeated. The normal tile spans half this distance in each axis.
   const ctx=canvas(384);
-  ctx.drawImage(image,230,430,340,340,0,0,384,384);
+  const scale=(image.naturalWidth||image.width)/800;
+  ctx.drawImage(image,230*scale,430*scale,340*scale,340*scale,0,0,384,384);
   if(!naps.has(pile))naps.set(pile,nap(pile));
   const {normal,fibres}=naps.get(pile);
   ctx.globalCompositeOperation='soft-light';

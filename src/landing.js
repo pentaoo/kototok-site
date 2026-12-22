@@ -78,6 +78,7 @@ watchMedia(matchMedia('(max-width: 1120px)'), () => setMenu(false));
 
 const home = $('#home');
 const fan = $('#rug');
+const mobileMedia = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const shades = $('#shades');
 const kitAction = fan.querySelector('.rug-fan__action');
 const rugDetail = $('#rug-detail');
@@ -260,6 +261,23 @@ new IntersectionObserver(([entry], observer) => {
   entry.target.classList.add('nearby');
   for (const image of entry.target.querySelectorAll('img')) image.loading = 'eager';
 }, {rootMargin:'32px 0px'}).observe($('#about figure'));
+
+if (mobileMedia) {
+  // Fetch the four small portraits during the last room shot. Keep them out of
+  // the first screen and of links starting below the fan.
+  new IntersectionObserver((entries, observer) => {
+    if (!entries[entries.length - 1].isIntersecting) return;
+    observer.disconnect();
+    fan.classList.add('nearby');
+    for (const image of fan.querySelectorAll('.rug-photo')) {
+      const loaded = () => image.closest('[data-rug]').classList.add('loaded');
+      if (image.complete && image.naturalWidth) loaded();
+      else image.addEventListener('load', loaded, { once: true });
+      image.fetchPriority = 'high';
+      image.loading = 'eager';
+    }
+  }, { rootMargin: '-4px 0px 1100px' }).observe(fan);
+}
 
 // Clip the light surface and its dark lettering together, even across skipped chapters.
 function chapterHighlight(choices) {
@@ -541,12 +559,16 @@ if (Array.isArray(saved?.modules)) {
 // Share the portraits between the final frame, the preview and cart thumbnails.
 function portrait(color) {
   const button = rugs.find(rug => rug.dataset.rug === color) || rugs[0];
-  const image = button.querySelector('img').cloneNode();
+  // Cloning just the img loses the mobile source selected by picture.
+  const photo = button.querySelector('img');
+  const image = new Image(800, 1200);
+  image.alt = '';
+  image.src = photo.currentSrc || (mobileMedia ? button.querySelector('source').srcset : photo.src);
   image.className = color === 'sunset' ? 'sunset' : '';
   return image;
 }
 
-// Cloning even a lazy image can start a request in a closed dialog.
+// Keep portraits out of the closed dialog until the first opening.
 const portraits = [];
 function preparePortraits() {
   if (portraits.length) return;
@@ -565,6 +587,7 @@ function preparePortraits() {
 const kitControls = createKitControls(form, saved, syncKit);
 const kitView = createKitView(dialog, preview, kitControls.toyPreview);
 const updatePrice = createPricePanel(form, kitControls);
+const shadeCarousel = setupShadeCarousel();
 const fanPrice = kitAction.querySelector('.price');
 const accessoriesPrice = $('.accessories [data-open-kit] .price');
 for (const button of additions) {
@@ -580,6 +603,7 @@ function syncKit(persist = true) {
   kitPrices.display(fanPrice, total);
   kitPrices.display(accessoriesPrice, total, !dialog.open);
   const color = kit.color;
+  shadeCarousel.sync();
   const legacy = color === 'sunset';
   $('#legacy-fan-color').hidden = !legacy;
   $('#legacy-rug-color').hidden = !legacy;
@@ -606,12 +630,136 @@ additions.forEach(button => button.addEventListener('click', () => {
   syncKit();
   notify((item.checked ? 'Добавлено · +' : 'Убрано · −') + kitPrices.format(kitPrices.toys[item.value]));
 }));
-function stepColor(step) {
-  const index = rugs.indexOf(currentRug());
+function stepColor(step, index = rugs.indexOf(currentRug())) {
   const start = index < 0 && step < 0 ? 0 : index;
   const next = (start + step + rugs.length) % rugs.length;
   form.elements.color.value = rugs[next].dataset.rug;
   syncKit();
+}
+
+function setupShadeCarousel() {
+  const mobile = matchMedia('(max-width: 900px) and (max-aspect-ratio: 9/10)');
+  const track = fan.querySelector('.rug-fan__options');
+  const count = rugs.length;
+  let selected, position, frame, drag, dragged;
+
+  // Wrap the furthest rug offscreen so the other three follow the finger
+  // continuously, including the step between black and milk.
+  function distance(delta) {
+    return delta - count * Math.round(delta / count);
+  }
+  function paint(value) {
+    position = value;
+    rugs.forEach((rug, index) => {
+      const offset = distance(index - value);
+      rug.style.setProperty('--offset', offset);
+      rug.style.setProperty('--depth', Math.min(1, Math.abs(offset)));
+    });
+  }
+  function settle() {
+    cancelAnimationFrame(frame);
+    const start = position;
+    const delta = distance(selected - start);
+    if (reduced.matches || dialog.open || !delta) return paint(selected);
+    const time = performance.now();
+    function tick(now) {
+      const t = Math.min(1, Math.max(0, (now - time) / 280));
+      paint(start + delta * (1 - (1 - t) ** 3));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function sync() {
+    if (!mobile.matches) return;
+    const next = Math.max(0, rugs.indexOf(currentRug()));
+    if (selected === next) return;
+    selected = next;
+    rugs.forEach((rug, index) => {
+      // Match the four starting positions to the fan before it expands.
+      rug.style.setProperty('--slot', distance(index - selected) + count / 2);
+      const active = index === selected;
+      rug.tabIndex = active ? 0 : -1;
+      if (active) {
+        rug.setAttribute('aria-current', 'true');
+        rug.setAttribute('aria-haspopup', 'dialog');
+      } else {
+        rug.removeAttribute('aria-current');
+        rug.removeAttribute('aria-haspopup');
+      }
+    });
+    if (position == null) paint(selected);
+    else settle();
+    if (track.contains(document.activeElement)) rugs[selected].focus({preventScroll: true});
+  }
+  function layout() {
+    cancelAnimationFrame(frame);
+    drag = position = selected = null;
+    dragged = false;
+    fan.classList.toggle('mobile', mobile.matches);
+    if (mobile.matches) return sync();
+    for (const rug of rugs) {
+      rug.removeAttribute('tabindex');
+      rug.removeAttribute('aria-current');
+      rug.setAttribute('aria-haspopup', 'dialog');
+      for (const name of ['--slot', '--offset', '--depth']) rug.style.removeProperty(name);
+    }
+  }
+  watchMedia(mobile, layout);
+  layout();
+
+  track.addEventListener('pointerdown', event => {
+    if (!mobile.matches || !event.isPrimary || event.button) return;
+    dragged = false;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
+  });
+  track.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = drag.x - event.clientX;
+    if (!dragged) {
+      if (Math.abs(dx) < Math.max(6, Math.abs(drag.y - event.clientY))) return;
+      dragged = true;
+      track.setPointerCapture(event.pointerId);
+      cancelAnimationFrame(frame);
+      drag.start = position;
+      // Measure once, including the gaps, even when catching a moving rug.
+      const centers = rugs.map(rug => {
+        const rect = rug.getBoundingClientRect();
+        return rect.left + rect.width / 2;
+      });
+      drag.step = (Math.max(...centers) - Math.min(...centers)) / (count - 1);
+    }
+    paint(drag.start + Math.max(-1, Math.min(1, dx / drag.step)));
+  });
+  function release(event) {
+    if (drag?.id !== event.pointerId) return;
+    const { x, time, step } = drag;
+    drag = null;
+    if (!dragged) return;
+    const dx = x - event.clientX;
+    const flick = Math.abs(dx) > 24 && Math.abs(dx) > .42 * (event.timeStamp - time);
+    if (event.type === 'pointerup' && (flick || Math.abs(dx) > step * .22)) stepColor(Math.sign(dx), selected);
+    else settle();
+  }
+  track.addEventListener('pointerup', release);
+  track.addEventListener('pointercancel', release);
+  track.addEventListener('lostpointercapture', event => {
+    if (event.target === track) release(event);
+  });
+  track.addEventListener('keydown', event => {
+    if (!mobile.matches || event.altKey || event.metaKey || event.ctrlKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    stepColor(event.key === 'ArrowRight' ? 1 : -1, selected);
+  });
+  function activate(rug, event) {
+    if (!mobile.matches) return;
+    if (dragged && event.detail) return true;
+    if (rug === rugs[selected]) return;
+    form.elements.color.value = rug.dataset.rug;
+    syncKit();
+    return true;
+  }
+  return { sync, activate };
 }
 
 // Keep vertical scrolling and pinch zoom native in the product sheet.
@@ -737,11 +885,14 @@ async function closeKit() {
 
 all('[data-rug], [data-open-kit]').forEach(button => {
   // Start the shared 3D import on intent, off the landing page's critical path.
-  if (!navigator.connection?.saveData) {
+  if (!mobileMedia && !navigator.connection?.saveData) {
     button.addEventListener('pointerenter', kitView.prepare, { once: true });
     button.addEventListener('focus', kitView.prepare, { once: true });
   }
-  button.addEventListener('click', () => openKit(button));
+  button.addEventListener('click', event => {
+    if (button.dataset.rug && shadeCarousel.activate(button, event)) return;
+    openKit(button);
+  });
 });
 $('#close-kit').addEventListener('click', closeKit);
 dialog.addEventListener('cancel', event => {

@@ -235,7 +235,7 @@ function createKitView(dialog, preview, toyPreview) {
   async function load() {
     const photo = cat.querySelector('img');
     const [{ createRugModel }, portrait] = await Promise.all([
-      import('./rug-model.js?v=cat-detail'), readPortrait(photo),
+      import('./rug-model.js?v=mobile-fan'), readPortrait(photo),
     ]);
     model = createRugModel(view, portrait, CAT_YAW, () => {
       lost = true;

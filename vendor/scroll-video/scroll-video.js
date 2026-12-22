@@ -41,7 +41,7 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   class ScrollVideo {
-    constructor(el) {
+    constructor(el, { progressOnly = false } = {}) {
       this.el = el;
       const d = el.dataset;
       this.smooth = parseFloat(d.smooth || '0.22');
@@ -67,16 +67,23 @@
 
       this.portrait = d.srcMobile ? matchMedia('(orientation: portrait) and (max-width: 900px)') : null;
       const mobile = this.portrait?.matches;
-      if (d.src) this.setupVideo(mobile ? d.srcMobile : d.src, mobile ? (d.posterMobile || d.poster) : d.poster);
-      else this.setupFrames();
+      // A DOM animation can use the same scroll range and time map without a decoder.
+      if (!progressOnly) {
+        if (d.src) this.setupVideo(mobile ? d.srcMobile : d.src, mobile ? (d.posterMobile || d.poster) : d.poster);
+        else this.setupFrames();
+      }
 
       this.measure();
       window.addEventListener('resize', this.measure, { passive: true });
-      new ResizeObserver(() => this.measure()).observe(document.body); // fontes/imagens mudam a altura da página
+      this.layout = new ResizeObserver(this.measure);
+      this.layout.observe(document.body); // fontes/imagens mudam a altura da página
       window.addEventListener('scroll', this.onScroll, { passive: true });
       // A fragment jump can queue the initial and final positions together.
-      new IntersectionObserver((entries) => { this.visible = entries[entries.length - 1].isIntersecting; if (this.visible) this.start(); },
-        { rootMargin: '50% 0px' }).observe(el);
+      this.viewport = new IntersectionObserver((entries) => {
+        this.visible = entries[entries.length - 1].isIntersecting;
+        if (this.visible) this.start();
+      }, { rootMargin: '50% 0px' });
+      this.viewport.observe(el);
       this.onScroll();
     }
 
@@ -119,8 +126,28 @@
       this.start();
     }
 
-    length() { return this.video ? (this.duration || 0) : (this.count - 1); }
-    start() { if (!this.raf) this.raf = requestAnimationFrame(this.tick); }
+    length() { return this.video ? (this.duration || 0) : this.count ? this.count - 1 : 1; }
+    start() {
+      if (!this.raf && !this.stopped && !this.el.classList.contains('sv-static')) this.raf = requestAnimationFrame(this.tick);
+    }
+
+    // The one-shot alpha film has been replaced by real product buttons.
+    finish() {
+      this.stopped = true;
+      cancelAnimationFrame(this.raf);
+      window.removeEventListener('scroll', this.onScroll);
+      window.removeEventListener('resize', this.measure);
+      this.layout.disconnect();
+      this.viewport.disconnect();
+      this.preload?.disconnect();
+      if (this.video) {
+        this.video.removeAttribute('src');
+        this.video.load();
+        this.video.remove();
+      }
+      this.alphaCanvas?.remove();
+      this.posterImg?.remove();
+    }
 
     // mapa não linear: interpolação linear entre os pontos de data-timemap
     timeAt(p) {
@@ -140,10 +167,12 @@
       else this.sp += diff * this.smooth;
       this.fresh = false;
       if (this.loadNearby && this.sp < this.streamUntil) this.loadNearby();
-      this.current = this.timeAt(this.sp) * this.length();
-      this.video ? this.seek() : this.draw();
+      const mapped = this.timeAt(this.sp);
+      this.current = mapped * this.length();
+      if (this.video) this.seek();
+      else if (this.canvas) this.draw();
       this.el.dispatchEvent(new CustomEvent('sv:progress', {
-        detail: { progress: this.progress, smooth: this.sp, time: this.video ? this.current : this.current / (this.count - 1), duration: this.duration || 1 },
+        detail: { progress: this.progress, smooth: this.sp, time: this.video ? this.current : mapped, duration: this.duration || 1 },
       }));
       if ((this.sp !== this.progress || this.pending) && this.visible) this.start();
     }
@@ -207,7 +236,7 @@
         } else if (stream && location.protocol !== 'file:') v.src = src;
         else this.fetchVideo(src);
       };
-      const io = new IntersectionObserver((entries) => {
+      const io = this.preload = new IntersectionObserver((entries) => {
         this.loadNearby = entries[entries.length - 1].isIntersecting ? load : null;
         if (this.loadNearby) this.start();
       }, { rootMargin: this.el.dataset.preloadMargin || '150% 0px' });

@@ -18,18 +18,18 @@
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
   <link rel="stylesheet" href="./rug-fan.css?v=motion-2">
-  <link rel="stylesheet" href="./landing.css?v=cart-quantity">
+  <link rel="stylesheet" href="./landing.css?v=shade-carousel">
   <link rel="stylesheet" href="./stories.css?v=detail-film">
   <link rel="stylesheet" href="./kit.css?v=swatches">
   <link rel="stylesheet" href="./prices.css?v=2">
   <script defer src="./src/motion.js?v=motion-2"></script>
-  <script defer src="./vendor/scroll-video/scroll-video.js?v=motion-2"></script>
-  <script defer src="./src/rug-fan.js?v=free-scroll"></script>
+  <script defer src="./vendor/scroll-video/scroll-video.js?v=mobile-fan"></script>
+  <script defer src="./src/rug-fan.js?v=shade-carousel"></script>
   <script defer src="./src/prices.js?v=drag"></script>
   <script defer src="./src/kit.js?v=prices-2"></script>
   <script defer src="./src/kit-layout.js?v=offscreen"></script>
-  <script defer src="./src/kit-view.js?v=swatches"></script>
-  <script defer src="./src/landing.js?v=swatches"></script>
+  <script defer src="./src/kit-view.js?v=mobile-fan"></script>
+  <script defer src="./src/landing.js?v=shade-carousel"></script>
   <script defer src="./src/stories.js?v=motion-2"></script>
 </head>
 <body>
@@ -249,16 +249,28 @@
               <legend>Выберите ковёр для настройки</legend>
               <div class="rug-fan__options">
                 <button class="rug-fan__choice" data-rug="milk" aria-label="Тёплый молочный" aria-haspopup="dialog">
-                  <img class="rug-photo" src="./assets/kototok/rug-fan/milk.webp" width="800" height="1200" alt="" loading="lazy">
+                  <picture>
+                    <source media="(max-width: 900px), (pointer: coarse)" srcset="./assets/kototok/rug-fan/milk-m.webp">
+                    <img class="rug-photo" src="./assets/kototok/rug-fan/milk.webp" width="800" height="1200" alt="" loading="lazy">
+                  </picture>
                 </button>
                 <button class="rug-fan__choice" data-rug="clover" aria-label="Клевер" aria-haspopup="dialog">
-                  <img class="rug-photo" src="./assets/kototok/rug-fan/clover.webp" width="800" height="1200" alt="" loading="lazy">
+                  <picture>
+                    <source media="(max-width: 900px), (pointer: coarse)" srcset="./assets/kototok/rug-fan/clover-m.webp">
+                    <img class="rug-photo" src="./assets/kototok/rug-fan/clover.webp" width="800" height="1200" alt="" loading="lazy">
+                  </picture>
                 </button>
                 <button class="rug-fan__choice" data-rug="lavender" aria-label="Лаванда" aria-haspopup="dialog">
-                  <img class="rug-photo" src="./assets/kototok/rug-fan/lavender.webp" width="800" height="1200" alt="" loading="lazy">
+                  <picture>
+                    <source media="(max-width: 900px), (pointer: coarse)" srcset="./assets/kototok/rug-fan/lavender-m.webp">
+                    <img class="rug-photo" src="./assets/kototok/rug-fan/lavender.webp" width="800" height="1200" alt="" loading="lazy">
+                  </picture>
                 </button>
                 <button class="rug-fan__choice" data-rug="black" aria-label="Чёрный" aria-haspopup="dialog">
-                  <img class="rug-photo" src="./assets/kototok/rug-fan/black.webp" width="800" height="1200" alt="" loading="lazy">
+                  <picture>
+                    <source media="(max-width: 900px), (pointer: coarse)" srcset="./assets/kototok/rug-fan/black-m.webp">
+                    <img class="rug-photo" src="./assets/kototok/rug-fan/black.webp" width="800" height="1200" alt="" loading="lazy">
+                  </picture>
                 </button>
               </div>
             </fieldset>
