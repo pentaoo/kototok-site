@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import { makeCat } from './kit-cat.js';
+import { makeCat } from './kit-cat.js?v=cat-detail';
 import { cornerRadius, fabricSurface, makeFabric } from '../output/mobile-rugs/models/fabric.js';
 import { buildParts, lightScene, tonePart } from '../output/mobile-rugs/models/parts.js';
 
@@ -40,7 +40,7 @@ function finishPile(material, surface, bounds) {
   };
 }
 
-export function createRugModel(view, photo, catYaw, onLoss, onRestore) {
+export function createRugModel(view, portrait, catYaw, onLoss, onRestore) {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
   if (!gl) return null;
@@ -58,7 +58,7 @@ export function createRugModel(view, photo, catYaw, onLoss, onRestore) {
   const fabric = new T.Group();
   rug.add(fabric);
   scene.add(rug);
-  const { cat, setDetail } = makeCat(photo);
+  const { cat, setDetail } = makeCat(portrait);
   cat.rotation.z = catYaw;
   const parts = { cat: new T.Group() };
   parts.cat.add(cat);

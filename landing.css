@@ -27,7 +27,7 @@ button { background: none; cursor: pointer; transition: scale .14s, color .25s, 
 :where(button:not(.rug-fan__choice, .kit-card, .room-window, [data-module]), .button, .choose, .try, .skip, #toast) {
   border-radius: var(--pill);
 }
-:is(.cart-button, .menu, .cart-close, .cart-quantity button, .kit-gallery button, .film-controls button, .down, .room-play) {
+:is(.cart-button, .menu, .cart-close, .cart-quantity button, .film-controls button, .down, .room-play) {
   border-radius: 50%;
 }
 button:active { scale: .96 }
@@ -62,9 +62,11 @@ header .wordmark,nav a,footer a { position: relative; min-height: 44px }
 nav a::after { content: ""; position: absolute; inset: auto 0 7px; height: 1px; background: currentColor; scale: 0 1; transform-origin: left; transition: scale .23s }
 .actions { justify-self: end; gap: 12px }
 header :is(.cart-button,.menu) { background-color: rgb(255 255 255 / .15) }
-header:is(.solid:not(.over-film),.open) :is(.cart-button,.menu) { background-color: var(--control-bg) }
+header:is(.solid,.open) :is(.cart-button,.menu) { background-color: var(--control-bg) }
 .choose { gap: 18px; padding: 0 18px; min-height: 44px; border: 1px solid rgb(255 255 255 / .7); white-space: nowrap }
 .solid .choose,.open .choose { border-color: #222 }
+header.choose-filled .choose { background-color: var(--ink); border-color: var(--ink); color: white }
+header:is(.solid,.open) .choose { outline-color: var(--ink) }
 .menu { display: none }
 .hero {
   position: relative; isolation: isolate; display: grid; color: white; background: #282828;
@@ -360,7 +362,7 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
 @media (orientation: landscape) {
   .rug-fan.sv-static h2 { font-size: min(8svh,5.25vw,100px) }
 }
-.accessories,.faq { border-top: 1px solid var(--line) }
+.faq { border-top: 1px solid var(--line) }
 .detail { height: 100%; min-height: 520px; max-height: 720px; object-fit: cover; object-position: 65% center }
 .accessory-list button,summary {
   display: flex; position: relative; align-items: center; justify-content: space-between; gap: 24px;
@@ -409,16 +411,12 @@ body { --kit-width: clamp(420px,41vw,584px) }
 #kit-dialog:has([data-color=clover]) { --studio: #ecefe9 }
 #kit-dialog:has([data-color=milk]) { --studio: #dcd7d0 }
 .kit-surface { position: absolute; inset: 0; background: radial-gradient(ellipse at 38% 36%, #fff7, transparent 68%) }
-#close-kit,.kit-gallery,.kit-gallery button,.cart-button,.cart-close { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px }
+#close-kit,.cart-button,.cart-close { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px }
 #close-kit { position: absolute; top: calc(var(--header)/2 - 22px); left: var(--gutter); gap: 14px; font-size: 15px }
-#close-kit:not(.kit-tool),.kit-gallery button { background: #fffc }
-#close-kit:not(.kit-tool) { padding-inline: 16px }
+#close-kit:not(.kit-tool) { background: #fffc; padding-inline: 16px }
 dialog .cart-button,.cart-close,.cart-quantity button { background: var(--control-bg) }
-.kit-gallery {
-  position: absolute; bottom: clamp(12px,4vh,52px); gap: 16px; font-size: 15px;
-}
-.kit-gallery span { min-width: 10em; text-align: center }
-.kit-gallery .icon,#close-kit .icon { transition: translate .25s ease }
+.kit-footer { position: absolute; bottom: clamp(12px,4vh,52px); height: 44px }
+#close-kit .icon { transition: translate .25s ease }
 #kit-preview {
   width: min(78%, 49dvh); aspect-ratio: 2 / 3; position: relative; pointer-events: none;
   filter: drop-shadow(0 16px 14px #2c203417) drop-shadow(0 5px 4px #2c20340e);
@@ -498,7 +496,8 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 #cart-items .cart-close { margin-top: -10px }
 .cart-quantity { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-variant-numeric: tabular-nums }
 .cart-quantity span { min-width: 2ch; text-align: center }
-.cart-quantity button { width: 44px; height: 44px; font-size: 20px }
+.cart-quantity button { width: 44px; height: 44px; display: grid; place-items: center }
+.cart-quantity .icon { width: 16px; height: 16px }
 .cart-quantity button:disabled { color: #aaa; cursor: default }
 #toast { position: fixed; bottom: max(20px,env(safe-area-inset-bottom)); left: 50%; translate: -50% 6px; padding: 12px 18px; color: white; background: var(--ink); font-size: 14px; pointer-events: none; opacity: 0; transition: opacity .18s, translate .25s cubic-bezier(.2,0,0,1); width: max-content; max-width: 90%; z-index: 3 }
 #toast.visible { opacity: 1; translate: -50% 0 }
@@ -512,8 +511,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   .order:hover { background-color: #ffe4bb }
   .button:hover { background-color: #333 }
   .rug-fan__choice:hover .rug-photo { transform: var(--lift); filter: var(--shadow) }
-  #close-kit:hover .icon,.kit-gallery button:hover .back { translate: -4px 0 }
-  .kit-gallery button:last-child:hover .icon { translate: 4px 0 }
+  #close-kit:hover .icon { translate: -4px 0 }
   .kit-additions label:hover input { border-color: var(--ink) }
   .colors label:hover input:not(:checked) + span { scale: 1.08 }
 }
@@ -562,7 +560,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   #kit-dialog[open] + #cart-dialog { width: min(100%,510px) }
   .kit-stage { position: relative; height: clamp(245px,39dvh,520px) }
   #kit-preview { width: auto; height: calc(100% - 78px); align-self: start; margin-top: 20px; filter: none }
-  .kit-gallery { bottom: 8px; gap: 8px; font-size: 14px }
+  .kit-footer { bottom: 12px }
   #close-kit { left: calc(var(--gutter) - 10px); gap: 0; font-size: 0 }
   #close-kit:not(.kit-tool) { padding-inline: 0 }
   #kit-dialog .cart-button { background: #fffc }
@@ -623,7 +621,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   .rug-fan__choice { --lift: translateY(-1%) scale(1.04) }
   .rug-fan__choice { gap: 4px }
   .rug-fan__choice .rug-photo { margin-bottom: 0 }
-  .kit-gallery { bottom: 0 }
+  .kit-footer { bottom: 8px }
 }
 @media (prefers-reduced-motion: reduce) {
   :root:not(.motion-enabled) *, :root:not(.motion-enabled) *::before, :root:not(.motion-enabled) *::after { transition: none !important }

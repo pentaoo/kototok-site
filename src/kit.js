@@ -22,6 +22,7 @@ function createKitControls(form, saved, onEdit) {
   const fields = form.elements;
   const { widthCm: width, lengthCm: length } = fields;
   const warning = form.querySelector('#size-warning');
+  let sizeValid = true;
   const cm = value => String(value).replace('.', ',');
   const validSize = value => Number.isFinite(value) && value >= 50 && value <= 400 && Number.isInteger(value * 10);
   const part = (key, tone, top = false) => './assets/kototok/play/' + key +
@@ -74,6 +75,7 @@ function createKitControls(form, saved, onEdit) {
     }) || 'custom';
   }
   function setSize(size) {
+    sizeValid = true;
     spec.widthCm = size.widthCm;
     spec.lengthCm = size.lengthCm;
     width.value = cm(spec.widthCm);
@@ -112,6 +114,7 @@ function createKitControls(form, saved, onEdit) {
       field.setAttribute('aria-invalid', String(!valid && report));
       values.push(value);
     }
+    sizeValid = !bad;
     warning.hidden = !bad || !report;
     if (bad) {
       fields.rugSize.value = 'custom';
@@ -208,7 +211,10 @@ function createKitControls(form, saved, onEdit) {
   for (const input of [width, length]) {
     bindMeasure(input);
     input.addEventListener('focus', () => input.select());
-    input.addEventListener('input', () => { if (validate()) onEdit(); });
+    input.addEventListener('input', () => {
+      const wasValid = sizeValid;
+      if (validate() || wasValid) onEdit();
+    });
     input.addEventListener('keydown', event => {
       if (event.key !== 'Enter') return;
       event.preventDefault();
@@ -231,6 +237,7 @@ function createKitControls(form, saved, onEdit) {
     choice = spec.tones[key];
     const { name, description, option, tones } = toys[key];
     toyDialog.querySelector('#toy-title').textContent = name;
+    toyDialog.querySelector('#toy-price').textContent = kitPrices.format(kitPrices.toys[key]);
     toyDialog.querySelector('#toy-description').textContent = description;
     toyDialog.querySelector('#tone-title').textContent = option;
     palette.replaceChildren();
@@ -256,9 +263,12 @@ function createKitControls(form, saved, onEdit) {
     onEdit();
     toyDialog.close();
   });
-  toyDialog.querySelector('#drop-toy').addEventListener('click', () => {
-    cards[active].input.checked = false;
+  function removeToy(key) {
+    cards[key].input.checked = false;
     onEdit();
+  }
+  toyDialog.querySelector('#drop-toy').addEventListener('click', () => {
+    removeToy(active);
     toyDialog.close();
   });
 
@@ -269,6 +279,7 @@ function createKitControls(form, saved, onEdit) {
     const toggle = card.querySelector('.add-one');
     detail.dataset.item = key;
     detail.querySelector('span').textContent = toys[key].name;
+    detail.querySelector('.price').textContent = kitPrices.format(kitPrices.toys[key]);
     detail.addEventListener('click', () => edit(key));
     toggle.addEventListener('click', () => { input.checked = !input.checked; onEdit(); });
     cards[key] = { input, toggle, image: detail.querySelector('img') };
@@ -310,5 +321,9 @@ function createKitControls(form, saved, onEdit) {
     }
   }
 
-  return { current, validate, refresh, normalize, same, describe, accessoryNames, toyPreview, decorate };
+  return {
+    current, validate, refresh, normalize, same, describe, dimensions, accessoryNames, toyPreview, decorate,
+    removeToy, toyName: key => toys[key].name, sizeValid: () => sizeValid,
+    restoreSize: () => setSize(spec),
+  };
 }

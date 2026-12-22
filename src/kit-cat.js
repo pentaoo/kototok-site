@@ -24,8 +24,13 @@ function fibres() {
   return texture;
 }
 
-function coat(photo) {
-  const map = new T.Texture(photo);
+function coat({ data, width, height }) {
+  const map = new T.DataTexture(new Uint8Array(data.buffer), width, height);
+  map.flipY = true;
+  map.generateMipmaps = true;
+  map.magFilter = T.LinearFilter;
+  map.minFilter = T.LinearMipmapLinearFilter;
+  map.anisotropy = 4;
   map.colorSpace = T.SRGBColorSpace;
   map.needsUpdate = true;
   return new T.ShaderMaterial({
@@ -56,26 +61,36 @@ function coat(photo) {
       void main() {
         // Comb in local space, including the parts of the coat the camera
         // couldn't see in the portrait. All shells use the same root position.
-        vec3 q = p + sin(p.yzx*.042 + sin(p.zxy*.033))*3. + sin(p*.16)*.38;
+        vec3 q = p + sin(p.yzx*.037 + sin(p.zxy*.023))*4. + sin(p*.125)*.38;
         vec3 w = axis * axis;
-        vec3 hairUV = q * vec3(.0065, .00135, .0065);
+        w /= max(dot(w, vec3(1.)), .001);
+        vec3 hairUV = q * vec3(.014, .0013, .014);
         float strand = dot(w, vec3(texture2D(fibres, hairUV.zy).r,
                                   texture2D(fibres, hairUV.xz).r,
                                   texture2D(fibres, hairUV.xy).r));
         vec4 texel = texture2D(portrait, st);
         vec3 fur = mix(vec3(.017, .012, .011), texel.rgb, texel.a);
         // Blend the shoulder, tail and neck into a continuous dark undercoat.
-        vec2 patchUV = vec2(.67,.48) + .183 * sin(vec2(q.x+q.z*.7, q.y+q.z*.48)*.012);
+        vec2 patchUV = vec2(.68,.49) + .154 * sin(vec2(q.x+q.z*.7, q.y+q.z*.48)*.006);
         vec3 undercoat = texture2D(portrait, patchUV).rgb;
         fur = mix(mix(undercoat, fur * (.1 / (.1 + fur.r)), .48), fur, face);
-        float grain = (strand-.5) * 1.32 + texture2D(fibres, hairUV.xy*.49).r*.32 - .16;
-        if (layer > 0. && strand < .39 + .41 * layer) discard;
-        fur *= 1. + (grain + layer*.05) * (1. - face*.94);
+        float grain = (strand-.5) * .92 + (texture2D(fibres, hairUV.xy*.43).r-.5)*.31;
         vec3 N = normalize(n);
         float key = max(dot(N, vec3(-.58, .65, .49)), 0.);
         float rim = pow(1. - clamp(N.z, 0., 1.), 3.);
         float occlusion = mix(.46, 1., smoothstep(0., 52., p.z));
+        // Finer guard hairs catch the light over the dense, matte undercoat.
+        float tips = smoothstep(.58, .91, strand);
+        fur *= 1. + (grain + layer*.08) * (1. - face*.96);
+        fur += vec3(.009,.007,.005) * tips * (.18 + key*.65 + rim) * (1. - face);
+        // Keep the catchlights tied to the eyes in the portrait as the head turns.
+        vec2 px = vec2(st.x*512., (1.-st.y)*768.);
+        vec2 eye = px - (px.x < 221. ? vec2(193.,129.) : vec2(249.,162.));
+        float glint = length(eye + vec2(2.6,3.6));
+        float aa = max(.5, fwidth(glint));
+        if (layer > 0. && strand < .40 + .4 * layer) discard;
         vec3 lit = fur * (.75 + key * .7) + vec3(.056,.042,.037) * rim * (.19 + key);
+        lit += vec3(.75,.8,.85) * face * (1. - smoothstep(1.15-aa, 1.15+aa, glint)) / max(1.,aa);
         gl_FragColor = vec4(lit * occlusion, 1.);
         #include <colorspace_fragment>
       }`,
@@ -131,7 +146,7 @@ function catGeometry() {
   sweep([[262,99,115,0,0],[272,132,113,91,74],[292,201,109,130,109],
     [330,290,111,143,113],[357,377,107,142,107],[353,454,113,147,117],
     [335,547,105,136,110],[315,612,83,106,81],[303,649,63,64,52],
-    [299,666,61,0,0]], 32, 36, (t, q, x, y, dx) =>
+    [299,666,61,0,0]], 40, 48, (t, q, x, y, dx) =>
       [x + dx * .91 + Math.max(0, (300 - y) * .36), Math.max(176, .74*y+96)], true);
   const limb = (t, q, x, y, dx, dy) => [x + dx * .74, y + dy * .74];
   // Front legs and rounded paws.
@@ -151,7 +166,7 @@ function catGeometry() {
   sweep([[408,482,71,0,0],[429,528,72,53,52],[406,594,61,62,63],
     [368,649,56,56,57],[298,691,56,61,59],[217,708,51,53,54],
     [148,692,48,49,51],[114,657,44,39,40],[108,622,33,25,28],[118,603,31,0,0]],
-    38, 20, limb);
+    52, 28, limb);
 
   // The head has a separate local frame. Its brow and muzzle face the camera
   // in the opening view, but the entire frame turns with the rug.
@@ -164,7 +179,7 @@ function catGeometry() {
   const portrait = (x,y) => [222 + x*cos(.49) - y*sin(.49), 151 + x*sin(.49) + y*cos(.49)];
   const bump = (x,y,w,h) => exp(-((x/w)**2 + (y/h)**2));
   for (const side of [1, -1]) {
-    surface(32, 36, (v, u) => {
+    surface(40, 44, (v, u) => {
       const lat = (v - .5) * PI, lon = PI * (u - .5);
       const x = side * 91 * sin(lon) * cos(lat), y = 91 * sin(lat);
       let z = side * 86 * cos(lon) * cos(lat);
@@ -196,13 +211,31 @@ function catGeometry() {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  const whiskers = [];
-  for (const side of [-1,1]) for (let i=0;i<7;i++) {
-    const curve = new T.QuadraticBezierCurve3(face(19*side-5,-40-i*2,95),
-      face((68+4*i)*side,-29-i*5,119-i), face((136+12*sin(i*8))*side,-35-i*12+sin(i*3)*6,86));
-    const pts = curve.getPoints(8);
-    for (let j=0;j<8;j++) whiskers.push(pts[j],pts[j+1]);
+  // Fade the tips and vary each arc so the whiskers stay fine at close range.
+  const strands = [], colors = [];
+  function whisker(root, bend, tip, opacity) {
+    const points = new T.QuadraticBezierCurve3(root, bend, tip).getPoints(12);
+    for (let j = 0; j < 12; j++) {
+      for (const k of [j, j + 1]) {
+        strands.push(points[k]);
+        colors.push(1, .84, .68, opacity * (1 - (k / 12) ** 2));
+      }
+    }
   }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 9; i++) {
+      const fan = sin(i*7.5 + side);
+      whisker(face(18*side-5,-38-i*2,100),
+        face((70+2*i)*side,-21-i*6,119-i),
+        face((132+16*fan)*side,-28-i*12+fan*5,87+fan*9), .23+.09*fan);
+    }
+    for (let i = 0; i < 3; i++) {
+      whisker(face(33*side,24,75), face((46+8*i)*side,63,109),
+        face((55+21*i)*side,94-15*i,102), .14);
+    }
+  }
+  const whiskers = new T.BufferGeometry().setFromPoints(strands);
+  whiskers.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
   return { geometry, whiskers };
 }
 
@@ -235,7 +268,7 @@ function contactShadow() {
   return shadow;
 }
 
-export function makeCat(photo) {
+export function makeCat(portrait) {
   const { geometry, whiskers } = catGeometry();
   const cat = new T.Group();
   // Detailed silhouette only in close-up. No new meshes or shader switches
@@ -243,8 +276,8 @@ export function makeCat(photo) {
   function setDetail(pixels) {
     geometry.instanceCount = pixels > 850 ? 5 : pixels > 480 ? 3 : 1;
   }
-  cat.add(contactShadow(), new T.Mesh(geometry, coat(photo)),
-    new T.LineSegments(new T.BufferGeometry().setFromPoints(whiskers),
-      new T.LineBasicMaterial({ color: 0xc8ad91, transparent: true, opacity: .19, depthWrite: false })));
+  cat.add(contactShadow(), new T.Mesh(geometry, coat(portrait)),
+    new T.LineSegments(whiskers,
+      new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })));
   return { cat, setDetail };
 }

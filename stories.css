@@ -201,14 +201,16 @@
   .charge h2 { font-size: 9.5vw }
 }
 
-/* The header occupies the top of the viewport throughout the close-up. */
+/* The close-up runs behind the transparent header, like the opening film. */
 .rug-detail {
   scroll-margin-top: calc(-1 * var(--header));
   background: #d3c3ae;
 }
-.rug-detail .sv-sticky {
-  top: var(--header);
-  height: calc(100dvh - var(--header));
+.rug-detail .sv-sticky { height: 100dvh }
+.rug-detail .sv-sticky::before {
+  content: ""; position: absolute; inset: 0 0 auto; z-index: 2; pointer-events: none;
+  height: calc(2.3 * var(--header));
+  background: linear-gradient(#100903b0, #1009036b 40%, transparent);
 }
 .rug-detail img {
   display: block;
@@ -217,10 +219,7 @@
   object-fit: cover;
 }
 .rug-detail .sv-media { z-index: 1; transition-duration: .15s }
-.rug-detail:is(.sv-static, .is-failed) {
-  height: auto;
-  scroll-margin-top: 0;
-}
+.rug-detail:is(.sv-static, .is-failed) { height: auto }
 .rug-detail:is(.sv-static, .is-failed) .sv-media { display: none }
 .rug-detail .sv-sticky::after {
   content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
@@ -241,8 +240,8 @@
   margin: 0 0 .22em; font: 400 clamp(36px,5vw,90px)/1 var(--display); letter-spacing: -.042em;
 }
 .detail-note p { max-width: 35ch; font-size: clamp(16px,1.3vw,21px); line-height: 1.4; text-wrap: pretty }
-.detail-note[data-for=layers] { position: absolute; grid-area: auto; top: 4vh; left: var(--gutter) }
-.detail-note[data-for=layers] h3 { font-size: clamp(34px,min(5vw,7.3vh),78px) }
+.detail-note[data-for=layers] { position: absolute; grid-area: auto; top: calc(var(--header) + 2vh); left: var(--gutter) }
+.detail-note[data-for=layers] h3 { font-size: clamp(32px,min(5vw,6vh),78px) }
 .rug-detail[data-beat=layers] h2 { opacity: 0 }
 [data-beat=pile] [data-for=pile], [data-beat=edge] [data-for=edge],
 [data-beat=heat] [data-for=heat], [data-beat=layers] [data-for=layers] {
@@ -302,7 +301,13 @@
   .detail-note h3 { font-size: clamp(30px,min(7.5vh,9vw),54px) }
   .detail-note p { font-size: 15px }
   .detail-copy { padding-bottom: 5vh }
+}
+@media (max-height: 760px), (min-aspect-ratio: 33/20) {
   .detail-note[data-for=layers] p { display: none }
+}
+/* On wide crops the first layer marker sits immediately below the header. */
+@media (max-height: 620px), (min-aspect-ratio: 9/5) {
+  .detail-note[data-for=layers] { top: auto; bottom: 4vh }
 }
 @media (max-height: 480px), (min-aspect-ratio: 2/1) {
   .detail-note[data-for=layers] { display: none }
@@ -437,6 +442,8 @@
 
 /* The same single power control as in the opening film. */
 .play-demo {
+  /* Cover the fractional pixel at the edge of the sticky video in WebKit. */
+  position: relative; margin-top: -1px;
   background: var(--paper); display: grid; grid-template-columns: 42% 58%; align-items: center;
   --phone: clamp(170px, 17.4vw, 356px);
 }
@@ -563,7 +570,6 @@
   .sv-static #shades { height: 100% }
   .rug-fan.sv-static .rug-fan__sticky { height: auto }
   .rug-fan:not(.sv-static).has-picker .rug-fan__intro { top: calc((var(--header) + var(--fan-offset) + 50vh - min(20.1vw,35.73vh)) / 2) }
-  .rug-detail .sv-sticky { height: calc(100vh - var(--header)) }
   @media (max-width: 760px), (max-aspect-ratio: 9/10) {
     #kit-dialog { --preview-height: clamp(200px,32vh,470px) }
     .kit-stage { height: var(--preview-height) }

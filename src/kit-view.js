@@ -6,6 +6,7 @@ function createKitView(dialog, preview, toyPreview) {
   const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const zoomButtons = dialog.querySelectorAll('[data-zoom]');
   const resetButton = dialog.querySelector('#reset-kit');
+  const footer = dialog.querySelector('.kit-footer');
   const home = { pitch: 1.04, yaw: -.15, zoom: 1, panX: 0, panY: 0 };
   const pose = { ...home };
   const target = { ...home };
@@ -135,13 +136,14 @@ function createKitView(dialog, preview, toyPreview) {
     const { centerX, centerY, scale, across, along } = layout;
     const magnified = scale * pose.zoom;
     view.classList.toggle('zoomed', pose.zoom > 1.03);
+    footer.classList.toggle('recalling', recallMs > 0);
     view.style.setProperty('--center', centerX + 'px');
     view.style.setProperty('--mid', centerY + 'px');
     preview.style.width = across * magnified + 'px';
     preview.style.height = Math.max(44, along * magnified) + 'px';
     const toys = { cat: placePiece('cat', dt) };
-    // Wait for the cat to leave the rug so the button doesn't cover the slide.
-    resetButton.classList.toggle('has-fallen', fallen.has('cat') && toys.cat?.u == null);
+    const showCall = fallen.has('cat') && toys.cat?.u == null;
+    if (showCall) resetButton.classList.add('has-fallen');
     for (const key of kit.modules) toys[key] = placePiece(key, dt);
     if (ready) model.draw({ ...pose, canvas, scale: magnified, centerX, centerY, toys, active });
   }
@@ -197,12 +199,45 @@ function createKitView(dialog, preview, toyPreview) {
       : 'Приближайте колёсиком или двумя пальцами';
   }
 
+  // A decoded, hidden image can still give WebGL an empty texture. Keep a
+  // checked copy of the pixels for the first draw and for context restoration.
+  async function readPortrait(photo) {
+    photo.loading = 'eager';
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    function read(source) {
+      canvas.width = source.naturalWidth || source.width;
+      canvas.height = source.naturalHeight || source.height;
+      ctx.drawImage(source, 0, 0);
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      // The eyes in the upper third have bright, opaque highlights.
+      const { data } = pixels;
+      for (let i = 0; i < data.length / 3; i += 4) {
+        if (data[i] > 120 && data[i + 3] > 200) return pixels;
+      }
+    }
+    const portrait = await photo.decode().then(() => read(photo), () => null);
+    if (portrait) return portrait;
+
+    // Retry independently if the browser failed to decode or returned a blank frame.
+    const response = await fetch(photo.currentSrc || photo.src, { cache: 'force-cache' });
+    const bitmap = await createImageBitmap(await response.blob());
+    try {
+      const retry = read(bitmap);
+      if (!retry) throw new Error('Empty cat portrait');
+      return retry;
+    } finally {
+      bitmap.close();
+    }
+  }
+
   // Keep the portrait available during loading, on older devices and on context loss.
   async function load() {
     const photo = cat.querySelector('img');
-    photo.loading = 'eager';
-    const [{ createRugModel }] = await Promise.all([import('./rug-model.js?v=offscreen'), photo.decode()]);
-    model = createRugModel(view, photo, CAT_YAW, () => {
+    const [{ createRugModel }, portrait] = await Promise.all([
+      import('./rug-model.js?v=cat-detail'), readPortrait(photo),
+    ]);
+    model = createRugModel(view, portrait, CAT_YAW, () => {
       lost = true;
       setReady(false);
       schedule();
@@ -236,7 +271,7 @@ function createKitView(dialog, preview, toyPreview) {
     if (!model) prepare();
     else if (!lost && kit.color !== 'sunset') {
       const image = preview.querySelector('img.current');
-      if (image.naturalWidth) {
+      if (image.complete && image.naturalWidth) {
         model.configure(kit, image);
         setReady(true);
       } else {

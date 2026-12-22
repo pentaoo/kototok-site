@@ -75,10 +75,31 @@ function watchMedia(query, onChange) {
   else query.addListener(onChange);
 }
 watchMedia(matchMedia('(max-width: 1120px)'), () => setMenu(false));
+
+const home = $('#home');
+const fan = $('#rug');
+const shades = $('#shades');
+const kitAction = fan.querySelector('.rug-fan__action');
+const rugDetail = $('#rug-detail');
 function updateHeader() {
-  header.classList.toggle('solid', scrollY > 50);
+  const edge = header.getBoundingClientRect().bottom + 1; // Allow for fractional anchor positions.
+  const overHome = home.getBoundingClientRect().bottom > edge;
+  // Restore the filled button as soon as the picker action scrolls behind the header.
+  const overRow = fan.classList.contains('has-picker') &&
+    shades.getBoundingClientRect().top <= edge && kitAction.getBoundingClientRect().bottom > edge;
+  const detail = rugDetail.getBoundingClientRect();
+  // Use the same fade as the hero once the film unpins and its labels scroll up.
+  const fadeDistance = 50;
+  const overDetail = detail.top <= 1 && detail.bottom >= innerHeight - fadeDistance;
+  header.classList.toggle('solid', scrollY > fadeDistance && !overDetail);
+  header.classList.toggle('choose-filled', !overHome && !overRow);
 }
 addEventListener('scroll', updateHeader, { passive: true });
+addEventListener('resize', updateHeader);
+// The colour picker collapses its scroll distance when the film finishes.
+const headerLayout = new ResizeObserver(updateHeader);
+headerLayout.observe(fan);
+headerLayout.observe(rugDetail);
 updateHeader();
 
 function showImage(root, index) {
@@ -517,7 +538,7 @@ if (Array.isArray(saved?.modules)) {
   accessories.forEach(item => { item.checked = saved.modules.includes(item.value); });
 }
 
-// Share the portraits between the final frame, the gallery and cart thumbnails.
+// Share the portraits between the final frame, the preview and cart thumbnails.
 function portrait(color) {
   const button = rugs.find(rug => rug.dataset.rug === color) || rugs[0];
   const image = button.querySelector('img').cloneNode();
@@ -531,6 +552,8 @@ function preparePortraits() {
   if (portraits.length) return;
   for (const item of colors) {
     const image = portrait(item.value);
+    // The first WebGL frame samples these pixels immediately in a canvas.
+    image.decoding = 'sync';
     image.loading = 'eager';
     image.classList.toggle('current', item.checked);
     portraits.push(image);
@@ -541,8 +564,21 @@ function preparePortraits() {
 
 const kitControls = createKitControls(form, saved, syncKit);
 const kitView = createKitView(dialog, preview, kitControls.toyPreview);
+const updatePrice = createPricePanel(form, kitControls);
+const fanPrice = kitAction.querySelector('.price');
+const accessoriesPrice = $('.accessories [data-open-kit] .price');
+for (const button of additions) {
+  const price = document.createElement('b');
+  price.className = 'price';
+  price.textContent = kitPrices.format(kitPrices.toys[button.dataset.module]);
+  button.querySelector('span').append(price);
+}
 function syncKit(persist = true) {
   const kit = kitControls.current();
+  const { total } = kitPrices.quote(kit);
+  updatePrice(kit, total);
+  kitPrices.display(fanPrice, total);
+  kitPrices.display(accessoriesPrice, total, !dialog.open);
   const color = kit.color;
   const legacy = color === 'sunset';
   $('#legacy-fan-color').hidden = !legacy;
@@ -556,7 +592,6 @@ function syncKit(persist = true) {
   kitControls.refresh();
   const description = shapeName(kit.shape) + ' ковёр «' + colorName(color) + '»';
   preview.setAttribute('aria-label', [description, kitControls.describe(kit), kitControls.accessoryNames(kit)].filter(Boolean).join(', '));
-  $('#kit-color').textContent = colorName(color);
   additions.forEach(button => button.setAttribute('aria-pressed', String(kit.modules.includes(button.dataset.module))));
   if (persist) {
     try { localStorage.setItem(storageKey, JSON.stringify(kit)); }
@@ -569,7 +604,7 @@ additions.forEach(button => button.addEventListener('click', () => {
   const item = accessories.find(input => input.value === button.dataset.module);
   item.checked = !item.checked;
   syncKit();
-  notify(item.checked ? 'Добавлено в комплект' : 'Убрано из комплекта');
+  notify((item.checked ? 'Добавлено · +' : 'Убрано · −') + kitPrices.format(kitPrices.toys[item.value]));
 }));
 function stepColor(step) {
   const index = rugs.indexOf(currentRug());
@@ -578,7 +613,6 @@ function stepColor(step) {
   form.elements.color.value = rugs[next].dataset.rug;
   syncKit();
 }
-all('.kit-gallery button').forEach(button => button.addEventListener('click', () => stepColor(Number(button.dataset.step))));
 
 // Keep vertical scrolling and pinch zoom native in the product sheet.
 const kitStage = $('.kit-stage');
@@ -654,7 +688,7 @@ function fly(rect, reverse) {
     { opacity: 1, transform: 'scale(1.008)', offset: .72 },
     { opacity: 1, transform: 'none' },
   ], .76, reverse ? 0 : .24);
-  for (const control of all('#close-kit, #reset-kit, .kit-zoom, .kit-gallery, .kit-stage .cart-button')) {
+  for (const control of all('#close-kit, .kit-zoom, .kit-footer, .kit-stage .cart-button')) {
     animate(control, { opacity: [0, 1] }, .55, reverse ? 0 : .32);
   }
   return flight[0].finished;
@@ -693,6 +727,10 @@ async function closeKit() {
     endFlight();
   }
   dialog.close();
+  if (!kitControls.sizeValid()) {
+    kitControls.restoreSize();
+    syncKit(false);
+  }
   if (fromRow && document.activeElement.matches('[data-rug]')) currentRug()?.focus({ preventScroll: true });
   closing = false;
 }
@@ -741,20 +779,32 @@ updateCount();
 function renderCart(message) {
   $('#cart-status').textContent = items.length ? message : 'В корзине пока пусто.';
   const list = $('#cart-items');
-  list.replaceChildren();
-  items.forEach(item => {
-    const row = $('#cart-item').content.firstElementChild.cloneNode(true);
-    const thumb = row.querySelector('.cart-rug');
-    thumb.append(portrait(item.color));
-    kitControls.decorate(thumb, item);
-    row.dataset.shape = item.shape;
-    row.querySelector('h3').textContent = colorName(item.color);
-    row.querySelector('.cart-spec').textContent = shapeName(item.shape) + ' · ' + kitControls.describe(item);
-    row.querySelector('.cart-extras').textContent = kitControls.accessoryNames(item) || 'Без аксессуаров';
+  // Keep the live rows on quantity changes so focus and price transitions survive.
+  if (!cart.open) list.replaceChildren();
+  let total = 0;
+  items.forEach((item, index) => {
+    let row = list.children[index];
+    if (!row) {
+      row = $('#cart-item').content.firstElementChild.cloneNode(true);
+      const thumb = row.querySelector('.cart-rug');
+      thumb.append(portrait(item.color));
+      kitControls.decorate(thumb, item);
+      row.dataset.shape = item.shape;
+      row.querySelector('h3').textContent = colorName(item.color);
+      row.querySelector('.cart-spec').textContent = shapeName(item.shape) + ' · ' + kitControls.describe(item);
+      row.querySelector('.cart-extras').textContent = kitControls.accessoryNames(item) || 'Без аксессуаров';
+      list.append(row);
+    }
+    const unit = kitPrices.quote(item).total;
+    const subtotal = unit * item.quantity;
+    total += subtotal;
+    kitPrices.display(row.querySelector('.price'), subtotal, cart.open);
+    row.querySelector('.cart-cost small').textContent = item.quantity > 1 ? 'по ' + kitPrices.format(unit) : '';
     row.querySelector('.cart-quantity span').textContent = item.quantity;
     row.querySelector('[data-cart="less"]').disabled = item.quantity === 1;
-    list.append(row);
   });
+  $('#cart-total').hidden = !items.length;
+  kitPrices.display($('#cart-total .price'), total, cart.open && !!items.length);
 }
 
 function saveCart(message = '', kit = null) {
@@ -788,8 +838,10 @@ $('#cart-items').addEventListener('click', event => {
   if (!button) return;
   const index = [...$('#cart-items').children].indexOf(button.closest('li'));
   const action = button.dataset.cart;
-  if (action === 'remove') items.splice(index, 1);
-  else items[index].quantity += action === 'more' ? 1 : -1;
+  if (action === 'remove') {
+    items.splice(index, 1);
+    button.closest('li').remove();
+  } else items[index].quantity += action === 'more' ? 1 : -1;
   saveCart();
   const row = $('#cart-items').children[Math.min(index, items.length - 1)];
   const target = row?.querySelector('[data-cart="' + action + '"]:enabled') ||

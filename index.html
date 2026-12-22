@@ -18,16 +18,18 @@
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
   <link rel="stylesheet" href="./rug-fan.css?v=motion-2">
-  <link rel="stylesheet" href="./landing.css?v=offscreen">
-  <link rel="stylesheet" href="./stories.css?v=kit-cat">
-  <link rel="stylesheet" href="./kit.css?v=call-cat">
+  <link rel="stylesheet" href="./landing.css?v=cart-quantity">
+  <link rel="stylesheet" href="./stories.css?v=detail-film">
+  <link rel="stylesheet" href="./kit.css?v=swatches">
+  <link rel="stylesheet" href="./prices.css?v=2">
   <script defer src="./src/motion.js?v=motion-2"></script>
   <script defer src="./vendor/scroll-video/scroll-video.js?v=motion-2"></script>
   <script defer src="./src/rug-fan.js?v=free-scroll"></script>
-  <script defer src="./src/kit.js?v=kit-cat"></script>
+  <script defer src="./src/prices.js?v=drag"></script>
+  <script defer src="./src/kit.js?v=prices-2"></script>
   <script defer src="./src/kit-layout.js?v=offscreen"></script>
-  <script defer src="./src/kit-view.js?v=call-cat"></script>
-  <script defer src="./src/landing.js?v=free-scroll"></script>
+  <script defer src="./src/kit-view.js?v=swatches"></script>
+  <script defer src="./src/landing.js?v=swatches"></script>
   <script defer src="./src/stories.js?v=motion-2"></script>
 </head>
 <body>
@@ -261,7 +263,7 @@
               </div>
             </fieldset>
             <p class="rug-fan__legacy" id="legacy-fan-color" hidden>В вашем комплекте сохранён цвет «Закат».</p>
-            <button class="button button-small button-dark rug-fan__action" type="button" data-open-kit>Собрать комплект</button>
+            <button class="button button-small button-dark rug-fan__action" type="button" data-open-kit>Собрать комплект <span class="price"></span></button>
           </div>
         </div>
         <div class="rug-fan__controls" hidden>
@@ -317,7 +319,7 @@
 
     <section class="accessories space" id="modules" aria-labelledby="modules-title">
       <h2 id="modules-title">Для игры</h2>
-      <button class="button" data-open-kit>Посмотреть комплект <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></button>
+      <button class="button" data-open-kit>Посмотреть комплект <span class="price"></span></button>
       <div class="accessory-controls">
         <button aria-controls="toys" aria-label="Предыдущая игрушка" disabled><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg></button>
         <button aria-controls="toys" aria-label="Следующая игрушка"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
@@ -386,11 +388,8 @@
       <div id="kit-view">
         <div id="kit-preview" role="img"></div>
         <div class="scale-cat" data-piece="cat" tabindex="0" role="img" aria-label="Кот длиной около 50 см для сравнения с ковром">
-          <img src="./assets/kototok/play/scale-cat.webp" loading="lazy" draggable="false" alt="">
+          <img src="./assets/kototok/play/scale-cat.webp" loading="lazy" decoding="sync" draggable="false" alt="">
         </div>
-        <button type="button" id="reset-kit" title="Позвать кота, вернуть игрушки и выровнять ковёр">
-          <span aria-hidden="true">😺</span> Кис-кис
-        </button>
       </div>
       <div class="kit-zoom" role="group" aria-label="Масштаб ковра">
         <button type="button" data-zoom="-1" aria-label="Отдалить ковёр" title="Отдалить">
@@ -400,10 +399,37 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
         </button>
       </div>
-      <div class="kit-gallery">
-        <button type="button" data-step="-1" aria-label="Предыдущий цвет"><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg></button>
-        <span id="kit-color" aria-live="polite"></span>
-        <button type="button" data-step="1" aria-label="Следующий цвет"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
+      <div class="kit-footer">
+        <button type="button" id="reset-kit" title="Позвать кота, вернуть игрушки и выровнять ковёр">
+          <span aria-hidden="true">😺</span> Кис-кис
+        </button>
+        <svg class="call-sparks" viewBox="-108 -52 216 104" aria-hidden="true">
+          <defs>
+            <path id="call-star" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10"/>
+            <g id="call-paw">
+              <ellipse cx="-7" cy="-2" rx="2" ry="3" transform="rotate(-22 -7 -2)"/>
+              <ellipse cx="-2.6" cy="-6" rx="2" ry="3"/>
+              <ellipse cx="2.6" cy="-6" rx="2" ry="3"/>
+              <ellipse cx="7" cy="-2" rx="2" ry="3" transform="rotate(22 7 -2)"/>
+              <path d="M-6 4Q0-5 6 4Q9 10 2 8Q0 7-2 8Q-9 10-6 4"/>
+            </g>
+          </defs>
+          <g class="twinkles">
+            <g transform="translate(-82 -14)"><use href="#call-star"/></g>
+            <g transform="translate(76 17)"><use href="#call-star"/></g>
+          </g>
+          <g class="twinkles">
+            <g transform="translate(-61 22) scale(.65)"><use href="#call-star"/></g>
+            <g transform="translate(60 -29) scale(.8)"><use href="#call-star"/></g>
+            <g transform="translate(91 6) scale(.46)"><use href="#call-star"/></g>
+          </g>
+          <g class="paw-prints">
+            <use href="#call-paw" transform="translate(-39 -39) rotate(-30)"/>
+            <use href="#call-paw" transform="translate(33 40) rotate(155)"/>
+            <use href="#call-paw" transform="translate(96 -18) rotate(48)"/>
+            <use href="#call-paw" transform="translate(-94 15) rotate(-75)"/>
+          </g>
+        </svg>
       </div>
     </div>
     <form id="kit-form" novalidate>
@@ -458,7 +484,24 @@
         <input hidden type="checkbox" name="module" value="tease">
       </fieldset>
       <div class="buy-area">
-        <button type="submit" class="button">Добавить в корзину <svg class="icon" aria-hidden="true"><use href="#bag"/></svg></button>
+        <div class="buy-bar">
+          <button type="button" id="show-price" aria-expanded="false" aria-controls="price-details">
+            <span class="price-stack">
+              <span id="kit-price" class="price"></span>
+              <span id="price-delta" aria-hidden="true"></span>
+            </span>
+            <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 13 6-6 6 6"/></svg>
+          </button>
+          <section id="price-details" aria-labelledby="price-title" hidden>
+            <h3 id="price-title">Стоимость комплекта</h3>
+            <dl></dl>
+          </section>
+          <button type="submit" class="button" aria-label="Добавить в корзину">
+            <span><span class="buy-verb">Добавить в</span><span class="buy-short">В</span> корзину</span>
+            <svg class="icon" aria-hidden="true"><use href="#bag"/></svg>
+          </button>
+        </div>
+        <span class="price-status" role="status" aria-atomic="true"></span>
       </div>
     </form>
   </dialog>
@@ -468,13 +511,19 @@
       <h2 id="cart-title">Корзина</h2>
       <p id="cart-status" role="status"></p>
       <ul id="cart-items"></ul>
-      <p id="cart-note">Это демо. Заказ и оплата не оформляются.</p>
-      <button class="button" value="continue">Продолжить выбор</button>
+      <div class="cart-footer">
+        <div id="cart-total" role="status" aria-atomic="true" hidden>Итого <span class="price"></span></div>
+        <p id="cart-note">Это демо. Заказ и оплата не оформляются.</p>
+        <button class="button" value="continue">Продолжить выбор</button>
+      </div>
     </form>
   </dialog>
+  <template id="remove-toy">
+    <button type="button"><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+  </template>
   <template id="toy-card">
     <div class="toy-cell">
-      <button type="button" class="kit-card" aria-haspopup="dialog"><img loading="lazy" alt=""><span></span></button>
+      <button type="button" class="kit-card" aria-haspopup="dialog"><img loading="lazy" alt=""><span></span><small class="price"></small></button>
       <button type="button" class="add-one" aria-pressed="false">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#cross"/><path d="m4 12 5 5L20 6"/></svg>
       </button>
@@ -484,6 +533,7 @@
     <button class="cart-close" aria-label="Закрыть настройки игрушки" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
     <img class="toy-object" alt="">
     <h2 id="toy-title"></h2>
+    <div id="toy-price" class="price"></div>
     <p id="toy-description"></p>
     <div class="toy-tones">
       <span><span id="tone-title"></span><small id="tone-name" aria-live="polite"></small></span>
@@ -499,13 +549,20 @@
       <div class="cart-rug" aria-hidden="true"></div>
       <div>
         <h3></h3><p class="cart-spec"></p><p class="cart-extras"></p>
-        <div class="cart-quantity">
-          <button type="button" data-cart="less" aria-label="Уменьшить количество">−</button>
-          <span></span>
-          <button type="button" data-cart="more" aria-label="Увеличить количество">+</button>
-        </div>
       </div>
       <button type="button" class="cart-close" data-cart="remove" aria-label="Убрать из корзины"><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button>
+      <div class="cart-line">
+        <div class="cart-quantity">
+          <button type="button" data-cart="less" aria-label="Уменьшить количество">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
+          </button>
+          <span></span>
+          <button type="button" data-cart="more" aria-label="Увеличить количество">
+            <svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg>
+          </button>
+        </div>
+        <div class="cart-cost"><span class="price"></span><small></small></div>
+      </div>
     </li>
   </template>
   <div id="toast" role="status"></div>
