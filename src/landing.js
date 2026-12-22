@@ -589,7 +589,6 @@ const kitView = createKitView(dialog, preview, kitControls.toyPreview);
 const updatePrice = createPricePanel(form, kitControls);
 const shadeCarousel = setupShadeCarousel();
 const fanPrice = kitAction.querySelector('.price');
-const accessoriesPrice = $('.accessories [data-open-kit] .price');
 for (const button of additions) {
   const price = document.createElement('b');
   price.className = 'price';
@@ -601,7 +600,6 @@ function syncKit(persist = true) {
   const { total } = kitPrices.quote(kit);
   updatePrice(kit, total);
   kitPrices.display(fanPrice, total);
-  kitPrices.display(accessoriesPrice, total, !dialog.open);
   const color = kit.color;
   shadeCarousel.sync();
   const legacy = color === 'sunset';

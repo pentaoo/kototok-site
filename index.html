@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
   <link rel="stylesheet" href="./rug-fan.css?v=motion-2">
   <link rel="stylesheet" href="./landing.css?v=shade-carousel">
-  <link rel="stylesheet" href="./stories.css?v=detail-film">
+  <link rel="stylesheet" href="./stories.css?v=layers-flow">
   <link rel="stylesheet" href="./kit.css?v=swatches">
   <link rel="stylesheet" href="./prices.css?v=2">
   <script defer src="./src/motion.js?v=motion-2"></script>
@@ -29,8 +29,8 @@
   <script defer src="./src/kit.js?v=prices-2"></script>
   <script defer src="./src/kit-layout.js?v=offscreen"></script>
   <script defer src="./src/kit-view.js?v=mobile-fan"></script>
-  <script defer src="./src/landing.js?v=shade-carousel"></script>
-  <script defer src="./src/stories.js?v=motion-2"></script>
+  <script defer src="./src/landing.js?v=shade-copy-flow"></script>
+  <script defer src="./src/stories.js?v=layers-flow"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -241,7 +241,7 @@
       <span id="shades" aria-hidden="true"></span>
       <div class="rug-fan__sticky sv-sticky">
         <div class="rug-fan__intro">
-          <h2 id="rug-title">Четыре оттенка</h2>
+          <h2 id="rug-title">Цвет на ощупь</h2>
         </div>
         <div class="rug-fan__stage sv-frame">
           <div class="rug-fan__selection">
@@ -298,13 +298,21 @@
           <div class="detail-note" data-for="pile"><h3>Плотный ворс</h3><p>После когтей ворсинки расправляются и снова ложатся ровно.</p></div>
           <div class="detail-note" data-for="edge"><h3>Свет по краю</h3><p>Свет мягко проходит сквозь нити канта по всему контуру.</p></div>
           <div class="detail-note" data-for="heat"><h3>Мягкое тепло</h3><p>Заряд, который кот накопил за день, согревает место под ногами.</p></div>
-          <div class="detail-note" data-for="layers"><h3>Слои ковра</h3><p>Условная схема</p></div>
         </div>
-        <ol class="detail-layers" aria-label="Слои сверху вниз">
-          <li><span>Ворс</span><small>Итальянская пряжа, 100% хлопок</small></li>
-          <li><span>Подогрев</span><small>Мягкое тепло для ног и защита от перегрева</small></li>
-          <li><span>Основа</span><small>Нескользящий слой из натурального каучука</small></li>
-        </ol>
+        <div class="detail-diagram">
+          <div class="diagram-title">
+            <p>Условная схема</p>
+            <h3>Слой за слоем</h3>
+          </div>
+          <ol class="detail-layers" aria-label="Слои ковра сверху вниз">
+            <li><span>Ворс</span><p>Итальянская пряжа из 100% хлопка</p></li>
+            <li><span>Подогрев</span><p>Мягкое тепло с защитой от перегрева</p></li>
+            <li><span>Основа</span><p>Нескользящий натуральный каучук</p></li>
+          </ol>
+          <svg class="diagram-guides" aria-hidden="true">
+            <path/><circle r="4"/><path/><circle r="4"/><path/><circle r="4"/>
+          </svg>
+        </div>
       </div>
     </section>
 
@@ -331,7 +339,7 @@
 
     <section class="accessories space" id="modules" aria-labelledby="modules-title">
       <h2 id="modules-title">Для игры</h2>
-      <button class="button" data-open-kit>Посмотреть комплект <span class="price"></span></button>
+      <button class="button" data-open-kit>Посмотреть комплект</button>
       <div class="accessory-controls">
         <button aria-controls="toys" aria-label="Предыдущая игрушка" disabled><svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg></button>
         <button aria-controls="toys" aria-label="Следующая игрушка"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>

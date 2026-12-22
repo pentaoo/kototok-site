@@ -73,13 +73,34 @@
   const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const stage = detail.querySelector('.sv-sticky');
   let inView = false;
-  // Labels sit on the same features after object-fit: cover crops the sides.
+  const labels = [...detail.querySelectorAll('.detail-layers span')];
+  const guides = detail.querySelector('.diagram-guides');
+  // Vertical positions in the uncropped final frame, from the pile to the base.
+  const anchors = [.261, .559, .686];
   function alignLayers() {
+    const box = guides.getBoundingClientRect();
+    if (!box.width) return;
     const video = detail.querySelector('video');
     const ratio = video?.videoWidth ? video.videoWidth / video.videoHeight : 1.6;
-    stage.style.setProperty('--frame-height', Math.max(stage.clientHeight, stage.clientWidth / ratio) + 'px');
+    const frame = Math.max(box.height, box.width / ratio);
+    const crop = (frame - box.height) * (box.width / box.height >= 2.3 ? .45 : .5);
+    const pin = box.width * (box.width <= box.height ? .82 : box.height <= 540 ? .7 : .55);
+    const rects = labels.map(label => label.getBoundingClientRect());
+    const elbow = detail.querySelector('.detail-layers').getBoundingClientRect().right - box.left + 12;
+    rects.forEach((rect, i) => {
+      const x = rect.right - box.left + 14;
+      const y = rect.top - box.top + rect.height / 2;
+      const target = anchors[i] * frame - crop;
+      const line = guides.children[i * 2];
+      const dot = line.nextElementSibling;
+      line.setAttribute('d', `M${x} ${y} H${elbow} L${pin} ${target}`);
+      dot.setAttribute('cx', pin);
+      dot.setAttribute('cy', target);
+    });
   }
-  new ResizeObserver(alignLayers).observe(stage);
+  const layerLayout = new ResizeObserver(alignLayers);
+  layerLayout.observe(guides);
+  layerLayout.observe(detail.querySelector('.detail-layers'));
   detail.addEventListener('loadedmetadata', alignLayers, true);
   detail.addEventListener('sv:progress', event => {
     const p = event.detail.smooth;
