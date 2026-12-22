@@ -28,7 +28,7 @@
 #kit-view canvas {
   position: absolute; left: var(--canvas-left); top: var(--canvas-top); width: 100cqw; height: 100cqh;
   opacity: 0; transition: opacity .22s;
-  filter: drop-shadow(0 14px 16px #34272324) drop-shadow(0 3px 3px #3427232b);
+  filter: drop-shadow(0 10px 12px #34272333);
 }
 #kit-view.zoomed canvas { width: 100vw }
 #kit-view.has-model canvas { opacity: 1 }
@@ -55,8 +55,22 @@
   filter: drop-shadow(0 6px 6px #251b1845) drop-shadow(0 2px 2px #251b1845);
   transition: scale .15s ease-out, filter .15s ease-out, opacity .15s ease-out;
 }
+/* Match the 3D coat while loading and on devices without WebGL. */
+.scale-cat[data-coat=ginger] img { filter: sepia(1) saturate(3.2) hue-rotate(-20deg) brightness(1.9) contrast(.92) }
+.scale-cat[data-coat=smoke] img { filter: grayscale(1) sepia(.42) hue-rotate(166deg) brightness(2) contrast(.8) }
+.scale-cat[data-coat=white] img { filter: grayscale(.94) brightness(1.85) contrast(.46) brightness(1.9) }
+.scale-cat[data-coat=chocolate] img { filter: sepia(.6) saturate(2) brightness(1.35) }
+/* Leave the eyes and nose visible through the tint. */
+#kit-view:not(.has-model) .scale-cat[data-coat]:not([data-coat=black])::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url("./assets/kototok/play/scale-cat.webp") center / 100% 100%;
+  transition: scale .14s ease-out;
+  mask-image: radial-gradient(ellipse 4% 2.5% at 37.7% 16.8%, black 52%, transparent),
+              radial-gradient(ellipse 4% 2.5% at 48.8% 21.1%, black 52%, transparent),
+              radial-gradient(ellipse 3% 2% at 39% 24%, #000a 40%, transparent);
+}
 @media (hover: hover) { #kit-view:not(.has-model) .scale-cat:hover { scale: 1.025 } }
-[data-piece].held img { scale: 1.055 }
+[data-piece].held img, .scale-cat.held::after { scale: 1.055 }
 .scale-cat.held { filter: drop-shadow(0 12px 10px #251b1845) drop-shadow(0 3px 4px #251b1833) }
 #kit-view.has-model .scale-cat { filter: none; border-radius: 45% }
 #kit-view [data-piece][inert] { pointer-events: none }
@@ -255,7 +269,7 @@
 .toy-cell { --inset: 8px; position: relative; border-radius: calc(22px + var(--inset)); background: #f7f6f4; isolation: isolate }
 .kit-card { display: grid; width: 100%; height: 100%; grid-template-rows: 1fr 36px 32px; text-align: left; align-items: center; border-radius: inherit }
 .kit-card img { width: 78%; height: clamp(86px, 22cqw, 112px); object-fit: contain; justify-self: center; filter: drop-shadow(0 5px 3px #4123171c); pointer-events: none; margin-top: 8px }
-.kit-card span { margin: 0 calc(44px + var(--inset)) 0 18px; align-self: end; line-height: 1.15; font-size: 14px; letter-spacing: -.025em }
+.kit-card .toy-name { margin: 0 calc(44px + var(--inset)) 0 18px; align-self: end; line-height: 1.15; font-size: 14px; letter-spacing: -.025em }
 .kit-card .price { margin: 4px 0 0 18px; align-self: start; font-size: 13px; color: var(--muted) }
 .add-one { position: absolute; bottom: var(--inset); right: var(--inset); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50% }
 .add-one::before, .add-one svg { grid-area: 1/1 }
@@ -316,7 +330,7 @@
   #kit-view { inset: 13px max(56px, 8%) }
   #reset-kit { min-height: 48px }
   .kit-zoom { right: calc(var(--gutter) - 10px); top: calc(var(--header)/2 + 30px); flex-direction: column-reverse }
-  #kit-view canvas { filter: drop-shadow(0 6px 6px #34272330) drop-shadow(0 1px 1px #3427232b) }
+  #kit-view canvas { filter: drop-shadow(0 5px 6px #34272338) }
   #kit-title { font-size: 42px }
   /* Align the preset pairs with the two measurements below them. */
   @container (max-width: 431px) {
@@ -381,8 +395,8 @@
   background:
     linear-gradient(146deg, #ffffff64, transparent 33%, #ffffff20 78%, #ffffff50),
     var(--tint);
-  -webkit-backdrop-filter: blur(28px) saturate(155%);
-  backdrop-filter: blur(28px) saturate(155%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
   border-radius: var(--top-radius) var(--top-radius) var(--base-radius) var(--base-radius);
   box-shadow:
     inset 0 1.5px 1px #fffe, inset 1px 0 1px #fff9, inset -1px -1px 1px #fffa,
@@ -419,13 +433,13 @@
 #toy-dialog::backdrop { background-color: #241a302e }
 @supports (transition-behavior: allow-discrete) {
   #toy-dialog {
-    opacity: 0; transform: scale(.92);
-    transition: opacity .16s, transform .2s ease-in, display .2s allow-discrete, overlay .2s allow-discrete;
+    opacity: 0; transform: scale(.97);
+    transition: opacity .14s, transform .16s ease-out, display .16s allow-discrete, overlay .16s allow-discrete;
   }
   #toy-dialog[open] {
-    opacity: 1; transform: none; transition: opacity .18s, transform .35s cubic-bezier(.22,1.28,.36,1);
+    opacity: 1; transform: none; transition: opacity .18s, transform .24s var(--ease-out);
   }
-  @starting-style { #toy-dialog[open] { opacity: 0; transform: scale(.92) } }
+  @starting-style { #toy-dialog[open] { opacity: 0; transform: scale(.97) } }
 }
 @media (hover: hover) {
   #kit-form :is(.shape-options, .pile-options, .size-options) input:not(:checked):hover + span { background-color: #f4f3f5 }
@@ -445,22 +459,25 @@
   #kit-title { padding-right: 52px; line-height: 1 }
   #kit-form:has(.shape-field) fieldset { margin-top: clamp(8px, 6dvh - 37px, 30px) }
   @container (max-width: 460px) {
-    .kit-card span, .kit-card .price { margin-left: 16px }
+    .kit-card .toy-name, .kit-card .price { margin-left: 16px }
     .toy-cell { --inset: 5px }
   }
   @container (max-width: 431px) {
-    .kit-card span { font-size: 13px }
+    .kit-card .toy-name { font-size: 13px }
     .add-one::before { width: 29px; height: 29px }
   }
   @container (max-width: 414px) {
-    .kit-card span { margin-right: 12px }
+    .kit-card .toy-name { margin-right: 12px }
     .add-one { top: var(--inset); bottom: auto }
     .kit-card img { margin-top: 24px }
   }
 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   #kit-dialog[open] { --air: 10px; --pad: clamp(12px, 4vw, 20px) }
-  #kit-form.scrolling .buy-area::before { border-radius: 0; background: linear-gradient(transparent, #faf9fbf5 20%) }
+  #kit-form.scrolling .buy-area::before {
+    border-radius: 0; background: linear-gradient(transparent, #faf9fbf5 20%);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
   .kit-surface { background-color: var(--studio); transition: background-color .4s }
   #kit-form { --extra-pad: clamp(5px, 2vw, 12px); width: min(100% - 2 * var(--air), 550px); margin: 0 auto max(var(--air), env(safe-area-inset-bottom)) }
   #kit-form .kit-cards { margin-inline: calc(-1 * var(--content-pad)); padding-inline: var(--content-pad); scroll-padding-inline: var(--content-pad) }

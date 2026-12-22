@@ -24,6 +24,14 @@ function fibres() {
   return texture;
 }
 
+// Shadow and highlight colours in sRGB, with the portrait luminance at
+// which they contribute equally. The black coat uses the original photo.
+const palettes = {
+  ginger: { shadow: 0x39170c, highlight: 0xff984d, midpoint: .038 },
+  smoke: { shadow: 0x121929, highlight: 0xa0b3c8, midpoint: .055 },
+  white: { shadow: 0x858a91, highlight: 0xfffcf3, midpoint: .012 },
+};
+
 function coat({ data, width, height }) {
   const map = new T.DataTexture(new Uint8Array(data.buffer), width, height);
   map.flipY = true;
@@ -34,7 +42,11 @@ function coat({ data, width, height }) {
   map.colorSpace = T.SRGBColorSpace;
   map.needsUpdate = true;
   return new T.ShaderMaterial({
-    uniforms: { portrait: { value: map }, fibres: { value: fibres() } },
+    uniforms: {
+      portrait: { value: map }, fibres: { value: fibres() },
+      shadow: { value: new T.Color() }, highlight: { value: new T.Color() },
+      midpoint: { value: 0 },
+    },
     vertexShader: `
       attribute vec2 grooming;
       varying vec2 st;
@@ -58,6 +70,27 @@ function coat({ data, width, height }) {
       varying float face, layer;
       uniform sampler2D portrait;
       uniform sampler2D fibres;
+      uniform vec3 shadow, highlight;
+      uniform float midpoint;
+
+      vec3 tintCoat(vec3 fur, vec2 px) {
+        float luma = dot(fur, vec3(.3,.6,.1));
+        vec3 tinted = mix(shadow, highlight, luma / (luma + midpoint));
+        tinted = mix(tinted, vec3(1.), .32 * smoothstep(.035, .21, luma));
+        if (face > .01) {
+          // Align the mask with the tilted face in the source portrait.
+          vec2 f = mat2(.882,-.471,.471,.882) * (px - vec2(222.,151.));
+          float eye = length((vec2(abs(f.x + 2.5), f.y) - vec2(33.,-5.)) / vec2(16.,13.));
+          float nose = length((f - vec2(-4.,39.)) / vec2(13.,10.));
+          float ear = smoothstep(56.,90.,-f.y) * smoothstep(.006,.044,fur.r-fur.g);
+          tinted = mix(tinted, tinted * vec3(1.,.53,.48), ear * face);
+          vec3 pink = vec3(.9,.37,.33) * smoothstep(.002,.056,luma);
+          tinted = mix(tinted, mix(fur, pink, highlight.r), (1. - smoothstep(.5,1.25,nose)) * face);
+          tinted = mix(tinted, fur, (1. - smoothstep(.72,1.26,eye)) * face);
+        }
+        return tinted;
+      }
+
       void main() {
         // Comb in local space, including the parts of the coat the camera
         // couldn't see in the portrait. All shells use the same root position.
@@ -74,6 +107,8 @@ function coat({ data, width, height }) {
         vec2 patchUV = vec2(.68,.49) + .154 * sin(vec2(q.x+q.z*.7, q.y+q.z*.48)*.006);
         vec3 undercoat = texture2D(portrait, patchUV).rgb;
         fur = mix(mix(undercoat, fur * (.1 / (.1 + fur.r)), .48), fur, face);
+        vec2 px = vec2(st.x*512., (1.-st.y)*768.);
+        if (midpoint > 0.) fur = tintCoat(fur, px);
         float grain = (strand-.5) * .92 + (texture2D(fibres, hairUV.xy*.43).r-.5)*.31;
         vec3 N = normalize(n);
         float key = max(dot(N, vec3(-.58, .65, .49)), 0.);
@@ -84,12 +119,12 @@ function coat({ data, width, height }) {
         fur *= 1. + (grain + layer*.08) * (1. - face*.96);
         fur += vec3(.009,.007,.005) * tips * (.18 + key*.65 + rim) * (1. - face);
         // Keep the catchlights tied to the eyes in the portrait as the head turns.
-        vec2 px = vec2(st.x*512., (1.-st.y)*768.);
         vec2 eye = px - (px.x < 221. ? vec2(193.,129.) : vec2(249.,162.));
         float glint = length(eye + vec2(2.6,3.6));
         float aa = max(.5, fwidth(glint));
         if (layer > 0. && strand < .40 + .4 * layer) discard;
         vec3 lit = fur * (.75 + key * .7) + vec3(.056,.042,.037) * rim * (.19 + key);
+        if (midpoint > 0.) lit /= 1. + .21 * lit;
         lit += vec3(.75,.8,.85) * face * (1. - smoothstep(1.15-aa, 1.15+aa, glint)) / max(1.,aa);
         gl_FragColor = vec4(lit * occlusion, 1.);
         #include <colorspace_fragment>
@@ -262,8 +297,10 @@ function contactShadow() {
     ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
   }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
   const shadow = new T.Mesh(new T.PlaneGeometry(768*mm,1024*mm),
-    new T.MeshBasicMaterial({ map: new T.CanvasTexture(canvas), transparent: true, depthWrite: false, opacity: .8 }));
+    new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: .65 }));
   shadow.position.z = .4;
   return shadow;
 }
@@ -276,8 +313,16 @@ export function makeCat(portrait) {
   function setDetail(pixels) {
     geometry.instanceCount = pixels > 850 ? 5 : pixels > 480 ? 3 : 1;
   }
-  cat.add(contactShadow(), new T.Mesh(geometry, coat(portrait)),
+  const fur = coat(portrait);
+  function setCoat(name) {
+    const palette = palettes[name];
+    fur.uniforms.midpoint.value = palette?.midpoint ?? 0;
+    if (!palette) return;
+    fur.uniforms.shadow.value.setHex(palette.shadow);
+    fur.uniforms.highlight.value.setHex(palette.highlight);
+  }
+  cat.add(contactShadow(), new T.Mesh(geometry, fur),
     new T.LineSegments(whiskers,
       new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })));
-  return { cat, setDetail };
+  return { cat, setDetail, setCoat };
 }

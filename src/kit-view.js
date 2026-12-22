@@ -3,11 +3,19 @@ function createKitView(dialog, preview, toyPreview) {
   const view = dialog.querySelector('#kit-view');
   const CAT_YAW = 1.03;
   const cat = view.querySelector('.scale-cat');
+  // The flat portrait and the 3D model always use the same coat for a rug.
+  const coats = {
+    milk: { id: 'black', name: 'Чёрный' },
+    clover: { id: 'ginger', name: 'Рыжий' },
+    lavender: { id: 'smoke', name: 'Дымчато-серый' },
+    black: { id: 'white', name: 'Белый' },
+    sunset: { id: 'chocolate', name: 'Шоколадный' },
+  };
   const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const zoomButtons = dialog.querySelectorAll('[data-zoom]');
   const resetButton = dialog.querySelector('#reset-kit');
   const footer = dialog.querySelector('.kit-footer');
-  const home = { pitch: 1.04, yaw: -.15, zoom: 1, panX: 0, panY: 0 };
+  const home = { ...KIT_HOME };
   const pose = { ...home };
   const target = { ...home };
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
@@ -71,8 +79,6 @@ function createKitView(dialog, preview, toyPreview) {
       piece.position = { ...(piece.anchor || layout.initial(key)) };
       piece.fall = { speed: 0, pitch: home.pitch, yaw: home.yaw };
     }
-    Object.assign(target, { zoom: 1, panX: 0, panY: 0 });
-    updateZoomButtons();
   }
 
   function placePiece(key, dt) {
@@ -132,7 +138,7 @@ function createKitView(dialog, preview, toyPreview) {
 
   function draw(dt = 0, active = false) {
     if (!w || !h || !dialog.open) return;
-    layout = kitLayout(pose, w, h, kit.shape === 'round', ready);
+    layout = kitLayout(pose, w, h, kit.shape === 'round', ready, canvas);
     const { centerX, centerY, scale, across, along } = layout;
     const magnified = scale * pose.zoom;
     view.classList.toggle('zoomed', pose.zoom > 1.03);
@@ -235,7 +241,7 @@ function createKitView(dialog, preview, toyPreview) {
   async function load() {
     const photo = cat.querySelector('img');
     const [{ createRugModel }, portrait] = await Promise.all([
-      import('./rug-model.js?v=mobile-fan'), readPortrait(photo),
+      import('./rug-model.js?v=cat-coats'), readPortrait(photo),
     ]);
     model = createRugModel(view, portrait, CAT_YAW, () => {
       lost = true;
@@ -254,14 +260,23 @@ function createKitView(dialog, preview, toyPreview) {
       setReady(false);
     });
   }
-  function update(next, opening = false) {
+  function resize(next) {
     kit = next;
-    syncPieces();
     target.width = next.widthCm * 10;
     target.length = next.lengthCm * 10;
+    schedule();
+  }
+  function update(next, opening = false) {
+    const coat = coats[next.color];
+    if (cat.dataset.coat !== coat.id) {
+      cat.dataset.coat = coat.id;
+      cat.setAttribute('aria-label', coat.name + ' кот длиной около 50 см для сравнения с ковром');
+    }
+    resize(next);
+    syncPieces();
     if (opening) {
       restorePieces();
-      home.yaw = kit.shape === 'round' ? 0 : -.15;
+      home.yaw = kit.shape === 'round' ? 0 : KIT_HOME.yaw;
       Object.assign(target, home);
       Object.assign(pose, target);
       updateZoomButtons();
@@ -272,7 +287,7 @@ function createKitView(dialog, preview, toyPreview) {
     else if (!lost && kit.color !== 'sunset') {
       const image = preview.querySelector('img.current');
       if (image.complete && image.naturalWidth) {
-        model.configure(kit, image);
+        model.configure(kit, image, coat.id);
         setReady(true);
       } else {
         setReady(false);
@@ -281,7 +296,6 @@ function createKitView(dialog, preview, toyPreview) {
         }).catch(() => { /* Keep the fallback if the texture failed. */ });
       }
     } else setReady(false);
-    schedule();
   }
 
   function rotate(yaw, pitch) {
@@ -449,5 +463,5 @@ function createKitView(dialog, preview, toyPreview) {
     cancelAnimationFrame(frame);
     frame = 0;
   });
-  return { update, prepare };
+  return { update, resize, prepare };
 }

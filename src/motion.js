@@ -1,4 +1,4 @@
-// Honour the OS preference until the visitor opts into motion on this page.
+// Both preferences start with stills. A visitor can opt into the films for this page.
 (() => {
   const system = matchMedia('(prefers-reduced-motion: reduce)');
   const choice = document.querySelector('#motion-choice');
@@ -6,9 +6,11 @@
   window.kototokMotion = preference;
 
   function apply(override) {
-    preference.matches = system.matches && !override;
+    const preferStills = system.matches || navigator.connection?.saveData === true;
+    preference.matches = preferStills && !override;
+    document.documentElement.classList.toggle('motion-reduced', preference.matches);
     document.documentElement.classList.toggle('motion-enabled', override);
-    choice.hidden = !system.matches;
+    choice.hidden = !preferStills;
     choice.textContent = override ? 'Уменьшить движение' : 'Включить анимацию';
     preference.dispatchEvent(new Event('change'));
   }

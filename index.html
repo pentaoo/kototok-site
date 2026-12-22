@@ -18,18 +18,31 @@
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
   <link rel="stylesheet" href="./rug-fan.css?v=motion-2">
-  <link rel="stylesheet" href="./landing.css?v=shade-carousel">
-  <link rel="stylesheet" href="./stories.css?v=layers-flow">
-  <link rel="stylesheet" href="./kit.css?v=swatches">
+  <link rel="stylesheet" href="./landing.css?v=toy-cards">
+  <link rel="stylesheet" href="./stories.css?v=toy-cards">
+  <link rel="stylesheet" href="./kit.css?v=cat-coats">
   <link rel="stylesheet" href="./prices.css?v=2">
-  <script defer src="./src/motion.js?v=motion-2"></script>
-  <script defer src="./vendor/scroll-video/scroll-video.js?v=mobile-fan"></script>
-  <script defer src="./src/rug-fan.js?v=shade-carousel"></script>
+  <script>
+    // A lab preview link keeps the rest of the landing page intact.
+    const chargeStyle = new URLSearchParams(location.search).get('charge');
+    if (chargeStyle) {
+      document.documentElement.dataset.charge = chargeStyle;
+      const sheet = document.createElement('link');
+      sheet.rel = 'stylesheet';
+      sheet.href = './charge.css';
+      sheet.setAttribute('blocking', 'render');
+      document.head.append(sheet);
+    }
+  </script>
+  <script defer src="./src/motion.js?v=flow"></script>
+  <script defer src="./vendor/scroll-video/scroll-video.js?v=fan-pulse"></script>
+  <script defer src="./src/rug-flights.js?v=1"></script>
+  <script defer src="./src/rug-fan.js?v=fan-pulse"></script>
   <script defer src="./src/prices.js?v=drag"></script>
-  <script defer src="./src/kit.js?v=prices-2"></script>
-  <script defer src="./src/kit-layout.js?v=offscreen"></script>
-  <script defer src="./src/kit-view.js?v=mobile-fan"></script>
-  <script defer src="./src/landing.js?v=shade-copy-flow"></script>
+  <script defer src="./src/kit.js?v=flow"></script>
+  <script defer src="./src/kit-layout.js?v=fixed-scale"></script>
+  <script defer src="./src/kit-view.js?v=cat-coats"></script>
+  <script defer src="./src/landing.js?v=toy-cards"></script>
   <script defer src="./src/stories.js?v=layers-flow"></script>
 </head>
 <body>
@@ -60,11 +73,13 @@
     <section class="hero hero-film" id="home" aria-labelledby="hero-title">
       <div class="frames">
         <picture>
+          <source type="image/avif" media="(max-aspect-ratio: 3/5)" srcset="./assets/kototok/closer/film-m.avif">
+          <source type="image/avif" srcset="./assets/kototok/closer/film.avif">
           <source media="(max-aspect-ratio: 3/5)" srcset="./assets/kototok/closer/film-m.jpg?v=9c525548">
-          <img class="current" src="./assets/kototok/closer/film.jpg" alt="Хозяйка гладит чёрного кота за ухом" fetchpriority="high">
+          <img class="current" src="./assets/kototok/closer/film.jpg" width="1280" height="720" alt="Хозяйка гладит чёрного кота за ухом" fetchpriority="high">
         </picture>
         <video id="closer" muted playsinline webkit-playsinline loop preload="none"
-          data-wide="./assets/kototok/closer/film.mp4?v=c1462e27" data-tall="./assets/kototok/closer/film-m.mp4?v=c84b8f9d"
+          data-wide="./assets/kototok/closer/film.mp4?v=2" data-tall="./assets/kototok/closer/film-m.mp4?v=2"
           aria-label="Между пальцем и шерстью проскакивает искра. Кот играет на ковре, кант светится зелёным, и хозяйка гладит кота без искр."></video>
       </div>
       <div class="intro">
@@ -74,18 +89,20 @@
         </div>
         <h1 id="hero-title">Быть ближе</h1>
         <p>«Кототок» — ковёр для&nbsp;электрических котов. <span>Пока кот играет, ковёр снимает заряд с&nbsp;шерсти.</span> Вы&nbsp;гладите кота без&nbsp;искр, а&nbsp;ковёр греет вам ноги.</p>
-        <a class="order" href="#shades">Выбрать ковёр <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="order" href="#shades">
+          <span class="order-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          Выбрать ковёр <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg>
+        </a>
       </div>
-      <a class="down" href="#about" aria-label="Об устройстве ковра"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="down" href="#about"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>Как это работает</a>
       <button type="button" class="film-option" id="motion-choice" hidden>Включить анимацию</button>
       <button type="button" class="film-option" id="start-film" aria-controls="closer" hidden>Смотреть видео</button>
       <div class="film-controls" role="group" aria-label="Управление роликом" hidden>
-        <button id="restart" aria-controls="closer" aria-label="Смотреть сначала">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.25 8.25 0 1 1 .8 6M4 4.5V10h5.5"/></svg>
-        </button>
         <button id="story" aria-controls="closer" aria-label="Воспроизвести видео">
           <span class="play-icon" aria-hidden="true"></span>
-          <svg class="elapsed" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/></svg>
+        </button>
+        <button id="restart" aria-controls="closer" aria-label="Смотреть сначала">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.25 8.25 0 1 1 .8 6M4 4.5V10h5.5"/></svg>
         </button>
       </div>
     </section>
@@ -169,10 +186,10 @@
       </figure>
 
       <ol class="charge-path" aria-label="Как ковёр использует заряд">
-        <li><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23c6 0 8-7 6-14M11 25c7-3 8-11 5-19M18 25c6-4 7-11 4-17M25 24c3-4 3-8 2-11"/></svg>Шерсть</li>
-        <li><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25h26M5 21c0-6-2-12 2-12s2 12 5 12 0-15 4-15 1 15 5 15 1-12 5-12 1 8 1 12"/></svg>Ворс</li>
-        <li><svg class="icon cell" aria-hidden="true"><use href="#battery"/></svg>Аккумулятор</li>
-        <li><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7"/><path d="M16 2v3m0 22v3M2 16h3m22 0h3M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2"/></svg>Свет и тепло</li>
+        <li data-note="На шерсти копится заряд"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23c6 0 8-7 6-14M11 25c7-3 8-11 5-19M18 25c6-4 7-11 4-17M25 24c3-4 3-8 2-11"/></svg>Шерсть</li>
+        <li data-note="Ворс отводит заряд с лап"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25h26M5 21c0-6-2-12 2-12s2 12 5 12 0-15 4-15 1 15 5 15 1-12 5-12 1 8 1 12"/></svg>Ворс</li>
+        <li data-note="Ковёр запасает энергию"><svg class="icon cell" aria-hidden="true"><use href="#battery"/></svg>Аккумулятор</li>
+        <li data-note="Кант загорается, ковёр греет"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7"/><path d="M16 2v3m0 22v3M2 16h3m22 0h3M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2"/></svg>Свет и тепло</li>
       </ol>
     </section>
 
@@ -235,9 +252,9 @@
     </section>
 
     <section class="rug-fan sv sv-static" id="rug" aria-labelledby="rug-title"
-      data-sv-init="manual" data-sv-once data-alpha="stacked" data-length="304" data-timemap="0:0.072,0.25:0.25,1:1" data-fit="contain" data-smooth="1" data-preload-margin="45% 0px"
-      data-src="./assets/kototok/rug-fan/clip.mp4?v=08" data-src-mobile="./assets/kototok/rug-fan/clip-m.mp4?v=08"
-      data-poster="./assets/kototok/rug-fan/clip.png?v=07" data-poster-mobile="./assets/kototok/rug-fan/clip-m.png?v=07">
+      data-sv-init="manual" data-sv-once data-alpha="stacked" data-length="224" data-timemap="0:0.072,0.08:0.096,0.28:0.227,0.60:0.51,0.88:0.733,1:0.85" data-fit="contain" data-smooth="1" data-preload-margin="45% 0px"
+      data-src="./assets/kototok/rug-fan/clip.mp4?v=09" data-fps="24" data-css-progress="false"
+      data-poster="./assets/kototok/rug-fan/clip.png?v=07">
       <span id="shades" aria-hidden="true"></span>
       <div class="rug-fan__sticky sv-sticky">
         <div class="rug-fan__intro">
@@ -286,8 +303,8 @@
     </section>
 
     <section id="rug-detail" class="rug-detail sv sv-static" aria-label="Как устроен ковёр" data-beat="pile"
-      data-src="./assets/kototok/rug-detail/arc.mp4" data-src-mobile="./assets/kototok/rug-detail/arc-m.mp4"
-      data-sv-init="manual" data-stream data-length="300" data-smooth="0.20" data-snap="0.45" data-preload-margin="0px 0px 55% 0px">
+      data-src="./assets/kototok/rug-detail/arc.mp4?v=2" data-src-mobile="./assets/kototok/rug-detail/arc-m.mp4?v=2"
+      data-sv-init="manual" data-stream data-fps="24" data-css-progress="false" data-length="300" data-smooth="0.26" data-snap="0.45" data-preload-margin="-100px 0px -96px">
       <div class="sv-sticky">
         <picture>
           <source media="(prefers-reduced-motion: reduce)" srcset="./assets/kototok/rug-detail/edge.webp">
@@ -345,51 +362,58 @@
         <button aria-controls="toys" aria-label="Следующая игрушка"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></button>
       </div>
       <div id="toys" class="accessory-list" role="group" aria-label="Добавить аксессуары в комплект">
-        <button data-module="chase" aria-pressed="false"><img src="./assets/kototok/play/chase.webp" loading="lazy" width="420" height="420" alt=""><span>Круговая дорожка<small>Мяч движется по кольцу и остаётся на ковре.</small></span></button>
-        <button data-module="scratch" aria-pressed="false"><img src="./assets/kototok/play/scratch.webp" loading="lazy" width="420" height="420" alt=""><span>Когтеточка<small>Изогнутая опора, чтобы потянуться во весь рост.</small></span></button>
-        <button data-module="tease" aria-pressed="false"><img src="./assets/kototok/play/tease.webp" loading="lazy" width="420" height="420" alt=""><span>Подвесная игрушка<small>Гибкая дуга с подвеской, которая отзывается на касание.</small></span></button>
+        <button data-module="chase" aria-pressed="false"><img src="./assets/kototok/play/chase.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Круговая дорожка</span><small>Мяч движется по кольцу и остаётся на ковре.</small></span></button>
+        <button data-module="scratch" aria-pressed="false"><img src="./assets/kototok/play/scratch.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Ко<span class="kern-gt">г</span>теточка</span><small>Изогнутая опора, чтобы потянуться во весь рост.</small></span></button>
+        <button data-module="tease" aria-pressed="false"><img src="./assets/kototok/play/tease.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Подвесная игрушка</span><small>Гибкая дуга с подвеской, которая отзывается на касание.</small></span></button>
       </div>
     </section>
 
     <section class="split space faq" id="questions" aria-labelledby="questions-title">
       <h2 id="questions-title">Вопросы</h2>
       <div>
-        <details><summary>Как понять, что кота можно погладить?</summary><p>Когда заряд снят, янтарный огонёк сменится зелёным и прозвучит короткий сигнал.</p>
-          <figure id="indicator" data-state="active">
+        <details>
+          <summary>Когда можно погладить кота?</summary>
+          <p>Когда ковёр снимет заряд с шерсти, по краю загорится зелёный свет и прозвучит короткий сигнал.</p>
+          <figure id="indicator" data-state="ready">
             <div class="indicator-frame">
-              <picture>
-                <source type="image/avif" srcset="./assets/kototok/indicator/off.avif">
-                <img src="./assets/kototok/indicator/off.jpg" width="1120" height="630" alt="Короткий индикатор заряда в кромке ковра" loading="lazy">
-              </picture>
-              <img class="light charging" src="./assets/kototok/indicator/active.jpg" alt="" loading="lazy">
-              <img class="light ready" src="./assets/kototok/indicator/ready.jpg" alt="" loading="lazy">
+              <img src="./assets/kototok/charge/paw.webp" width="1536" height="1024" loading="lazy" alt="Кот цепляется лапой за ворс светлого ковра">
+              <svg class="signal-rim" viewBox="0 0 1536 1024" fill="none" aria-hidden="true">
+                <use href="#bound-edge"/>
+                <use href="#bound-edge"/>
+              </svg>
             </div>
             <figcaption>
-              <div class="switch" role="group" aria-label="Индикатор снятия заряда">
+              <div class="switch" role="group" aria-label="Свет по краю ковра">
                 <button data-light="off" aria-pressed="false">Покой</button>
-                <button data-light="active" aria-pressed="true">Разрядка</button>
-                <button data-light="ready" aria-pressed="false">Готово</button>
+                <button data-light="active" aria-pressed="false">Разрядка</button>
+                <button data-light="ready" aria-pressed="true">Готово</button>
               </div>
-              <p role="status">Индикатор светится янтарным, пока ковёр снимает заряд с шерсти.</p>
+              <button class="link" id="hear-signal" aria-label="Послушать сигнал" title="Послушать сигнал">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 9h4l5-4v14l-5-4H3Z" stroke-linejoin="round"/>
+                  <path d="M16 9a4.5 4.5 0 0 1 0 6m2.8-9a8.4 8.4 0 0 1 0 12" stroke-linecap="round"/>
+                </svg>
+                <span>Послушать сигнал</span>
+              </button>
+              <p role="status">Зелёный свет. Можно гладить.</p>
             </figcaption>
           </figure>
-          <button class="link" id="hear-signal">Послушать сигнал</button>
         </details>
-        <details><summary>Как понять, что включён подогрев?</summary><p>Когда ковёр греет, сквозь нити канта по всему контуру проступает тёплый свет.</p></details>
-        <details><summary>Куда уходит электричество?</summary><p>Ворс отводит заряд с шерсти в аккумулятор. Энергия хранится внутри ковра и питает подсветку и подогрев.</p></details>
-        <details><summary>Обязательно ли добавлять аксессуары?</summary><p>Нет. Ковёр работает по всей поверхности. Если кот любит охотиться или тянуться вверх, можно добавить одну или несколько игрушек.</p></details>
-        <details id="care"><summary>Как ухаживать за ворсом?</summary><p>Сначала промокните пятно мягкой салфеткой. Если остался след, нанесите средство для чистки ковров. На фото видно, как отчищается чай.</p>
+        <details>
+          <summary>Как понять, что включён подогрев?</summary>
+          <p>Во время подогрева сквозь нити канта по всему краю ковра виден мягкий тёплый свет.</p>
+          <img class="heat-detail" src="./assets/kototok/rug-detail/edge.webp" loading="lazy" width="1920" height="1200" alt="Тёплый свет под тканевым кантом ковра">
+        </details>
+        <details><summary>Куда уходит заряд?</summary><p>Ворс отводит заряд с шерсти в аккумулятор. Ковёр использует эту энергию для подсветки и подогрева.</p></details>
+        <details><summary>Обязательно ли добавлять игрушки?</summary><p>Нет, ковёр снимает заряд и без игрушек. Можно добавить круговую дорожку, когтеточку или подвесную игрушку в любом сочетании.</p></details>
+        <details id="care">
+          <summary>Как ухаживать за ворсом?</summary>
+          <p>Промокните пятно мягкой салфеткой. Если остался след, используйте средство для чистки ковров.</p>
           <div class="frames">
-            <picture>
-              <source type="image/avif" srcset="./assets/kototok/photo-draft/care-before.avif">
-              <img class="current" loading="lazy" src="./assets/kototok/photo-draft/care-before.jpg" alt="Чай на ворсе">
-            </picture>
-            <picture>
-              <source type="image/avif" srcset="./assets/kototok/photo-draft/care-after.avif">
-              <img loading="lazy" src="./assets/kototok/photo-draft/care-after.jpg" aria-hidden="true" alt="Ворс после чистки">
-            </picture>
+            <img class="current" loading="lazy" src="./assets/kototok/day/room/films/spill.webp" width="1280" height="720" alt="Пятно от красного вина на светлом ворсе">
+            <img loading="lazy" src="./assets/kototok/day/room/films/care.webp" width="1280" height="720" aria-hidden="true" alt="Чистый ворс после удаления вина">
           </div>
-          <div class="switch" role="group" aria-label="Чистка ковра"><button aria-pressed="true">До чистки</button><button aria-pressed="false">После</button></div>
+          <div class="switch" role="group" aria-label="Чистка ковра"><button aria-pressed="true">До чистки</button><button aria-pressed="false">После чистки</button></div>
         </details>
         <details><summary>В каком виде доставляют ковёр?</summary><p>Ковёр свёрнут в рулон и упакован в тубус. Разверните его в комнате и дайте ворсу расправиться.</p></details>
       </div>

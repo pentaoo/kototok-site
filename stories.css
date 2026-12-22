@@ -1,5 +1,5 @@
 .charge {
-  margin: auto; max-width: 1960px; padding-inline: calc(var(--gutter) + 2vw);
+  margin: auto; max-width: 1960px; padding-inline: var(--gutter);
   --signal: #793e11;
   --mark: #c97b27;
   display: grid;
@@ -16,15 +16,11 @@
   grid-area: 1 / 1; transition: opacity .23s ease-out, transform .32s cubic-bezier(.2,0,0,1), visibility 0s;
 }
 .charge-text > [aria-hidden=true] { opacity: 0; visibility: hidden; transform: translateY(6px); transition-duration: .12s, .16s, 0s; transition-delay: 0s, 0s, .12s }
-.charge h2 {
-  font: 400 clamp(50px, 5.85vw, 116px)/.97 var(--display);
-  letter-spacing: -.042em;
-  margin: 0 0 0 -.03em;
-}
+.charge h2 { margin-left: -.03em }
 .charge p {
   margin-top: clamp(18px, 1.9vw, 34px);
   max-width: 33ch;
-  font-size: clamp(16px, 1.36vw, 23px);
+  font-size: var(--section-copy);
   letter-spacing: -.012em;
   line-height: 1.48;
   color: var(--muted);
@@ -49,10 +45,6 @@
   background: #e6d7c7; user-select: none; -webkit-user-select: none;
   cursor: pointer; touch-action: pan-y pinch-zoom;
 }
-.charge .cat::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  box-shadow: inset 0 0 0 1px oklch(0 0 0 / .1);
-}
 /* All the overlays follow the uncropped frame, including on narrow screens. */
 .charge .scene { position: absolute; height: 100%; aspect-ratio: 3 / 2; right: 0; pointer-events: none }
 .charge .scene :is(picture, img, svg) { position: absolute; inset: 0; width: 100%; height: 100% }
@@ -68,7 +60,8 @@
   content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid #fffe;
 }
 .charge .target::before { inset: 37%; background: white }
-.charge .target::after { animation: invite 2.2s ease-out 3 }
+.charge .target::after { animation: invite 2.2s ease-out 3 paused }
+.charge .target.in-view::after { animation-play-state: running }
 @keyframes invite { 0% { opacity: 0 } 15% { opacity: .8 } 80%, 100% { scale: 1.85; opacity: 0 } }
 .charge:has(.cat:hover, #stroke:hover) .target { scale: 1.15 }
 .charge:is([data-phase=spark],[data-phase=flow],[data-phase=pet]) .target { opacity: 0 }
@@ -117,14 +110,12 @@
 .charge:is([data-phase=ready],[data-phase=pet]) .signal path + path { opacity: 1 }
 
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
-  .charge { padding-inline: var(--gutter) }
   .charge {
     grid-template-columns: 1fr; grid-template-rows: auto auto auto;
     grid-template-areas: 'text' 'image' 'action' 'path'; gap: 24px;
     padding-block: clamp(28px, 5svh, 68px);
   }
-  .charge h2 { font-size: clamp(40px, 12vw, 70px) }
-  .charge p { margin-top: 15px; font-size: clamp(16px, 3.8vw, 20px); max-width: 44ch; line-height: 1.4 }
+  .charge p { margin-top: 15px; max-width: 44ch; line-height: 1.4 }
   .charge-action button { width: 100% }
   .charge .cat { aspect-ratio: 1.24 }
   .charge figcaption { margin-top: 10px; font-size: clamp(12px, 3.4vw, 16px) }
@@ -185,10 +176,6 @@
 .charge[data-phase=flow] li:is(:nth-child(2),:nth-child(3)),
 .charge:is([data-phase=ready],[data-phase=pet]) li:nth-child(3) { color: var(--signal) }
 .charge[data-phase=pet] li:last-child { color: #a5500a }
-#indicator { max-width: 545px; margin-block: 18px 4px }
-#indicator .switch { flex-wrap: wrap }
-#indicator .switch button { padding-inline: clamp(8px,2.4vw,16px); font-size: clamp(14px,3.8vw,16px) }
-#indicator [role=status] { min-height: 0 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   .charge-path { position: relative; font-size: clamp(11px,3.25vw,16px); padding-top: 20px }
   .charge-path li, .charge-path li:not(:last-child) { position: relative; flex: none; flex-direction: column; gap: 5px }
@@ -318,19 +305,34 @@
 .room-copy .cell { width: 1.3em; height: 1.3em; vertical-align: -.3em; stroke-width: 1.85 }
 @media (prefers-reduced-motion: no-preference) {
   .room-scene:has([data-film=chase]) .cell { --level: .12 }
-  .room-scene.storing .cell { --level: 1; transition: --level 3s .35s ease-out }
+  .room-scene.storing .cell { --level: 1; transition: none }
+  .room-stage:has(.room-play.playing) .room-scene.storing:not([aria-hidden=true]) .cell { transition: --level 3s .35s ease-out }
 }
 .room .room-tools { z-index: 3 }
 .room-tools .switch { position: relative; background: #120c0659; border-radius: var(--pill); --muted: #fff }
-.room-tools .switch.has-highlight button { background: transparent; color: white; scale: 1 }
-.chapter-highlight {
-  position: absolute; top: 0; bottom: 0; overflow: hidden; border-radius: var(--pill);
-  pointer-events: none; user-select: none; background: #fffcf6; color: var(--ink);
-  --travel: .38s cubic-bezier(.22,.85,.25,1);
-  transition: left var(--travel), width var(--travel);
+.room-tools .switch.has-highlight, .chapter-labels {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0;
 }
-.chapter-labels { position: absolute; inset: 0; transition: transform var(--travel) }
-.chapter-labels span { position: absolute; inset-block: 0; display: grid; place-items: center }
+.room-tools .switch.has-highlight button {
+  width: clamp(56px, 17vw, 82px);
+  width: round(nearest, clamp(56px, 17vw, 82px), 1px);
+  padding-inline: 0; background: transparent; color: white; scale: 1;
+}
+.chapter-highlight {
+  position: absolute; inset: 0 auto 0 0; width: calc(100% / var(--count));
+  overflow: hidden; border-radius: var(--pill);
+  pointer-events: none; user-select: none; background: #fffcf6; color: var(--ink);
+  --chapter: 0; --travel: .32s var(--ease-out);
+  transform: translateX(calc(var(--chapter) * 100%));
+  transition: transform var(--travel);
+}
+/* Equal columns let the labels counter the moving clip without reflow. */
+.chapter-labels {
+  height: 100%; width: calc(var(--count) * 100%);
+  transform: translateX(calc(var(--chapter) * -100% / var(--count)));
+  transition: transform var(--travel);
+}
+.chapter-labels span { display: grid; place-items: center }
 .room-tools .switch.has-highlight button { transition: background-color .18s, translate .18s }
 .room-tools .switch button:active { translate: 0 1px }
 @media (hover: hover) {
@@ -341,7 +343,7 @@
 }
 @media (max-width: 365px) {
   .room .room-tools .switch { gap: 0 }
-  .room .room-tools .switch button { padding-inline: 8px }
+  .room .room-tools .switch:not(.has-highlight) button { padding-inline: 8px }
 }
 
 /* The same views are used for all four colours, including in the basket. */
@@ -376,7 +378,7 @@
 
 /* Keep the edge of the next toy visible without clipping the page. */
 .accessories {
-  --side: calc(var(--gutter) + 2vw);
+  --side: var(--gutter);
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center; gap: clamp(32px,3vw,60px) 28px;
   padding-inline: 0;
@@ -396,40 +398,91 @@
   scrollbar-width: none;
 }
 .accessory-list::-webkit-scrollbar { display: none }
-.accessory-list button {
-  scroll-snap-align: start; display: grid; grid-template-columns: 1fr 36px;
-  grid-template-rows: auto 1fr; align-items: start; padding: 0; border-top: 0;
-  gap: clamp(16px,1.6vw,32px) 12px; outline-offset: -2px;
+/* The whole card toggles the toy. Reserve the same space in every state. */
+#toys button {
+  --inset: clamp(18px, 1.85vw, 34px);
+  --control: clamp(38px, 2.85vw, 46px);
+  --gap: clamp(12px, 1.15vw, 22px);
+  scroll-snap-align: start; position: relative; display: flex; flex-direction: column;
+  align-items: stretch; justify-content: flex-start; gap: 0;
+  min-width: 0; padding: 0 var(--inset) var(--gap);
+  text-align: left; letter-spacing: -.023em; background: #f7f5f0;
+  border: 0; border-radius: var(--media-radius);
+  box-shadow: inset 0 0 0 1px transparent;
+  transition: background-color .16s, box-shadow .16s;
 }
-.accessory-list button:last-child { scroll-snap-align: end }
-.accessory-list img {
-  grid-column: 1 / -1; aspect-ratio: 1.44; object-fit: contain; background: #f7f5f0;
-  padding: 4%; transition: background-color .18s;
+#toys button:last-child { scroll-snap-align: end }
+#toys img {
+  width: 100%; height: auto; aspect-ratio: 1.32; padding: 0;
+  object-fit: contain; background: none; pointer-events: none; translate: 0 4%;
 }
-.accessory-list span { line-height: 1.2; font-size: clamp(21px,1.9vw,34px) }
-.accessory-list small { max-width: 34ch; font-size: clamp(15px,1.15vw,19px); margin-top: 9px }
-.accessory-list button::before,.accessory-list button::after {
-  grid-area: 2 / 2; position: relative; justify-self: center;
+#toys button > span {
+  flex: 1; display: flex; flex-direction: column; line-height: 1.2;
+  font-size: clamp(19px,1.67vw,30px);
 }
-.accessory-list button::before { top: -3px }
-.accessory-list button::after { top: 6px }
-.accessory-list button[aria-pressed=true]::after { color: white }
-.accessory-list button[aria-pressed=true]::before { background: var(--ink) }
+#toys .toy-name { font-size: inherit; text-wrap: balance }
+#toys small {
+  display: block; max-width: 34ch; margin: 8px 0 var(--gap);
+  font-size: clamp(15px,1.12vw,19px); line-height: 1.4; letter-spacing: 0;
+  text-wrap: pretty; color: var(--muted);
+}
+#toys .price {
+  display: flex; align-items: center; margin-top: auto;
+  border-top: 1px solid #14141421; padding-top: var(--gap);
+  min-height: calc(1px + var(--control) + var(--gap));
+}
+#toys .toy-toggle {
+  position: absolute; bottom: var(--gap); right: var(--inset);
+  width: var(--control); height: var(--control); padding: 9px;
+  background: var(--paper); color: var(--ink); border-radius: 50%;
+  fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  transition: color .15s, background-color .15s, scale .12s var(--ease-out);
+}
+#toys .toy-toggle path {
+  transform-origin: center;
+  transition: opacity .15s, scale .2s var(--ease-out), filter .18s;
+}
+#toys [aria-pressed=false] .check, #toys [aria-pressed=true] .plus {
+  opacity: 0; scale: .25; filter: blur(4px);
+}
+#toys button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ink) }
+#toys [aria-pressed=true] .toy-toggle { background: var(--ink); color: var(--paper) }
+#toys button:focus-visible { outline: none; background: #efece5 }
+#toys button:focus-visible .toy-toggle { outline: 2px solid var(--ink); outline-offset: 3px }
+#toys button:active { scale: 1 }
+@media (hover: hover) and (pointer: fine) {
+  #toys button:hover { background: #f1eee7 }
+  #toys button[aria-pressed=false]:hover { box-shadow: inset 0 0 0 1px #1414143d }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-reduced) #toys button:active .toy-toggle { scale: .96 }
+}
+@media (forced-colors: active) {
+  #toys button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px }
+  #toys button:focus-visible { outline: 3px dashed ButtonText; outline-offset: -6px }
+}
+@media (max-width: 900px) {
+  #toys img { aspect-ratio: 1.17 }
+  #toys button > span { font-size: clamp(19px,5.25vw,24px) }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  #modules { padding-block: 32px; gap: 16px 8px }
+  #toys img { aspect-ratio: 1.36 }
+}
+@media (min-width: 901px) {
+  .accessories { grid-template-columns: 1fr auto; padding-inline: var(--side) }
+  .accessories h2 { margin-left: 0 }
+  .accessory-controls { display: none }
+  .accessory-list { grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0,1fr)); padding: 0; scroll-snap-type: none }
+}
 @media (hover: hover) {
-  .accessory-list button:hover img { background: #f1eee7 }
   .accessory-controls button:enabled:hover { background: #e5e5e6 }
 }
 @media (max-width: 900px) {
   .accessories { --side: var(--gutter); grid-template-columns: minmax(0, 1fr) auto; gap: 26px 8px }
   .accessories .button { grid-column: 1 / -1; grid-row: 3; margin-inline: var(--side); width: auto }
   .accessory-list { grid-auto-columns: min(86%, 410px) }
-  .accessory-list img { aspect-ratio: 1.15 }
-  .accessory-list span { font-size: clamp(19px,5.25vw,24px) }
-  .accessory-list small { font-size: 15px; margin-top: 7px }
   .accessory-controls button { width: 44px; height: 44px }
-}
-@media (max-width: 380px) {
-  .accessories h2 { font-size: 39px }
 }
 
 /* The same single power control as in the opening film. */
@@ -439,10 +492,10 @@
   background: var(--paper); display: grid; grid-template-columns: 42% 58%; align-items: center;
   --phone: clamp(170px, 17.4vw, 356px);
 }
-.play-copy { padding: 6vw 10.5vw 6vw calc(var(--gutter) + 2vw) }
+.play-copy { padding: 6vw 10.5vw 6vw var(--gutter) }
 .phone-brand { text-transform: uppercase; letter-spacing: .11em; font-weight: 500 }
-.play-copy h2 { font-size: clamp(40px, 4.65vw, 94px); margin-bottom: .4em }
-.play-copy p { color: #514e49; line-height: 1.48; font-size: clamp(16px,1.32vw,23px); max-width: 30ch }
+.play-copy h2 { margin-bottom: .4em }
+.play-copy p { color: var(--muted); line-height: 1.48; font-size: var(--section-copy); max-width: 30ch }
 .play-screen { position: relative; height: 100%; min-height: calc(var(--phone) * 2.64); background: #4a2d18 }
 .play-screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 54% center }
 .handset {
@@ -479,8 +532,8 @@
   mask: radial-gradient(transparent 48%,black 53%,transparent 68%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .play-demo:not([data-state]) #power::before { animation: power-glow 2.8s ease-in-out infinite }
-  .play-demo:not([data-state]) #power::after { animation: power-rays 2.8s ease-in-out infinite }
+  .play-demo:not([data-state]) #power.in-view::before { animation: power-glow 2.8s ease-in-out infinite }
+  .play-demo:not([data-state]) #power.in-view::after { animation: power-rays 2.8s ease-in-out infinite }
 }
 @keyframes power-glow {
   0%,100% { opacity: .38; transform: scale(.88) }
@@ -503,9 +556,8 @@
 [data-state=done] .play-again { display: block }
 [data-state=done] .phone-status { pointer-events: none }
 @media (max-width: 900px) {
-  .play-demo { display: block; padding: 46px 0 0; --phone: clamp(124px, 30vw, 200px) }
+  .play-demo { display: block; padding: var(--section-gap) 0 0; --phone: clamp(124px, 30vw, 200px) }
   .play-copy { padding: 0 var(--gutter) 32px }
-  .play-copy h2 { font-size: clamp(37px,9vw,64px) }
   .play-copy p { max-width: 42ch }
   .play-screen { min-height: calc(var(--phone) * 2.55) }
   .play-screen video { left: 16%; width: 84%; object-position: 69% center }

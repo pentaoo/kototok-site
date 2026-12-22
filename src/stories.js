@@ -41,6 +41,8 @@
     const onCat = event.currentTarget === photo && x > .54 && y > .08 && x < .96 && y < .67;
     spark.setAttribute('transform', onCat
       ? 'translate(' + 1536 * x + ' ' + 1024 * y + ')' : 'translate(1321 358)');
+    // The second pose has three seconds to load during the discharge.
+    photo.classList.add('touched');
     show('spark');
     setTimeout(() => show('flow'), 600);
     setTimeout(() => show('ready'), 3000);
@@ -102,18 +104,28 @@
   layerLayout.observe(guides);
   layerLayout.observe(detail.querySelector('.detail-layers'));
   detail.addEventListener('loadedmetadata', alignLayers, true);
-  detail.addEventListener('sv:progress', event => {
-    const p = event.detail.smooth;
+  // A seek can wait on a byte range. Keep the caption on the displayed frame.
+  function syncCaption({ target: film }) {
+    if (!film.duration || film.seeking) return;
+    const p = film.currentTime / film.duration;
     const beat = p < .255 ? 'pile' : p < .505 ? 'edge' : p < .86 ? 'heat' : 'layers';
     if (detail.dataset.beat !== beat) detail.dataset.beat = beat;
-  });
+  }
+  detail.addEventListener('loadeddata', syncCaption, true);
+  detail.addEventListener('seeked', syncCaption, true);
   new IntersectionObserver(entries => {
     inView = entries[entries.length - 1].intersectionRatio >= .98;
   }, {threshold: .98}).observe(stage);
 
   function update() {
     detail.classList.toggle('sv-static', motion.matches);
-    if (!motion.matches && !detail.scrollVideo) detail.scrollVideo = new window.ScrollVideo(detail);
+    if (!motion.matches) {
+      if (!detail.scrollVideo) detail.scrollVideo = new window.ScrollVideo(detail);
+      else {
+        detail.scrollVideo.measure();
+        detail.scrollVideo.start();
+      }
+    }
     // Let the neighbouring stages finish their own layout changes first.
     if (inView) requestAnimationFrame(() => detail.scrollIntoView({behavior: 'instant'}));
   }
@@ -124,6 +136,7 @@
 // The phone controls the footage beside it. Nothing plays until the visitor asks.
 (() => {
   const block = document.querySelector('#play');
+  if (!block) return;
   const power = block.querySelector('#power');
   const status = block.querySelector('.phone-status');
   const video = block.querySelector('#hunt');
@@ -155,6 +168,7 @@
   };
   power.addEventListener('click', () => {
     if (!video.paused || block.dataset.state === 'loading') return pause();
+    playHere();
     if (!video.src || video.error) video.src = video.dataset.src;
     if (video.ended) video.currentTime = 0;
     show('loading');
@@ -165,14 +179,13 @@
   video.addEventListener('playing', () => show('running'));
   video.addEventListener('ended', () => show('done'));
   video.addEventListener('error', () => show('error'));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-  new IntersectionObserver(entries => {
-    if (!entries[entries.length - 1].isIntersecting) pause();
-  }).observe(video);
+  // Pause under dialogs and in background tabs too. Resume only on a deliberate tap.
+  const playHere = watchAutoplay(video, (_, allowed) => { if (!allowed) pause(); });
 })();
 
 (() => {
   const track = document.querySelector('#toys');
+  if (!track) return;
   const cards = [...track.children];
   const [previous, next] = document.querySelectorAll('.accessory-controls button');
   const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');

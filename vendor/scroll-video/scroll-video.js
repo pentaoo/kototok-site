@@ -26,6 +26,8 @@
  * data-reduced "static": com prefers-reduced-motion o vídeo não carrega e o section ganha .sv-static
  *              (a página mostra a versão estática).
  * data-stream  usa HTTP Range e troca a fonte ao girar a tela, se houver data-src-mobile.
+ * data-fps     taxa de quadros do MP4 (opcional, para vídeo com taxa constante).
+ * data-css-progress="false" desativa --p quando o CSS não usa o progresso.
  * Um .sv-frame dentro do .sv-sticky recebe o vídeo (para a página mover/recortar o quadro).
  * data-alpha   "stacked": vídeo com transparência gerado pelo engine/make-alpha.mjs (cor em cima,
  *              máscara embaixo). Vira um <canvas class="sv-media sv-alpha"> por cima da página; a capa
@@ -41,14 +43,17 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
   class ScrollVideo {
-    constructor(el, { progressOnly = false } = {}) {
+    constructor(el, { progressOnly = false, autoFinish = null } = {}) {
       this.el = el;
       const d = el.dataset;
       this.smooth = parseFloat(d.smooth || '0.22');
       this.once = el.hasAttribute('data-sv-once');
+      this.autoFinish = this.once && autoFinish;
       this.snap = parseFloat(d.snap || '0.3');
       this.fit = d.fit || 'cover';
       this.streamUntil = Number(d.streamUntil) || Infinity;
+      this.fps = Number(d.fps) || 0;
+      this.cssProgress = d.cssProgress !== 'false';
       this.map = (d.timemap || '0:0,1:1').split(',').map((pt) => pt.split(':').map(Number)).sort((a, b) => a[0] - b[0]);
       if (d.reduced === 'static' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.classList.add('sv-static'); return;
@@ -116,7 +121,7 @@
       if (this.once && p < this.progress) return;
       if (p === this.progress && !this.fresh) return;
       this.progress = p;
-      this.el.style.setProperty('--p', p.toFixed(4));
+      if (this.cssProgress) this.el.style.setProperty('--p', p.toFixed(4));
       for (const s of this.steps) {
         const sp = (p - s.from) / (s.to - s.from);
         const on = sp >= 0 && sp <= 1;
@@ -160,11 +165,24 @@
     }
 
     // Uma só fonte de verdade: o progresso suavizado (sp). Tempo do vídeo e geometria saem dele.
-    tick() {
+    tick(now) {
       this.raf = 0;
-      const diff = this.progress - this.sp;
-      if (this.fresh || Math.abs(diff) > this.snap || Math.abs(diff) < 0.00015) this.sp = this.progress;
-      else this.sp += diff * this.smooth;
+      if (this.el.classList.contains('sv-static')) return;
+      // Once launched, play at a fixed pace even during inertial scrolling.
+      // Crossing the whole section (including a skip or link) still wins.
+      let target = this.progress;
+      if (this.autoFinish && target >= this.autoFinish.from) {
+        const { from, ms } = this.autoFinish;
+        this.releasedAt ??= now;
+        const t = (now - this.releasedAt) / ms;
+        target = (1 - target) * this.span <= 1 || t >= 1 ? 1 : from + (1 - from) * t;
+        if (target < 1) this.start();
+      }
+      const diff = target - this.sp;
+      // Match the 60 Hz easing curve on high refresh displays and slower decoders.
+      const frames = this.lastTick ? clamp((now - this.lastTick) * .06, .25, 3) : 1;
+      if (this.fresh || Math.abs(diff) > this.snap || Math.abs(diff) < 0.00015) this.sp = target;
+      else this.sp += diff * (1 - (1 - this.smooth) ** frames);
       this.fresh = false;
       if (this.loadNearby && this.sp < this.streamUntil) this.loadNearby();
       const mapped = this.timeAt(this.sp);
@@ -174,7 +192,9 @@
       this.el.dispatchEvent(new CustomEvent('sv:progress', {
         detail: { progress: this.progress, smooth: this.sp, time: this.video ? this.current : mapped, duration: this.duration || 1 },
       }));
-      if ((this.sp !== this.progress || this.pending) && this.visible) this.start();
+      // seeked wakes us for a pending frame. Don't poll a blocked decoder.
+      this.lastTick = this.sp !== target && this.visible ? now : 0;
+      if (this.lastTick) this.start();
     }
 
     /* ---------------------------------- VÍDEO ---------------------------------- */
@@ -219,20 +239,15 @@
       const load = () => {
         io.disconnect();
         this.loadNearby = null;
-        if (stream && !mount()) return;
+        if (stream && !v.parentNode && !mount()) return;
         // HTTP range requests let the browser show frames before the full
         // download. Keep the offline pack's embedded Blob for file:// origins.
         if (responsiveStream && location.protocol !== 'file:') {
-          // A portrait crop can lose the entire edge when rotated to landscape.
-          // The metadata callback seeks the replacement to the same scroll position.
-          const select = () => {
-            this.duration = 0;
-            this.el.classList.remove('is-ready');
-            v.src = this.portrait?.matches ? this.el.dataset.srcMobile : this.el.dataset.src;
-          };
-          if (this.portrait?.addEventListener) this.portrait.addEventListener('change', select);
-          else this.portrait?.addListener(select);
-          select();
+          const file = this.portrait?.matches ? this.el.dataset.srcMobile : this.el.dataset.src;
+          if (v.getAttribute('src') === file) return;
+          this.duration = 0;
+          this.el.classList.remove('is-ready');
+          v.src = file;
         } else if (stream && location.protocol !== 'file:') v.src = src;
         else this.fetchVideo(src);
       };
@@ -241,6 +256,12 @@
         if (this.loadNearby) this.start();
       }, { rootMargin: this.el.dataset.preloadMargin || '150% 0px' });
       io.observe(this.el);
+      if (responsiveStream && this.portrait && location.protocol !== 'file:') {
+        // A rotation below the film shouldn't download another crop until we return.
+        const recheck = () => io.observe(this.el);
+        if (this.portrait.addEventListener) this.portrait.addEventListener('change', recheck);
+        else this.portrait.addListener(recheck);
+      }
     }
 
     /* ------------------------- VÍDEO COM TRANSPARÊNCIA ------------------------- */
@@ -323,7 +344,11 @@
       const t = clamp(this.current, 0, this.duration);
       if (v.seeking) { this.pending = true; return; }   // nunca empilha buscas
       this.pending = false;
-      if (Math.abs(v.currentTime - t) > 1 / 120) v.currentTime = t;
+      if (this.fps) {
+        // Aim inside the frame, away from timestamp rounding at frame boundaries.
+        const frame = Math.floor(t * this.fps);
+        if (frame !== Math.floor(v.currentTime * this.fps)) v.currentTime = (frame + .5) / this.fps;
+      } else if (Math.abs(v.currentTime - t) > 1 / 120) v.currentTime = t;
     }
 
     /* --------------------------------- QUADROS --------------------------------- */

@@ -1,14 +1,26 @@
-// Millimetres on the rug, fractions of the view on the studio floor.
+const KIT_HOME = { pitch: 1.04, yaw: -.15, zoom: 1, panX: 0, panY: 0 };
+
 // The turntable rotates around the rug normal before tilting towards the viewer.
-function kitLayout(pose, w, h, round, ready) {
-  const { width, length, zoom } = pose;
-  const yaw = ready ? pose.yaw : 0;
-  const pitch = ready ? pose.pitch : 0;
+function kitProjection(width, length, round, yaw, pitch) {
   const c = Math.cos(yaw), s = Math.sin(yaw), tilt = Math.cos(pitch);
   const across = round ? width : Math.abs(width * c) + Math.abs(length * s);
   const deep = round ? length : Math.abs(length * c) + Math.abs(width * s);
-  const along = Math.abs(tilt) * deep;
-  const scale = Math.min(w * .95 / across, h / Math.max(500, along + 54));
+  return { c, s, tilt, across, along: Math.abs(tilt) * deep };
+}
+
+// Millimetres on the rug, fractions of the view on the studio floor.
+function kitLayout(pose, w, h, round, ready, stage = { w, h }) {
+  const { width, length, zoom } = pose;
+  const projection = kitProjection(width, length, round, ready ? pose.yaw : 0, ready ? pose.pitch : 0);
+  const { c, s, tilt, across, along } = projection;
+  // Use the live silhouette for hit testing and a fixed orientation for framing.
+  const base = ready ? kitProjection(width, length, round, KIT_HOME.yaw, KIT_HOME.pitch) : projection;
+  const fit = .9 * Math.min(w * .95 / base.across, h / Math.max(500, base.along + 54));
+  // Fit a full turn at the opening pitch. At steeper viewing angles the
+  // projection can extend vertically without pulling the camera away.
+  const span = round ? width : Math.hypot(width, length);
+  const turnFit = .98 * Math.min(stage.w, stage.h / base.tilt) / span;
+  const scale = ready ? Math.min(fit, turnFit) : fit;
   const cx = w / 2;
   const cy = h / 2;
   const centerX = cx + pose.panX * w;
@@ -50,7 +62,7 @@ function stepKitFall(piece, layout, pose, dt, bottom, size) {
   const { w, h, scale, s, c, tilt } = layout;
   const fall = piece.fall;
   if (piece.position.u != null) {
-    const gravity = 9810 * Math.sin(1.04 - pose.pitch);
+    const gravity = 9810 * Math.sin(KIT_HOME.pitch - pose.pitch);
     fall.speed += Math.max(1800, gravity - 1850) * dt;
     const travel = fall.speed * dt;
     piece.position.u -= s * travel / pose.width;

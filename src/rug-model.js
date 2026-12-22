@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import { makeCat } from './kit-cat.js?v=cat-detail';
+import { makeCat } from './kit-cat.js?v=cat-coats';
 import { cornerRadius, fabricSurface, makeFabric } from '../output/mobile-rugs/models/fabric.js?v=mobile-fan';
 import { buildParts, lightScene, tonePart } from '../output/mobile-rugs/models/parts.js';
 
@@ -46,7 +46,13 @@ export function createRugModel(view, portrait, catYaw, onLoss, onRestore) {
   if (!gl) return null;
   const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
   canvas.setAttribute('aria-hidden', 'true');
-  canvas.addEventListener('webglcontextlost', onLoss);
+  canvas.addEventListener('webglcontextlost', () => {
+    // A later colour switch must not dispose buffers from the lost context.
+    clearFabric();
+    surface = null;
+    fit = null;
+    onLoss();
+  });
   canvas.addEventListener('webglcontextrestored', onRestore);
   view.append(canvas);
 
@@ -58,7 +64,7 @@ export function createRugModel(view, portrait, catYaw, onLoss, onRestore) {
   const fabric = new T.Group();
   rug.add(fabric);
   scene.add(rug);
-  const { cat, setDetail } = makeCat(portrait);
+  const { cat, setDetail, setCoat } = makeCat(portrait);
   cat.rotation.z = catYaw;
   const parts = { cat: new T.Group() };
   parts.cat.add(cat);
@@ -67,18 +73,23 @@ export function createRugModel(view, portrait, catYaw, onLoss, onRestore) {
   let surface, fit, round;
   let lastWidth, lastLength, lastRadius;
 
-  function configure(kit, image) {
+  function clearFabric() {
+    for (const mesh of fabric.children) {
+      mesh.geometry.dispose();
+      mesh.material.map?.dispose();
+      mesh.material.normalMap?.dispose();
+      mesh.material.dispose();
+    }
+    fabric.clear();
+  }
+
+  function configure(kit, image, coat) {
     round = kit.shape === 'round';
     if (surface?.color !== kit.color || surface.pile !== kit.pile) {
       // Only a material change needs new textures. Size drags reuse the existing mesh.
+      setCoat(coat);
       surface = fabricSurface(image, kit.color, kit.pile, surface);
-      for (const mesh of fabric.children) {
-        mesh.geometry.dispose();
-        mesh.material.map?.dispose();
-        mesh.material.normalMap?.dispose();
-        mesh.material.dispose();
-      }
-      fabric.clear();
+      clearFabric();
       fit = makeFabric(fabric, surface);
       finishPile(fabric.getObjectByName('Pile').material, surface, boundsMM);
       lastWidth = null;

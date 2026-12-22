@@ -9,11 +9,17 @@
   const photoFan = !!mobileSource && matchMedia(mobileSource.media).matches;
   const choices = selection.querySelectorAll('[data-rug]');
   section.classList.toggle('photo-fan', photoFan);
-  const duration = 166 / 24;
-  const centerStart = (31 - 1) / 24;
+  const frameCount = 166;
   const rowFrame = 142 - 1;
-  const rowTime = rowFrame / 24;
-  const rowProgress = rowTime / duration;
+  const take = new URLSearchParams(location.search).get('fan');
+  const alternate = !still && (take === 'arc' || take === 'wave');
+  if (alternate) {
+    section.dataset.src = `./assets/kototok/rug-fan/${take}.mp4`;
+    section.dataset.poster = `./assets/kototok/rug-fan/${take}.webp`;
+    section.dataset.fps = '60';
+    section.dataset.timemap = '0:0,0.08:0.028,1:1';
+  }
+  const autoFinish = { from: .08, ms: alternate ? (take === 'arc' ? 1380 : 1540) : 1480 };
   let focusOnArrival = false;
   let videoFailed = false;
   let finished = false;
@@ -43,8 +49,9 @@
     controls.hidden = visible;
   }
 
+  const clamp = t => Math.max(0, Math.min(1, t));
   function ease(t) {
-    const value = Math.max(0, Math.min(1, t));
+    const value = clamp(t);
     return value * value * (3 - 2 * value);
   }
 
@@ -78,6 +85,46 @@
     });
   }
 
+  function dropFan(frame) {
+    // The camera pulls back as the rugs turn. Lift the fan into the throw,
+    // then let gravity carry the already separated colours to the surface.
+    const peak = 88, impact = 124;
+    const descent = clamp((frame - peak) / (impact - peak));
+    // Accelerate through the arc, then ease the last few centimetres.
+    const fall = descent ** 3 * (4 - 3 * descent);
+    const air = ease((frame - 34) / 54) * (1 - fall);
+    const rebound = clamp((frame - impact) / (rowFrame - impact));
+    const bounce = 16 * rebound ** 2 * (1 - rebound) ** 2;
+    const launch = ease((frame - 12) / 16) * (1 - ease((frame - 46) / 34));
+    const tilt = 18 * (1 - ease((frame - 12) / 22)) + 26 * air - 1.5 * bounce;
+    section.style.setProperty('--fan-air', String(air));
+    section.style.setProperty('--fan-fall', String(fall));
+    section.style.setProperty('--fan-tilt', `${tilt}deg`);
+    section.style.setProperty('--fan-y', `${6 * launch - 10 * air - .75 * bounce}%`);
+    section.style.setProperty('--fan-settle', String(ease((frame - 85) / (impact - 85))));
+  }
+
+  function flyRugs(t) {
+    const carousel = section.classList.contains('mobile');
+    const center = ease((t - (photoFan ? .12 : .55)) / .32);
+    section.style.setProperty('--fan-intro-opacity', String(1 - ease(t / .24)));
+    section.style.setProperty('--fan-fall', String(ease(t / .44)));
+    if (!photoFan) {
+      section.style.setProperty('--fan-media-y', `${100 - 50 * center}%`);
+      return;
+    }
+    section.style.setProperty('--fan-settle', String(ease((t - .55) / .4)));
+    selection.style.setProperty('--fan-drop', String((1 - center) / 3));
+    choices.forEach((choice, index) => {
+      const i = carousel ? Number(choice.style.getPropertyValue('--slot')) : index;
+      const pose = rugFlight(take, i, t);
+      const dx = (pose.x - (i - 1.5) * .69) / (carousel ? .62 : .69);
+      const dy = (.19 - pose.y) / .93;
+      choice.style.transform = `translate(${dx * 100}%, ${dy * 100}%) rotate(${-pose.yaw}deg)
+        rotateX(${-pose.pitch}deg) rotateY(${-pose.roll}deg) scale(${pose.scale})`;
+    });
+  }
+
   function showStill() {
     section.classList.add('sv-static');
     if (still) still.hidden = false;
@@ -95,10 +142,8 @@
   function finishFan() {
     // Remove only the distance already traversed. Keep the rest of a wheel
     // gesture and preserve the destination of jumps to later sections.
-    const { top, bottom } = section.getBoundingClientRect();
-    const distance = bottom <= innerHeight + 1
-      ? section.scrollVideo.span
-      : Math.min(-top, rowProgress * section.scrollVideo.span);
+    const { top } = section.getBoundingClientRect();
+    const distance = Math.max(0, Math.min(-top, section.scrollVideo.span));
     const position = scrollY - distance;
     settleRow();
     section.scrollVideo.finish();
@@ -106,20 +151,13 @@
     scrollTo({ top: position, behavior: 'instant' });
   }
 
-  function syncFrame(time) {
-    if (finished || time == null || section.classList.contains('sv-static')) return;
-    // The landing's final row is made of independent renders. Direct links and
-    // the skip button can show it even while the MP4 is still downloading.
-    const atRow = !still && section.scrollVideo?.sp >= rowProgress;
-    if (atRow) time = rowTime;
-    const center = ease((time - centerStart) / 1.04);
-    if (photoFan) spreadPhotos(time * 24 + 1, center);
+  function syncFrame(frame) {
+    const center = ease((frame - 30) / 25);
+    if (photoFan) spreadPhotos(frame + 1, center);
     else section.style.setProperty('--fan-media-y', `${100 - 50 * center}%`);
-    section.style.setProperty('--fan-intro-opacity', String(1 - ease((time - 0.43) / 0.8)));
-    // Let the film and the clickable row make room for the same title together.
-    if (!still) section.style.setProperty('--fan-settle', String(ease((time - rowTime + 1.15) / 1.15)));
-    showPicker(time >= rowTime);
-    if (atRow && section.scrollVideo.once) finishFan();
+    section.style.setProperty('--fan-intro-opacity', String(1 - ease((frame - 10) / 19)));
+    if (still) showPicker(frame >= rowFrame);
+    else dropFan(frame);
   }
 
   function updateMotion() {
@@ -143,12 +181,11 @@
     if (section.scrollVideo) {
       section.scrollVideo.measure();
       section.scrollVideo.start();
-      syncFrame(section.scrollVideo.video?.currentTime);
     } else {
       // The landing replaces the final part of the movie with real buttons.
       // A direct jump to that row needs neither the video nor a WebGL context.
-      if (!still) section.dataset.streamUntil = String(rowProgress);
-      section.scrollVideo = new window.ScrollVideo(section, { progressOnly: photoFan });
+      if (!still) section.dataset.streamUntil = '1';
+      section.scrollVideo = new window.ScrollVideo(section, { progressOnly: photoFan, autoFinish });
     }
   }
 
@@ -157,13 +194,18 @@
     videoFailed = true;
     showStill();
   }, { once: true });
-  section.addEventListener('loadeddata', event => syncFrame(event.target.currentTime), true);
-  section.addEventListener('seeked', event => syncFrame(event.target.currentTime), true);
-  if (!still) {
-    section.addEventListener('sv:progress', event => {
-      if (photoFan) return syncFrame(event.detail.time * duration);
-      const needsPicker = event.detail.smooth >= rowProgress;
-      if (needsPicker !== !selection.inert) syncFrame(section.scrollVideo?.video?.currentTime);
+  if (still) {
+    // The old 3D demo keeps its reversible movie and radio buttons.
+    for (const name of ['loadeddata', 'seeked']) section.addEventListener(name, event => {
+      if (!section.classList.contains('sv-static')) syncFrame(event.target.currentTime * 24);
+    }, true);
+  } else {
+    section.addEventListener('sv:progress', ({ detail }) => {
+      if (finished || section.classList.contains('sv-static')) return;
+      if (detail.smooth >= 1) return finishFan();
+      const t = detail.time / detail.duration;
+      if (alternate) flyRugs(t);
+      else syncFrame(t * frameCount);
     });
   }
   skip.addEventListener('click', () => {

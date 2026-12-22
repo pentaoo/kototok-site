@@ -1,18 +1,18 @@
 // The form, the top view and cart thumbnails share one centimetre-based specification.
-function createKitControls(form, saved, onEdit) {
+function createKitControls(form, saved, onEdit, onSizeDrag) {
   const toys = {
     chase: {
-      name: 'Круговая дорожка', option: 'Цвет мяча',
+      option: 'Цвет мяча',
       description: 'Кот подталкивает мяч лапой и ловит с другой стороны кольца.',
       tones: [['Терракота', '#e3673d'], ['Синий', '#557992'], ['Зелёный', '#758650']],
     },
     scratch: {
-      name: 'Когтеточка', option: 'Оплётка',
+      option: 'Оплётка',
       description: 'На изогнутой опоре кот может вытянуться во весь рост и поточить когти.',
       tones: [['Песочная', '#deb581'], ['Корица', '#9c613e'], ['Графит', '#70716e']],
     },
     tease: {
-      name: 'Подвесная игрушка', option: 'Цвет шарика',
+      option: 'Цвет шарика',
       description: 'Кот задевает шарик лапой, и гибкая дуга раскачивает его над ковром.',
       tones: [['Мандарин', '#ed8139'], ['Сирень', '#be85cc'], ['Мята', '#67a19e']],
     },
@@ -149,7 +149,7 @@ function createKitControls(form, saved, onEdit) {
   });
   // Measure from the start of each drag, so proportional edits never accumulate rounding error.
   const roundCm = value => Math.round(value * 10) / 10;
-  function resizeSide(input, start, delta, linked) {
+  function resizeSide(input, start, delta, linked, update = onEdit) {
     const side = input.name;
     const other = input === width ? 'lengthCm' : 'widthCm';
     const ratio = start[other] / start[side];
@@ -163,7 +163,7 @@ function createKitControls(form, saved, onEdit) {
     };
     if (spec.widthCm === next.widthCm && spec.lengthCm === next.lengthCm) return;
     setSize(next);
-    onEdit();
+    update();
   }
   function bindMeasure(input) {
     const label = input.parentElement;
@@ -192,12 +192,13 @@ function createKitControls(form, saved, onEdit) {
         label.classList.add('scrubbing');
         moved = true;
       }
-      resizeSide(input, drag.start, Math.round(dx / 2), drag.linked);
+      resizeSide(input, drag.start, Math.round(dx / 2), drag.linked, onSizeDrag);
     });
     label.addEventListener('lostpointercapture', event => {
       if (drag?.id !== event.pointerId) return;
       label.classList.remove('scrubbing');
       drag = null;
+      if (moved) onEdit();
     });
     label.addEventListener('click', event => {
       if (moved && event.detail) event.preventDefault();
@@ -278,7 +279,9 @@ function createKitControls(form, saved, onEdit) {
     const detail = card.querySelector('.kit-card');
     const toggle = card.querySelector('.add-one');
     detail.dataset.item = key;
-    detail.querySelector('span').textContent = toys[key].name;
+    const label = document.querySelector('[data-module=' + key + '] .toy-name');
+    toys[key].name = label.textContent;
+    detail.querySelector('span').replaceWith(label.cloneNode(true));
     detail.querySelector('.price').textContent = kitPrices.format(kitPrices.toys[key]);
     detail.addEventListener('click', () => edit(key));
     toggle.addEventListener('click', () => { input.checked = !input.checked; onEdit(); });
