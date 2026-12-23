@@ -8,6 +8,7 @@
   const gesture = block.querySelector('#gesture');
   const signal = block.querySelector('#signal-text');
   const spark = scene.querySelector('.spark');
+  const light = scene.querySelector('.paw-light');
   const states = {
     start: ['Погладить кота', 'Коснитесь кота', 'Заряд на шерсти'],
     spark: ['Проскочила искра', 'Заряд на шерсти', 'Искра!'],
@@ -39,8 +40,15 @@
     const x = (event.clientX - box.left) / box.width;
     const y = (event.clientY - box.top) / box.height;
     const onCat = event.currentTarget === photo && x > .54 && y > .08 && x < .96 && y < .67;
-    spark.setAttribute('transform', onCat
-      ? 'translate(' + 1536 * x + ' ' + 1024 * y + ')' : 'translate(1321 358)');
+    const sx = onCat ? 1536 * x : 1321;
+    const sy = onCat ? 1024 * y : 358;
+    spark.setAttribute('transform', `translate(${sx} ${sy})`);
+    // In «Детали» the glint starts at the spark and follows the foreleg.
+    // Use the same photo coordinates even when the lab switches mid-stroke.
+    if (light) {
+      const elbow = Math.min(1280, 930 + (755 - sy) * .9);
+      light.style.offsetPath = `path("M${sx} ${sy} Q${elbow} ${sy + (755 - sy) * .4} 935 755")`;
+    }
     // The second pose has three seconds to load during the discharge.
     photo.classList.add('touched');
     show('spark');

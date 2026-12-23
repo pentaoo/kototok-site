@@ -2,6 +2,8 @@
 function createKitView(dialog, preview, toyPreview) {
   const view = dialog.querySelector('#kit-view');
   const CAT_YAW = 1.03;
+  const TURN = 2 * Math.PI;
+  const SLIDE_ANGLE = .58;
   const cat = view.querySelector('.scale-cat');
   // The flat portrait and the 3D model always use the same coat for a rug.
   const coats = {
@@ -71,13 +73,13 @@ function createKitView(dialog, preview, toyPreview) {
     };
   }
 
-  function startSlide() {
+  function startSlide(direction) {
     recallMs = 0;
     for (const [key, piece] of Object.entries(pieces)) {
       if (key === dragging?.key || fallen.has(key)) continue;
       fallen.add(key);
       piece.position = { ...(piece.anchor || layout.initial(key)) };
-      piece.fall = { speed: 0, pitch: home.pitch, yaw: home.yaw };
+      piece.fall = { direction, speed: 0, pitch: home.pitch, yaw: home.yaw };
     }
   }
 
@@ -123,17 +125,19 @@ function createKitView(dialog, preview, toyPreview) {
     element.style.height = piece.height * zoom + 'px';
     element.style.left = screen.x + 'px';
     element.style.top = screen.y - lift * zoom + 'px';
-    // Do not let the tab sequence move into objects behind the options panel.
+    // Objects behind the rug or options panel must not intercept a new drag.
     const outside = screen.x < -canvas.x || screen.x > w + canvas.x ||
       screen.y < -canvas.y || screen.y > canvas.h - canvas.y;
-    element.toggleAttribute('inert', dropped || recallMs > 0 || outside && !held);
+    const behind = !free && layout.tilt < 0;
+    element.toggleAttribute('inert', dropped || recallMs > 0 || behind || outside && !held);
     if (recallMs > 0) {
       // A small overshoot as each 3D object settles on its own anchor.
       const t = recallMs / spawnDuration;
       return { ...anchor, factor: 1 - t * t * (2.2 * t - 1.2) };
     }
     if (!free) return anchor;
-    return { ...screen, pitch, yaw, held, factor: airborne ? unit / (scale * pose.zoom) : 1, lift: held && !motion.matches };
+    return { ...screen, pitch, yaw, held, behind: airborne && piece.fall.behind,
+      factor: airborne ? unit / (scale * pose.zoom) : 1, lift: held && !motion.matches };
   }
 
   function draw(dt = 0, active = false) {
@@ -165,6 +169,11 @@ function createKitView(dialog, preview, toyPreview) {
   }
   new ResizeObserver(measure).observe(view);
 
+  // Measure from level in the direction of travel, including turns skipped between frames.
+  function slideTurn(pitch, direction) {
+    return Math.ceil(((pitch - home.pitch) * direction - SLIDE_ANGLE) / TURN);
+  }
+
   function tick(time) {
     frame = 0;
     if (!dialog.open) return;
@@ -183,7 +192,10 @@ function createKitView(dialog, preview, toyPreview) {
         moving = true;
       }
     }
-    if (ready && previousPitch >= .46 && pose.pitch < .46) startSlide();
+    if (ready && !fallen.size && pose.pitch !== previousPitch) {
+      const direction = Math.sign(pose.pitch - previousPitch);
+      if (slideTurn(pose.pitch, direction) > slideTurn(previousPitch, direction)) startSlide(direction);
+    }
     recallMs = motion.matches ? 0 : Math.max(0, recallMs - elapsed);
     const animating = moving || recallMs > 0 || pose.zoom !== target.zoom ||
       Object.values(pieces).some(piece => piece.fall);
@@ -201,7 +213,7 @@ function createKitView(dialog, preview, toyPreview) {
     view.classList.toggle('has-model', ready);
     preview.tabIndex = 0;
     preview.title = ready
-      ? 'Тяните в стороны, чтобы повернуть ковёр. Потяните вниз, чтобы предметы соскользнули. Масштаб меняется колёсиком или двумя пальцами'
+      ? 'Тяните в любую сторону или нажимайте стрелки, чтобы вращать ковёр. При сильном наклоне к себе или от себя кот и игрушки соскользнут. Масштаб меняется колёсиком или двумя пальцами'
       : 'Приближайте колёсиком или двумя пальцами';
   }
 
@@ -241,7 +253,7 @@ function createKitView(dialog, preview, toyPreview) {
   async function load() {
     const photo = cat.querySelector('img');
     const [{ createRugModel }, portrait] = await Promise.all([
-      import('./rug-model.js?v=cat-coats'), readPortrait(photo),
+      import('./rug-model.js?v=two-edges'), readPortrait(photo),
     ]);
     model = createRugModel(view, portrait, CAT_YAW, () => {
       lost = true;
@@ -301,7 +313,7 @@ function createKitView(dialog, preview, toyPreview) {
   function rotate(yaw, pitch) {
     if (!ready) return;
     target.yaw = yaw;
-    target.pitch = clamp(pitch, -2.1, 1.48);
+    target.pitch = pitch;
     schedule();
   }
 
@@ -322,7 +334,10 @@ function createKitView(dialog, preview, toyPreview) {
       // Let the rug turn level before the pieces appear, using the same render loop.
       if (!motion.matches) recallMs = 180 + spawnDuration;
     }
-    pose.yaw -= Math.round((pose.yaw - target.yaw) / (2 * Math.PI)) * 2 * Math.PI;
+    // Return by the shortest arc, even after several full turns.
+    for (const axis of ['yaw', 'pitch']) {
+      pose[axis] -= Math.round((pose[axis] - target[axis]) / TURN) * TURN;
+    }
     updateZoomButtons();
     schedule();
   }

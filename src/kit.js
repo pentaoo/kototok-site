@@ -95,10 +95,6 @@ function createKitControls(form, saved, onEdit, onSizeDrag) {
     width.setAttribute('aria-label', name + ' в сантиметрах');
     length.disabled = round;
     length.parentElement.hidden = round;
-    for (const key of Object.keys(presets)) {
-      const label = form.querySelector('[name=rugSize][value=' + key + '] + span small');
-      label.textContent = dimensions({ ...presetFor(key), shape: spec.shape });
-    }
     setSize(size);
   }
   configureShape(spec);

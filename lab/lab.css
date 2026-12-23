@@ -10,6 +10,13 @@ body { display: grid; grid-template-rows: auto 1fr; height: 100vh; height: 100dv
 .brand span + span { color: var(--muted); border-left: 1px solid #ccc; padding-left: 14px }
 .styles { padding: 3px; background: var(--control-bg); border-radius: var(--pill) }
 .styles button { padding-inline: clamp(14px,1.5vw,28px); color: var(--muted) }
+.charge-tools .styles button { padding-inline: clamp(9px, calc(2.5vw - 16px), 24px) }
+@media (min-width: 961px) and (max-width: 1120px) {
+  .charge-tools { padding-inline: 16px; font-size: 14px }
+  .charge-tools .brand .wordmark { font-size: 15px }
+  .charge-tools .brand span + span, .charge-tools .views a span { display: none }
+  .charge-tools .views a { width: 44px; justify-content: center; padding: 0 }
+}
 .tools :is(button, a, select) { min-height: 44px }
 .tools :is(button, a, label):hover { color: black; background: #e7e7e7 }
 .tools button[aria-pressed=true] { background: var(--ink); color: white }

@@ -26,10 +26,7 @@
   color: var(--muted);
 }
 .charge-action { grid-area: action; align-self: start }
-.charge-action button {
-  min-width: 236px; width: auto; gap: 12px; padding-inline: 23px;
-  display: inline-flex; align-items: center; justify-content: center;
-}
+.charge-action button { min-width: 236px }
 .charge-action .icon { stroke-width: 1.5 }
 .charge-action :is(.again,.hand), #power path {
   transform-origin: center; transition: transform .24s cubic-bezier(.2,0,0,1), opacity .18s, filter .18s;
@@ -143,7 +140,7 @@
   .charge .cat { aspect-ratio: 1.5 }
   .charge figcaption { font-size: 12px; margin-top: 8px }
   .charge .signal svg { width: 26px }
-  .charge-action button { min-height: 44px; width: auto; padding-inline: 16px; min-width: 0 }
+  .charge-action button { width: auto; padding-inline: 16px; min-width: 0 }
   .charge .charge-path { padding-top: 12px; font-size: 13px }
   .charge .charge-path li:not(:last-child)::after { margin: 0 1.2vw }
   .charge .signal svg { display: none }
@@ -384,7 +381,6 @@
   padding-inline: 0;
 }
 .accessories h2 { margin-left: var(--side) }
-.accessories .button { gap: 20px; padding-inline: 25px }
 .accessory-controls { display: flex; gap: 8px; margin-right: var(--side) }
 .accessory-controls button {
   width: 44px; height: 44px; display: grid; place-items: center;
@@ -566,23 +562,10 @@
   .phone-status { font-size: 7.6cqw }
 }
 
-.film-picker { display: flex; width: fit-content; gap: 5px }
-.film-picker button {
-  display: grid; align-items: center; width: clamp(44px, 4vw, 72px); height: 44px;
-}
-.film-picker button::after {
-  content: ""; height: 4px; background: #fff7; border-radius: var(--pill);
-  box-shadow: 0 1px 5px #0001; transition: background-color .18s;
-}
-.film-picker button:is([aria-pressed=true],:hover)::after { background: white }
-@media (max-aspect-ratio: 9/10) {
-  .film-picker { margin-bottom: -5px }
-}
 @media (max-height: 640px) and (orientation: portrait) {
   .charge { gap: 12px; padding-block: 15px }
   .charge p { font-size: 15px; line-height: 1.32 }
   .charge .cat { aspect-ratio: 1.5 }
-  .charge-action button { min-height: 46px }
   .play-demo { padding-top: 21px; --phone: 108px }
   .play-copy { padding-bottom: 16px }
   .play-copy h2 { font-size: 9.5vw; margin-block: 10px }

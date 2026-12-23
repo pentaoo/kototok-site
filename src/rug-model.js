@@ -133,8 +133,9 @@ export function createRugModel(view, portrait, catYaw, onLoss, onRestore) {
       part.visible = !!place;
       if (!place) continue;
       if (place.u == null) {
-        // Orthographic projection keeps the size constant in front of the rug.
-        part.position.set((place.x - centerX) / scale, (centerY - place.y) / scale, place.held ? 4000 : 3400);
+        // A piece leaving the far edge falls behind the rug, without changing size.
+        const depth = place.behind ? -3400 : place.held ? 4000 : 3400;
+        part.position.set((place.x - centerX) / scale, (centerY - place.y) / scale, depth);
         part.rotation.set(-place.pitch, 0, place.yaw, 'XYZ');
       } else {
         part.position.set(place.u * width, place.v * length, 0).applyQuaternion(rug.quaternion);

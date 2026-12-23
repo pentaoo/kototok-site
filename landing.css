@@ -36,8 +36,18 @@ a,button,input,label,summary,[tabindex] { -webkit-tap-highlight-color: transpare
 button,fieldset,dialog { padding: 0; border: 0; font: inherit }
 button { background: none; cursor: pointer; transition: scale .15s var(--ease-out), color .16s, background-color .16s }
 /* The product photos and list rows keep their own shape. */
-:where(button:not(.rug-fan__choice, .kit-card, .room-window, [data-module]), .button, .choose, .try, .skip, #toast) {
+:where(button:not(.rug-fan__choice, .kit-card, .room-window, [data-module]), .skip, #toast) {
   border-radius: var(--pill);
+}
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  min-height: 52px; padding: 0 25px; border: 0; border-radius: var(--pill);
+  font: 400 16px/1.45 var(--sans); background: var(--ink); color: white;
+}
+.button:focus-visible { outline-color: var(--ink) }
+.hero-film .button:focus-visible { outline-color: white }
+@media (hover: hover) {
+  .button:hover { background-color: #000 }
 }
 :is(.cart-button, .menu, .cart-close, .cart-quantity button, .film-controls button, .down, .room-play) {
   border-radius: 50%;
@@ -68,7 +78,7 @@ header {
 }
 header.solid,header.open { background: white; color: var(--ink); box-shadow: 0 1px 0 rgb(0 0 0 / .09) }
 .wordmark { font: 500 24px/1 var(--sans); text-transform: uppercase; letter-spacing: .13em; justify-self: start }
-header .wordmark,nav,.actions,.choose,nav a,footer a { display: flex; align-items: center }
+header .wordmark,nav,.actions,nav a,footer a { display: flex; align-items: center }
 nav { gap: clamp(22px,2.7vw,52px) }
 header .wordmark,nav a,footer a { position: relative; min-height: 44px }
 nav a::after { content: ""; position: absolute; inset: auto 0 7px; height: 1px; background: currentColor; scale: 0 1; transform-origin: left; transition: scale .18s var(--ease-out) }
@@ -76,11 +86,8 @@ nav a[aria-current]::after { scale: 1 }
 .actions { justify-self: end; gap: 12px }
 header :is(.cart-button,.menu) { background-color: rgb(255 255 255 / .15) }
 header:is(.solid,.open) :is(.cart-button,.menu) { background-color: var(--control-bg) }
-.choose { gap: 18px; padding: 0 18px; min-height: 44px; border: 1px solid rgb(255 255 255 / .7); white-space: nowrap }
-.solid .choose,.open .choose { border-color: #222 }
-header.choose-filled .choose { background-color: var(--ink); border-color: var(--ink); color: white }
+.choose { white-space: nowrap }
 header:not(.open,.solid,.choose-filled) .choose { visibility: hidden }
-header:is(.solid,.open) .choose { outline-color: var(--ink) }
 .menu { display: none }
 .hero {
   position: relative; isolation: isolate; display: grid; color: white; background: #282828;
@@ -115,6 +122,8 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 .playing .play-icon::before, button:not(.playing) .play-icon::after { opacity: 0; transform: scale(.25); filter: blur(4px) }
 .hero-film {
   --bottom: max(28px, 4.5svh, env(safe-area-inset-bottom));
+  --thumb: clamp(72px,6vw,84px);
+  --reel: calc(2 * var(--thumb) + 10px);
   background: #19130f;
 }
 .hero-film .frames :is(video,img) { width: 100%; height: 100%; object-fit: cover; object-position: 54% 74% }
@@ -123,8 +132,8 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
     left: auto; width: 184svh; mask-image: linear-gradient(90deg, transparent, black 27%);
   }
 }
-.hero-film video { position: absolute; inset: 0; opacity: 0; transition: opacity .32s ease; pointer-events: none }
-.hero-film video.ready { opacity: 1 }
+.hero-film video { position: absolute; inset: 0; opacity: 0; pointer-events: none }
+.hero-film video.ready { opacity: 1; transition: opacity .2s var(--ease-out) }
 .hero-film::after {
   background: linear-gradient(#120c08a6, transparent 22%, transparent 66%, #10090387),
               linear-gradient(90deg, #110b07ad, #140d0855 34%, transparent 64%);
@@ -133,10 +142,15 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   font: 400 min(14vw,19svh,216px)/.84 "Hero Sans", var(--sans);
   width: min(43vw,3.4em); margin-left: -.045em; letter-spacing: -.047em;
 }
+.hero-film[data-film="palette"] .frames :is(video,img) { object-position: 76% center }
+@media (min-aspect-ratio: 9/10) {
+  .hero-film[data-film="palette"]::after {
+    background: linear-gradient(#120c08a6, transparent 23%, transparent 69%, #100903a6),
+                linear-gradient(90deg, #110b07c7, #140d0875 32%, transparent 63%);
+  }
+}
 .order {
-  display: inline-flex; align-items: center; gap: 15px; margin-top: clamp(20px,3.4svh,38px);
-  padding: 0 22px 0 16px; min-height: 56px; border-radius: var(--pill);
-  background: #fffcf6; color: #211a17; font-size: 16px; font-weight: 500;
+  margin-top: clamp(20px,3.4svh,38px);
   transition: background-color .16s, scale .15s var(--ease-out);
 }
 .order-swatches { display: flex; padding-left: 6px }
@@ -155,22 +169,30 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   .order:hover i:nth-child(3) { transform: translate(2px,-3px) }
   .order:hover i:last-child { transform: translateX(5px) rotate(12deg) }
 }
-.order:focus-visible { outline-color: white }
-.order:active { scale: .96 }
+:is(.order,.choose):active { scale: .96 }
 .order .icon,.choose .icon { transition: translate .24s cubic-bezier(.2,0,0,1) }
 @media (hover: hover) {
   :is(.order,.choose):hover .icon { translate: 2px 2px }
 }
-.film-controls,.down { position: absolute; bottom: var(--bottom); display: flex; align-items: center }
+.film-controls,.down,.film-picker { position: absolute; bottom: var(--bottom); display: flex; align-items: center }
+.film-picker { left: var(--gutter); gap: 10px }
+.film-picker button {
+  width: var(--thumb); height: 48px; padding: 3px; border-radius: 12px;
+  box-shadow: inset 0 0 0 1px #fff6; touch-action: manipulation;
+}
+.film-picker img { height: 100%; border-radius: 9px; object-fit: cover; opacity: .78 }
+.film-picker [aria-pressed="true"] { box-shadow: inset 0 0 0 2px white }
+.film-picker [aria-pressed="true"] img { opacity: 1 }
+@media (hover:hover) and (pointer:fine) {
+  .film-picker button:hover img { opacity: 1 }
+}
 .film-controls { right: var(--gutter); gap: 8px }
 .film-option {
   position: absolute; left: var(--gutter); top: calc(var(--header) + 10px);
-  min-height: 44px; padding: 0 18px; font-size: 15px; border-radius: var(--pill);
-  background: #1c1613bc; box-shadow: inset 0 0 0 1px #ffffff69;
 }
-.film-option:not([hidden]) + .film-option { top: calc(var(--header) + 62px) }
+.film-option:not([hidden]) + .film-option { top: calc(var(--header) + 70px) }
 #start-film::before {
-  content: ""; display: inline-block; margin-right: 10px; border: 5px solid transparent;
+  content: ""; border: 5px solid transparent;
   border-left: 8px solid; border-right: 0;
 }
 .film-controls > button {
@@ -178,8 +200,9 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   background: #130d081f; box-shadow: inset 0 0 0 1px #ffffff90;
 }
 .down { left: var(--gutter); gap: 10px; min-height: 48px; font-size: 15px; text-shadow: 0 1px 5px #1009038c }
+.film-picker:not([hidden]) ~ .down { left: calc(var(--gutter) + var(--reel) + 32px) }
 .down .icon { rotate: 90deg; transition: translate .22s }
-@media (max-width: 680px) { .hero-film .down { display: none } }
+@media (max-width: 940px) { .hero-film .down { display: none } }
 #story { position: relative }
 #story .play-icon { border: none; width: 100%; height: 100% }
 #restart { background: transparent; box-shadow: none }
@@ -207,9 +230,6 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   width: 28px; height: 44px; pointer-events: auto; touch-action: pan-y;
   background: none; box-shadow: none; color: white; scale: 1;
 }
-.film-scenes button:nth-child(-n+2) { width: min(28px, var(--half-gap) * 5) }
-.film-scenes button:first-child { --pin: 80% }
-.film-scenes button:nth-child(2) { --pin: 20% }
 .film-scenes button::before {
   content: ""; position: absolute; top: 50%; left: var(--pin); translate: -50% -50%;
   width: 2px; height: 11px; border-radius: 2px; background: white;
@@ -227,12 +247,20 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   .film-scenes:has(button:hover) button:not(:hover)::after { visibility: hidden }
   .film-scenes button:hover::before { height: 16px }
 }
-@media (max-aspect-ratio: 9/10) {
+@media (max-aspect-ratio: 9/10), (max-width: 740px) {
+  .hero-film { --thumb: clamp(50px,14vw,70px) }
+  .film-picker button { height: 44px }
+  .hero-film .film-controls { left: calc(var(--gutter) + var(--reel) + 14px); gap: 6px }
+  .film-controls > button { flex: none }
   .film-time { flex: 1; min-width: 0; gap: 10px }
   .film-track { flex: 1 }
 }
+@media (max-width: 530px) {
+  .film-time { margin-left: 0 }
+  .film-time > span { display: none }
+}
 @media (max-width: 365px) {
-  .film-time { gap: 6px; margin-left: 0 }
+  .film-scenes { display: none }
 }
 @media (max-aspect-ratio: 9/10) {
   .hero-film { --bottom: max(14px, 2.2svh, env(safe-area-inset-bottom)) }
@@ -241,23 +269,23 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   .hero-film .intro { position: absolute; inset: auto var(--gutter) calc(var(--bottom) + max(66px, 7.5svh + 6px)) }
   .hero-film h1 { width: auto; font-size: min(16.9vw,10svh); line-height: 1; letter-spacing: -.022em }
   .hero-film .intro p { max-width: 40ch; font-size: clamp(15px,3.85vw,18px); margin-top: 12px }
-  .hero-film .order { margin-top: 20px; min-height: 48px }
-  .hero-film .film-controls { left: var(--gutter); gap: 6px }
-  .film-controls > button { flex: none }
+  .hero-film .order { margin-top: 20px }
   .hero-film .down { display: none }
+  .hero-film[data-film="palette"] h1 { font-size: min(15.4vw,10svh) }
+  .hero-film[data-film="palette"] .frames :is(video,img) { object-position: 94% center }
   .hero-film::after { background: linear-gradient(#100903a6, transparent 22%,transparent 40%, #19130fba 66%, #19130f 81%) }
 }
 @media (max-height: 690px) and (orientation: portrait) {
   .hero-film .intro p { font-size: 14px; margin-top: 7px }
-  .hero-film .intro p span { display: none }
-  .hero-film .order { margin-top: 12px; min-height: 44px }
+  .hero-film .intro p span:last-of-type { display: none }
+  .hero-film .order { margin-top: 12px }
 }
 @media (max-height: 599px) and (orientation: landscape) {
   .hero-film h1 { width: auto; font-size: 12svh; line-height: 1 }
   .hero-film .intro p { font-size: 14px; margin-top: 6px; max-width: 44vw }
-  .hero-film .intro p span, .hero-film .down { display: none }
-  .hero-film .order { min-height: 44px; margin-top: 12px }
-  .hero-film .film-controls { bottom: 10px }
+  .hero-film .intro p span:last-of-type, .hero-film .down { display: none }
+  .hero-film .order { margin-top: 12px }
+  .hero-film .film-controls,.hero-film .film-picker { bottom: 10px }
 }
 @media (max-aspect-ratio: 3/5) {
   .hero-film .frames {
@@ -266,6 +294,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
     mask-image: linear-gradient(transparent, black 8%, black 90%, transparent);
   }
   .hero-film .frames :is(video,img) { object-position: center 25% }
+  .hero-film[data-film="palette"] .frames :is(video,img) { object-position: center }
 }
 .space { padding: var(--section-gap) var(--gutter) }
 .split { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; gap: 8vw }
@@ -403,8 +432,6 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 figcaption { margin-top: 15px }
 figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-height: 2.9em }
 
-.button { display: inline-flex; align-items: center; justify-content: center; padding: 0 30px; min-height: 52px; font-size: 16px; background: var(--ink); color: white }
-.button:focus-visible { outline-color: var(--ink) }
 .rug-fan {
   --fan-header: var(--header); --fan-muted: var(--muted);
   --fan-offset: min(12dvh, var(--header)); --fan-gap: clamp(24px,6dvh,76px);
@@ -486,7 +513,7 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
   border: 0; padding: 0; background-color: transparent;
   opacity: var(--fan-intro-opacity, 1);
 }
-.rug-fan__skip { border-radius: var(--pill); text-decoration: none; gap: 12px }
+.rug-fan__skip { text-decoration: none }
 .rug-fan.sv-static .rug-fan__sticky { padding-block: 6svh max(94px,9vw) }
 .rug-fan.sv-static .rug-fan__stage { max-width: 140svh }
 @media (orientation: landscape) {
@@ -590,7 +617,6 @@ details p { color: var(--muted); max-width: 38em; line-height: 1.55 }
   .faq details[open]::details-content { height: auto; opacity: 1 }
   .motion-reduced .faq details::details-content { transition: none }
 }
-.link { font-size: 15px; margin-top: 12px; padding-inline: 18px; min-height: 44px; background: var(--control-bg) }
 /* The same photo and stitched edge as in the charge demonstration. */
 #indicator, #care .frames, .heat-detail { max-width: 545px; margin-top: 18px }
 .indicator-frame { position: relative; aspect-ratio: 3/2 }
@@ -612,20 +638,16 @@ details p { color: var(--muted); max-width: 38em; line-height: 1.55 }
 .motion-reduced :is(.signal-rim, #care .frames img, #toys button, .toy-toggle, .toy-toggle path) { transition: none }
 #indicator .switch { gap: 0; flex-wrap: wrap }
 #indicator .switch button { padding-inline: clamp(8px,2.4vw,14px); font-size: clamp(14px,3.8vw,16px) }
-#hear-signal {
-  display: flex; align-items: center; justify-content: center;
-  margin: 0; gap: 8px; padding-inline: 14px;
-}
 #hear-signal .icon { width: 19px; height: 19px }
 #hear-signal:disabled { cursor: default; background: var(--ink); color: white }
 @container (max-width: 490px) {
-  #hear-signal { width: 44px; padding: 0 }
+  #hear-signal { width: 44px; min-height: 44px; padding: 0 }
   #hear-signal span { display: none }
 }
 @container (max-width: 360px) {
   #indicator .switch button { padding-inline: 7px; font-size: 14px }
 }
-.faq .switch button:focus-visible, #hear-signal:focus-visible { outline-offset: -3px }
+.faq .switch button:focus-visible { outline-offset: -3px }
 #care .frames { position: relative; isolation: isolate; z-index: 0; aspect-ratio: 16/9; margin-bottom: 12px }
 footer { background: var(--ink); color: white; padding: 55px var(--gutter) 32px }
 footer div { display: flex; gap: 28px; align-items: center; justify-content: space-between }
@@ -677,12 +699,12 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 #kit-form fieldset { min-width: 0; margin-top: clamp(26px,4.4vh,54px) }
 #kit-form legend { padding: 0; margin-bottom: 12px; font-size: 19px; letter-spacing: -.025em }
 #kit-form label,#kit-form input { cursor: pointer }
-.shape-options { display:grid; grid-template-columns:1.15fr 1fr; gap:6px; font-size:clamp(13px,1.15vw,16px) }
+.shape-options { display:grid; grid-template-columns:1.15fr 1fr; gap:6px }
 .shape-options label { position:relative }
 .shape-options input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0 }
 .shape-options span {
   display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px;
-  letter-spacing:-.014em; border-radius:var(--pill); background:#f4f4f5; pointer-events:none;
+  border-radius:var(--pill); background:#f4f4f5; pointer-events:none;
 }
 .shape-options span::before { content:""; width:17px; height:12px; border:1.5px solid currentColor; border-radius:3px }
 .shape-options [value=round]+span::before { width:15px; height:15px; border-radius:50% }
@@ -743,12 +765,8 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   nav a:hover::after { scale: 1 }
   .film-controls > button:hover { background-color: white; color: var(--ink) }
   #restart:hover { color: white; background-color: #ffffff29 }
-  .cart-close:hover,.cart-quantity button:enabled:hover,.link:hover { background-color: #e5e5e7 }
-  .choose:hover { background-color: white; color: var(--ink); transition: color .2s, background-color .2s }
-  :is(.solid,.open) .choose:hover { color: white; background-color: var(--ink) }
+  .cart-close:hover,.cart-quantity button:enabled:hover { background-color: #e5e5e7 }
   .down:hover .icon { translate: 0 4px }
-  .order:hover { background-color: #ffe4bb }
-  .button:hover { background-color: #333 }
   .rug-fan__choice:hover .rug-photo { transform: var(--lift); filter: var(--shadow) }
   #close-kit:hover .icon { translate: -4px 0 }
   .kit-additions label:hover input { border-color: var(--ink) }
@@ -774,23 +792,19 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
     --section-copy: clamp(16px,3.8vw,20px);
   }
   .wordmark { font-size: clamp(17px,4.6vw,22px); letter-spacing: .1em }
-  .choose { font-size: 14px; padding-inline: 10px; gap: 6px }
   .actions { gap: 2px }
   header :is(.cart-button,.menu) { border: 3px solid transparent; background-clip: padding-box }
   .hero:not(.hero-film) .frames img { object-position: 68% center }
   .hero:not(.hero-film)::after { background: linear-gradient(180deg,#0008,transparent 23%,transparent 41%,#0008 70%,#0009) }
   .film-controls { gap: 8px }
   .film-controls > button,.play-icon { width: 44px; height: 44px }
-  .order { gap: 18px; padding-inline: 21px; min-height: 44px; font-size: 15px }
   .split { grid-template-columns: 1fr; gap: 26px }
   .text > p { margin-top: 20px }
   figcaption { margin-top: 8px }
   figcaption p { margin-top: 6px }
   .detail { min-height: 0; height: auto; aspect-ratio: 5/4 }
-  .button { width: 100% }
-  .rug-fan__action { width: auto }
   .rug-fan__controls { font-size: 13px }
-  .rug-fan__controls > span,.rug-fan__skip { padding-inline: 10px; margin-inline: -10px; background: #fffffff0 }
+  .rug-fan__controls > span { padding-inline: 10px; margin-inline: -10px; background: #fffffff0 }
   .rug-fan__intro { inset-block-start: 20% }
   .rug-fan__choice { font-size: clamp(11px,3.2vw,15px) }
   .rug-fan.sv-static .rug-fan__stage { width: 100% }
@@ -821,16 +835,25 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
     translate: 0 -100%;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 460px) {
+  .choose { padding-inline: 16px; gap: 6px }
+}
+@media (max-width: 414px) {
   .choose .icon { display: none }
 }
+@media (max-width: 380px) {
+  .choose { padding-inline: 12px }
+}
 @media (max-width: 370px) {
-  .choose { font-size: 13px; padding-inline: 8px }
   .actions { gap: 0 }
   .rug-fan__controls > span { display: none }
   .rug-fan__choice { font-size: 11px }
   .rug-fan__controls { justify-content: center }
   .colors { gap: 8px }
+}
+@media (max-width: 359px) {
+  .choose-product { display: none }
+  .choose { padding-inline: 16px }
 }
 @media (max-width: 345px) {
   header { --gutter: 14px }
@@ -849,7 +872,6 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   .intro p { margin-top: 10px; font-size: 15px }
   .hero-film h1 { font-size: 12svh; width: fit-content }
   .hero-film .intro { margin-bottom: 1svh }
-  .order { margin-top: 12px; min-height: 44px }
   .hero:not(.hero-film) .frames img { object-position: 55% 10% }
   .hero:not(.hero-film)::after { background: linear-gradient(90deg,#0008,transparent 70%), linear-gradient(#0005,transparent 40%,#0003) }
   .rug-fan__selection { gap: 8px }
@@ -858,7 +880,6 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   .rug-fan.sv-static .rug-fan__stage { max-width: 115svh }
   .rug-fan.sv-static .rug-fan__sticky { padding-top: 5svh }
   .rug-fan.sv-static h2 { font-size: 7.3svh }
-  .rug-fan__action { min-height: 44px }
   .rug-fan__choice { --lift: translateY(-1%) scale(1.04) }
   .rug-fan__choice { gap: 4px }
   .rug-fan__choice .rug-photo { margin-bottom: 0 }
@@ -884,7 +905,6 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   to { opacity: 1; transform: translateY(0) }
 }
 .cart-button span { font-variant-numeric: tabular-nums }
-.choose:active { scale: .96 }
 @media (max-height: 540px) and (orientation: landscape) {
   .film-option { left: auto; right: var(--gutter); top: calc(var(--header) + 6px) }
 }

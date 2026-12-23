@@ -55,20 +55,22 @@ function kitLayout(pose, w, h, round, ready, stage = { w, h }) {
     initial, project, inside, locate, toScreen, fromScreen };
 }
 
-// Integrate along the sloping pile until the centre passes the actual edge.
+// Slide towards the lower edge until the piece clears it or the rug tips past vertical.
 // After release, freeze the projected size and trajectory in screen space.
 // A later turn or zoom of the rug must not bring the object back into view.
 function stepKitFall(piece, layout, pose, dt, bottom, size) {
   const { w, h, scale, s, c, tilt } = layout;
   const fall = piece.fall;
   if (piece.position.u != null) {
-    const gravity = 9810 * Math.sin(KIT_HOME.pitch - pose.pitch);
+    const slope = pose.pitch - KIT_HOME.pitch;
+    const gravity = 9810 * Math.sin(slope) * fall.direction;
     fall.speed += Math.max(1800, gravity - 1850) * dt;
-    const travel = fall.speed * dt;
-    piece.position.u -= s * travel / pose.width;
-    piece.position.v -= c * travel / pose.length;
-    if (layout.inside(piece.position)) return;
-    fall.speed *= Math.max(0, tilt);
+    const travel = fall.direction * fall.speed * dt;
+    piece.position.u += s * travel / pose.width;
+    piece.position.v += c * travel / pose.length;
+    if (Math.cos(slope) > 0 && layout.inside(piece.position)) return;
+    fall.speed *= Math.max(0, -fall.direction * tilt);
+    fall.behind = fall.direction > 0;
     fall.pitch = pose.pitch;
     fall.yaw = pose.yaw;
   }

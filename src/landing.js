@@ -200,15 +200,13 @@ for (const cue of all('#power, .charge .target')) {
   watchAutoplay(cue, (_, allowed) => cue.classList.toggle('in-view', allowed));
 }
 
-// The wide and portrait cuts have the same edit. The alternate "Пора играть"
-// preview has its own timeline and does not use these scene markers.
+// Desktop and portrait versions of each film share the same edit.
 function createFilmTimeline(film) {
-  const scenes = [
-    [1.8, 'Первое касание'],
-    [2.9, 'Нажатие на кнопку'],
-    [6.7, 'Игра с мячом'],
-    [11.3, 'Вместе на диване'],
-  ];
+  const chapters = {
+    closer: [[1.8, 'Первое касание'], [2.9, 'Нажатие на кнопку'], [6.7, 'Игра с мячом'], [11.3, 'Вместе на диване']],
+    palette: [[2.75, 'Свет в канте'], [4.8, 'Слои ковра'], [6, 'Четыре оттенка']],
+    play: [],
+  };
   const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const timeline = document.createElement('div');
   timeline.className = 'film-time';
@@ -236,13 +234,12 @@ function createFilmTimeline(film) {
     if (timeline.isConnected && film.readyState >= 2) film.classList.add('ready');
   });
 
-  for (const [time, name] of scenes) {
+  function makeCue([time, name]) {
     const cue = document.createElement('button');
     cue.type = 'button';
     cue.setAttribute('aria-label', name);
     cue.setAttribute('aria-controls', film.id);
     cue.dataset.label = name;
-    rail.append(cue);
 
     // A drag starting on a notch should still scrub through the film.
     let start, bounds;
@@ -267,22 +264,30 @@ function createFilmTimeline(film) {
       cue.classList.add('picked');
       timer = setTimeout(() => cue.classList.remove('picked'), 1150);
     });
+    return cue;
   }
 
   function update() {
     const { currentTime, duration } = film;
     timeline.hidden = !Number.isFinite(duration) || !duration || !!film.error;
     if (timeline.hidden) return;
-    if (Number(range.max) !== duration) {
+    if (Number(range.max) !== duration || rail.dataset.film !== home.dataset.film) {
+      const scenes = chapters[home.dataset.film];
+      rail.dataset.film = home.dataset.film;
+      rail.replaceChildren(...scenes.map(makeCue));
+      rail.hidden = !scenes.length;
       range.max = duration;
       scenes.forEach(([time], i) => {
-        rail.children[i].style.left = time / duration * 100 + '%';
+        // Share the gap between adjacent cues, even on a short phone track.
+        const before = scenes[i - 1]?.[0] ?? 0;
+        const after = scenes[i + 1]?.[0] ?? duration;
+        const style = rail.children[i].style;
+        style.left = time / duration * 100 + '%';
+        style.maxWidth = (after - before) / duration * 50 + '%';
+        style.setProperty('--pin', (time - before) / (after - before) * 100 + '%');
       });
-      // Split the two close targets at their midpoint on narrow screens.
-      rail.style.setProperty('--half-gap', (scenes[1][0] - scenes[0][0]) / duration * 50 + '%');
-      total.textContent = clock(duration);
+      total.textContent = clock(Math.round(duration));
     }
-    rail.hidden = !film.dataset.wide.includes('/closer/');
     range.value = currentTime;
     range.style.setProperty('--played', currentTime / duration * 100 + '%');
     const value = clock(currentTime);
@@ -304,20 +309,38 @@ function setupHeroFilm() {
   const preview = new URLSearchParams(location.search).get('hero');
   const picker = $('.film-picker');
   const buttons = all('.film-picker button');
+  const paragraphs = all('#home .intro p');
   const poster = $('#home picture img');
   const mobilePoster = $('#home picture source:not([type])');
   const avif = all('#home picture source[type]').map(source => ({ source, srcset: source.srcset }));
   const original = {
+    name: 'closer',
     wide: film.dataset.wide, tall: film.dataset.tall,
     image: poster.getAttribute('src'), mobile: mobilePoster.getAttribute('srcset'),
     alt: poster.alt, description: film.getAttribute('aria-label'),
   };
+  const palette = {
+    name: 'palette',
+    wide: './assets/kototok/closer/palette.mp4', tall: './assets/kototok/closer/palette-m.mp4',
+    image: './assets/kototok/closer/palette.webp', mobile: './assets/kototok/closer/palette-m.webp',
+    alt: 'Уголки четырёх ковров разного цвета',
+    description: 'Камера огибает четыре ковра. Светится кант, приподнимаются ворс и слой подогрева. Ковры раскрываются веером.',
+  };
   const play = {
+    name: 'play',
     wide: './assets/kototok/play/hunt.mp4', tall: './assets/kototok/play/hunt-m.mp4',
     image: './assets/kototok/play/hunt.webp', mobile: './assets/kototok/play/hunt-m.webp',
     alt: 'Подвесная игрушка с рыжим мячиком на ковре',
     description: $('#hunt').getAttribute('aria-label'),
   };
+  // Keep the toy-film layout preview available on its original URL.
+  const films = [original, preview === 'play' ? play : palette];
+  if (preview === 'play') {
+    buttons[1].setAttribute('aria-label', 'Пора играть');
+    buttons[1].querySelector('img').src = play.image;
+  }
+  let active = 0;
+  home.dataset.film = original.name;
   let canPlay = false;
   let wanted = !reduced.matches;
   let attempt = 0;
@@ -326,12 +349,15 @@ function setupHeroFilm() {
   film.defaultMuted = true;
   start.hidden = true;
 
-  // The second cut is for layout review only. The main URL keeps its single film.
   function choose(index) {
-    const next = index ? play : original;
-    if (film.dataset.wide === next.wide) return;
+    if (index === active) return;
+    const next = films[index];
+    active = index;
+    home.dataset.film = next.name;
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
     $('#hero-title').textContent = buttons[index].getAttribute('aria-label');
+    paragraphs[0].hidden = next === palette;
+    paragraphs[1].hidden = next !== palette;
     // Only the original film has AVIF covers.
     for (const { source, srcset } of avif) source.srcset = index ? '' : srcset;
     mobilePoster.srcset = next.mobile;
@@ -343,14 +369,44 @@ function setupHeroFilm() {
     film.dataset.wide = next.wide;
     film.dataset.tall = next.tall;
     film.setAttribute('aria-label', next.description);
-    controls.hidden = false;
+    if (!start.hidden) wanted = !reduced.matches;
+    start.hidden = true;
+    updateControl();
     sync();
   }
-  if (preview === 'play' || preview === 'closer') {
-    picker.hidden = false;
-    buttons.forEach((button, i) => button.addEventListener('click', () => choose(i)));
-    choose(preview === 'play' ? 1 : 0);
+  function step(direction) {
+    choose((active + direction + films.length) % films.length);
   }
+  buttons.forEach((button, i) => button.addEventListener('click', () => choose(i)));
+  picker.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    step(event.key === 'ArrowRight' ? 1 : -1);
+    buttons[active].focus({ preventScroll: true });
+  });
+
+  // Leave scrolling, pinching, links and the seek bar to the browser.
+  let touch;
+  home.addEventListener('touchstart', event => {
+    touch = event.touches.length === 1 && !event.target.closest('a,button,.film-controls')
+      ? event.touches[0] : null;
+  }, { passive: true });
+  home.addEventListener('touchcancel', () => { touch = null; });
+  home.addEventListener('touchend', event => {
+    if (!touch) return;
+    const dx = event.changedTouches[0].clientX - touch.clientX;
+    const dy = event.changedTouches[0].clientY - touch.clientY;
+    touch = null;
+    if (Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  film.addEventListener('ended', () => {
+    if (!film.ended) return;
+    if (wanted && !reduced.matches) step(1);
+    else {
+      wanted = false;
+      updateControl();
+    }
+  });
 
   function sync() {
     const request = ++attempt;
@@ -375,8 +431,9 @@ function setupHeroFilm() {
   }
 
   function updateControl() {
-    toggle.classList.toggle('playing', !film.paused);
-    toggle.setAttribute('aria-label', film.paused ? 'Воспроизвести видео' : 'Пауза');
+    const playing = !film.paused && !film.ended && !film.error;
+    toggle.classList.toggle('playing', playing);
+    toggle.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести видео');
   }
   film.addEventListener('playing', () => {
     start.hidden = true;
@@ -386,11 +443,14 @@ function setupHeroFilm() {
   film.addEventListener('pause', updateControl);
   controls.insertBefore(createFilmTimeline(film), $('#restart'));
   film.addEventListener('error', () => {
+    if (!film.error) return;
     film.classList.remove('ready');
     start.hidden = false;
     wanted = false;
     updateControl();
   });
+  picker.hidden = false;
+  if (preview === films[1].name) choose(1);
   const playHere = watchAutoplay(home, (visible, allowed) => {
     canPlay = allowed;
     sync();
@@ -405,7 +465,7 @@ function setupHeroFilm() {
     playHere();
   });
   toggle.addEventListener('click', () => {
-    wanted = film.paused;
+    wanted = film.paused || film.ended || !!film.error;
     if (wanted) playHere();
     else sync();
   });

@@ -15,18 +15,10 @@
 .price-roll i + i { position: absolute; inset: 0 0 auto auto }
 
 /* The catalogue shows the same configuration that opens in the studio. */
-.button[data-open-kit] { gap: 16px; white-space: nowrap }
-.button[data-open-kit] .price { padding-left: 16px; border-left: 1px solid #ffffff52; font-weight: 500 }
+.rug-fan__action { --price-gap: clamp(9px, 5vw - 7px, 16px); gap: var(--price-gap); white-space: nowrap }
+.rug-fan__action .price { padding-left: var(--price-gap); border-left: 1px solid #ffffff52; font-weight: 500 }
 .accessory-list .price { display: block; margin-top: 12px; font-weight: 500; font-size: clamp(17px, 1.35vw, 24px) }
 #toy-price { margin: 12px var(--text-inset) 0; font-size: 19px; font-weight: 500 }
-@media (max-width: 470px) {
-  .button[data-open-kit] { gap: 12px; padding-inline: 16px; font-size: 15px }
-  .button[data-open-kit] .price { padding-left: 12px }
-}
-@media (max-width: 369px) {
-  .button[data-open-kit] { gap: 9px; padding-inline: 12px; font-size: 14px }
-  .button[data-open-kit] .price { padding-left: 9px }
-}
 
 /* A single fixed-height control. The left side opens the itemisation. */
 .buy-bar {

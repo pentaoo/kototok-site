@@ -1,18 +1,24 @@
 /* Opt-in compositions for #about. The two photos, SVG and hit area always
    share the same 3:2 scene. Only the viewport around them changes. */
-:is([data-charge=cover], [data-charge=portrait], [data-charge=map], [data-charge=detail]) .charge {
+:is([data-charge=cover], [data-charge=portrait], [data-charge=map], [data-charge=detail],
+    [data-charge=window], [data-charge=pulse], [data-charge=frames]) .charge {
   --space: clamp(20px, 3.5svh, 44px);
   --stage: calc(100svh - var(--header));
   position: relative;
   isolation: isolate;
 }
-:is([data-charge=cover], [data-charge=portrait], [data-charge=map], [data-charge=detail]) #gesture {
+:is([data-charge=cover], [data-charge=portrait], [data-charge=map],
+    [data-charge=window], [data-charge=pulse], [data-charge=frames]) #gesture,
+[data-charge=detail] .charge figcaption {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+  margin: 0;
 }
-:is([data-charge=cover], [data-charge=portrait], [data-charge=map], [data-charge=detail]) .charge .signal svg {
+:is([data-charge=cover], [data-charge=portrait], [data-charge=map],
+    [data-charge=window], [data-charge=pulse], [data-charge=frames]) .charge .signal svg {
   display: block; width: clamp(32px, 4vw, 54px);
 }
-:is([data-charge=cover], [data-charge=portrait], [data-charge=map], [data-charge=detail]) .charge-text > [aria-hidden=false] {
+:is([data-charge=cover], [data-charge=portrait], [data-charge=map], [data-charge=detail],
+    [data-charge=window], [data-charge=pulse], [data-charge=frames]) .charge-text > [aria-hidden=false] {
   transition-delay: .09s, .07s, 0s;
 }
 :is([data-charge=cover], [data-charge=portrait]) .charge {
@@ -90,7 +96,7 @@
 [data-charge=portrait] .charge-figure {
   position: relative; align-self: stretch; min-height: 34vw;
 }
-:is([data-charge=portrait],[data-charge=map],[data-charge=detail]) .charge figcaption {
+:is([data-charge=portrait],[data-charge=map]) .charge figcaption {
   position: absolute; inset: clamp(14px, 1.7vw, 34px) auto auto clamp(14px, 1.7vw, 34px);
   margin: 0; padding: 9px 16px; border-radius: var(--pill); pointer-events: none;
   background: #fffcf6; box-shadow: 0 1px 8px #0001; font-size: clamp(14px, 1.06vw, 17px);
@@ -155,51 +161,106 @@
 [data-charge=map] .charge:is([data-phase=ready],[data-phase=pet]) li:nth-child(3) svg { background: #dcf3e3 }
 [data-charge=map] .charge-action button { width: 100% }
 
-/* Детали. One wide frame and a macro inset that follows the charge. */
+/* Детали. Keep the action centred and stationary across all four scenes. */
 [data-charge=detail] .charge {
-  grid-template-areas: 'text action' 'image image' 'path path';
-  grid-template-columns: 1fr auto; grid-template-rows: auto auto auto;
-  gap: clamp(16px, 2.5svh, 32px); padding-block: clamp(22px, 3.5svh, 60px);
+  grid-template-areas: 'text' 'image' 'action';
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto;
+  justify-items: center; gap: clamp(18px, 3svh, 32px);
+  padding-block: clamp(16px, 3svh, 48px);
 }
-[data-charge=detail] .charge h2 { font-size: min(5.6vw, 110px) }
-[data-charge=detail] .charge p { margin-top: 14px; max-width: 72ch; line-height: 1.4 }
-[data-charge=detail] .charge-action { align-self: center }
+[data-charge=detail] .charge-text { text-align: center }
+[data-charge=detail] .charge h2 { font-size: clamp(42px, min(4.8vw, 9svh), 80px); margin: 0 }
+[data-charge=detail] .charge p {
+  margin: 12px auto 0; max-width: 72ch; line-height: 1.4; text-wrap: balance;
+}
+[data-charge=detail] .charge-action {
+  width: min(100%, clamp(280px, 22vw, 336px));
+  margin-top: clamp(8px, 1.5svh, 16px);
+}
+[data-charge=detail] .charge-action button {
+  width: 100%; min-width: 0; min-height: clamp(56px, min(4.5vw, 8.5svh), 68px);
+  font-size: clamp(17px, 1.3vw, 20px); font-weight: 500;
+  letter-spacing: -.012em;
+}
+[data-charge=detail] .charge-action button:not([aria-disabled=true]) { background: var(--ink) }
+[data-charge=detail] .charge-action .icon { width: 1.4em; height: 1.4em }
+@media (hover: hover) {
+  [data-charge=detail] .charge-action button:not([aria-disabled=true]):hover { background: #333 }
+}
 [data-charge=detail] .charge-figure {
+  --gap: clamp(10px, 1.2vw, 20px);
+  --inner: clamp(10px, 1vw, 16px);
+  --outer: calc(var(--inner) + var(--gap));
+  width: min(100%, clamp(920px, 80vw, 1320px), var(--stage) * 1.4);
   display: grid; position: relative; grid-template-columns: 1.65fr 1fr;
-  gap: clamp(8px, 1vw, 20px); border-radius: var(--media-radius); overflow: hidden;
+  gap: var(--gap);
 }
-[data-charge=detail] .charge .cat { border-radius: 0; aspect-ratio: 1.5 }
+[data-charge=detail] .charge .cat {
+  border-radius: var(--outer) var(--inner) var(--inner) var(--outer);
+  aspect-ratio: 1.5;
+}
 [data-charge=detail] .charge-figure::before,
 [data-charge=detail] .charge-figure::after {
   grid-area: 1 / 2; content: ""; pointer-events: none;
-}
-[data-charge=detail] .charge-figure::before {
-  background: #dccdbb url('./assets/kototok/rug-detail/pile.webp') center / cover;
+  border-radius: var(--inner) var(--outer) var(--outer) var(--inner);
+  background: #dccdbb center / cover;
   outline: 1px solid oklch(0 0 0 / .1); outline-offset: -1px;
 }
+[data-charge=detail] .charge-figure::before {
+  background-image: url('./assets/kototok/rug-detail/pile.webp');
+}
 [data-charge=detail] .charge-figure::after {
-  content: "Ворс крупным планом"; align-self: end;
-  padding: 26% clamp(16px, 2vw, 36px) clamp(16px, 2vw, 36px); z-index: 1;
-  font: 400 clamp(24px, 2.5vw, 46px)/1 var(--display); letter-spacing: -.03em;
-  background: linear-gradient(transparent, #170f09b8); color: white;
-}
-[data-charge=detail] .charge:is([data-phase=flow],[data-phase=ready],[data-phase=pet]) .charge-figure::before {
   background-image: url('./assets/kototok/rug-detail/edge.webp');
+  opacity: 0; transition: opacity .2s var(--ease-out);
 }
-[data-charge=detail] .charge:is([data-phase=ready],[data-phase=pet]) .charge-figure::before {
+[data-charge=detail] .charge[data-phase=flow] .charge-figure::after {
+  opacity: 1; transition-delay: 1s;
+}
+[data-charge=detail] .charge:is([data-phase=ready],[data-phase=pet]) .charge-figure::after {
   /* Tint the pool of light, retaining the texture and luminance of the seam. */
+  opacity: 1;
   background-image: linear-gradient(transparent 23%, #79bb8c 52%, #97d799 62%, transparent 85%),
                     url('./assets/kototok/rug-detail/edge.webp');
   background-blend-mode: color, normal;
 }
-[data-charge=detail] .charge:is([data-phase=flow],[data-phase=ready],[data-phase=pet]) .charge-figure::after {
-  content: "Свет вдоль канта";
-}
-[data-charge=detail] .charge-path { border: 0; padding: 0 }
+[data-charge=detail] :is(.charge-path, .target) { display: none }
 
-@media (min-aspect-ratio: 9/5) and (min-width: 960px) {
-  [data-charge=detail] .charge { max-width: min(1960px, 185svh); padding-block: 2.5svh }
+/* One point of contact, then one pool of light on the paw. Nothing travels
+   over the rug once the edge takes over. */
+[data-charge=detail] .charge[data-phase=spark] .spark {
+  filter: drop-shadow(0 0 6px #ffe2af);
+  animation: contact-flash .6s ease-out;
 }
+[data-charge=detail] .spark path { transform: scale(.58); stroke-width: 4 }
+[data-charge=detail] .spark path + path, [data-charge=detail] .flow path { display: none }
+@keyframes contact-flash {
+  0%, 25% { opacity: 1 }
+  100% { opacity: 0 }
+}
+[data-charge=detail] .charge[data-phase=flow] .flow { filter: none }
+@supports (offset-path: path('M0 0L1 1')) {
+  [data-charge=detail] .charge[data-phase=flow] .paw-light {
+    display: inline; opacity: 0; offset-rotate: 0deg;
+    animation: paw-light 1.2s linear;
+  }
+}
+@keyframes paw-light {
+  from { offset-distance: 0%; opacity: 0 }
+  12% { opacity: 1 }
+  78% { opacity: .95 }
+  to { offset-distance: 100%; opacity: 0 }
+}
+[data-charge=detail] .charge .binding {
+  stroke-width: 12; transition: opacity .24s var(--ease-out), color .25s ease;
+}
+[data-charge=detail] .binding path { filter: blur(5px) }
+[data-charge=detail] .binding use {
+  stroke-width: 32; filter: blur(14px); transform: translateY(5px); opacity: .46;
+}
+[data-charge=detail] .charge[data-phase=flow] .binding { transition-delay: 1s, 0s }
+[data-charge=detail] .charge .pet-shot { transition: opacity .18s var(--ease-out) }
+.motion-reduced[data-charge=detail] .charge .flow .paw-light { display: none }
+
 @media (max-aspect-ratio: 13/10) {
   [data-charge=cover] .charge .cat::after {
     background: linear-gradient(90deg, #201710e8, #201710a8 36%, transparent 61%);
@@ -228,8 +289,7 @@
   :is([data-charge=cover],[data-charge=portrait]) .charge-action {
     justify-self: stretch; margin-block: var(--space) 0;
   }
-  :is([data-charge=cover],[data-charge=portrait]) .charge-action button,
-  [data-charge=detail] .charge-action button { width: 100% }
+  :is([data-charge=cover],[data-charge=portrait]) .charge-action button { width: 100% }
   :is([data-charge=cover],[data-charge=portrait]) .charge-path {
     padding-block: var(--space); font-size: clamp(11px,3.25vw,16px);
   }
@@ -245,15 +305,14 @@
   }
   [data-charge=cover] .charge figcaption { grid-row: 2; margin: 8px 0 14px; font-size: 14px }
   [data-charge=portrait] .charge-figure { min-height: 0 }
-  :is([data-charge=portrait],[data-charge=map],[data-charge=detail]) .charge figcaption {
+  :is([data-charge=portrait],[data-charge=map]) .charge figcaption {
     padding: 6px 12px; font-size: 13px;
   }
-  :is([data-charge=map],[data-charge=detail]) .charge {
+  [data-charge=map] .charge {
     grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto;
     grid-template-areas: 'text' 'image' 'path' 'action';
-    padding-block: var(--space);
+    padding-block: var(--space); gap: var(--space);
   }
-  [data-charge=map] .charge { gap: var(--space) }
   [data-charge=map] .charge-text > div { display: block }
   [data-charge=map] .charge .cat { position: relative; aspect-ratio: 1.12; width: 100% }
   [data-charge=map] .charge figcaption { inset: auto auto 12px 12px }
@@ -271,10 +330,17 @@
     display: block; position: absolute; inset: auto 0 0; text-align: center; font-size: clamp(14px, 3.8vw, 18px);
   }
   [data-charge=map] .charge-path .icon { padding: 10px }
-  [data-charge=detail] .charge-figure { grid-template-columns: 1fr; grid-template-rows: auto clamp(86px, 13svh, 178px) }
-  [data-charge=detail] .charge-figure::before, [data-charge=detail] .charge-figure::after { grid-area: 2 / 1 }
-  [data-charge=detail] .charge-figure::after { padding: 24px 16px 14px; font-size: clamp(21px, 5vw, 32px) }
-  [data-charge=detail] .charge figcaption { inset: 10px auto auto 10px }
+  [data-charge=detail] .charge { padding-block: var(--space) }
+  [data-charge=detail] .charge-figure {
+    width: min(100%, 62svh);
+    grid-template-columns: 1fr; grid-template-rows: auto clamp(86px, 13svh, 178px);
+  }
+  [data-charge=detail] .charge .cat { border-radius: var(--outer) var(--outer) var(--inner) var(--inner) }
+  [data-charge=detail] .charge-figure::before,
+  [data-charge=detail] .charge-figure::after {
+    grid-area: 2 / 1;
+    border-radius: var(--inner) var(--inner) var(--outer) var(--outer);
+  }
 }
 @media (max-aspect-ratio: 10/9) and (min-width: 761px) {
   [data-charge=map] .charge .cat { aspect-ratio: 1.5 }
@@ -289,11 +355,9 @@
   :is([data-charge=map],[data-charge=detail]) .charge { row-gap: 12px }
   [data-charge=map] .charge-path { padding-bottom: 26px }
   [data-charge=detail] .charge-figure { grid-template-rows: auto 56px }
-  [data-charge=detail] .charge figcaption { inset: 8px auto auto 8px; padding-inline: 9px }
-  [data-charge=detail] .charge-figure::after { padding-block: 20px 10px }
 }
 
-/* Short landscape viewports keep the action beside the photograph. */
+/* Short landscape viewports. */
 @media (max-height: 540px) and (min-aspect-ratio: 10/9) {
   :is([data-charge=cover],[data-charge=portrait],[data-charge=map],[data-charge=detail]) .charge {
     --space: 12px; --gutter: 3.5vw;
@@ -321,16 +385,16 @@
   [data-charge=map] .charge-path li { font-size: 16px; column-gap: 12px; flex-direction: row; align-items: center; display: flex }
   [data-charge=map] .charge-path li::before { display: none }
   [data-charge=map] .charge-path .icon { padding: 6px }
-  [data-charge=detail] .charge { gap: 12px; padding-block: 16px }
-  [data-charge=detail] .charge-path { padding-top: 0 }
-  [data-charge=detail] .charge-figure::after { font-size: 20px }
-  :is([data-charge=portrait],[data-charge=map],[data-charge=detail]) .charge figcaption {
+  [data-charge=detail] .charge { gap: 10px; padding-block: 10px }
+  [data-charge=detail] .charge h2 { font-size: 34px }
+  [data-charge=detail] .charge p { margin-top: 7px }
+  [data-charge=detail] .charge-action { margin-top: 4px }
+  [data-charge=detail] .charge-action button { min-height: 48px; font-size: 16px }
+  /* The two uncropped frames together are 2.41 times their height. */
+  [data-charge=detail] .charge-figure { width: min(100%, max(270px, (var(--stage) - 152px) * 2.41)) }
+  :is([data-charge=portrait],[data-charge=map]) .charge figcaption {
     padding: 5px 10px; font-size: 12px;
   }
-}
-@media (max-width: 379px) {
-  [data-charge=detail] .charge figcaption { padding-inline: 10px }
-  [data-charge=detail] .charge .signal svg { display: none }
 }
 
 /* A dedicated track centres each arrow between labels of different widths. */
@@ -339,7 +403,7 @@
   container: steps / inline-size;
 }
 @media (max-width: 760px) and (min-height: 541px), (max-aspect-ratio: 10/9) {
-  :is([data-charge=cover],[data-charge=detail]) .charge-path {
+  [data-charge=cover] .charge-path {
     display: grid; grid-template-columns: repeat(3, max-content 1fr) max-content;
     container: steps / inline-size;
   }
@@ -354,4 +418,343 @@
     position: static; grid-area: 1 / 2; translate: none; margin: 0;
     width: min(55%, 32px); align-self: center;
   }
+}
+
+/* The window and the meter share their grid with the live status. Keep the
+   figure in the layout for lazy loading, and only the cat as a hit area. */
+:is([data-charge=window],[data-charge=pulse]) .charge {
+  --pad: clamp(18px, 3vw, 54px);
+  max-width: none; gap: 0;
+  padding: var(--space) max(var(--gutter), (100% - 1740px) / 2);
+}
+:is([data-charge=window],[data-charge=pulse]) .charge-figure {
+  display: grid; grid-template: subgrid / subgrid;
+  align-self: stretch; pointer-events: none;
+}
+:is([data-charge=window],[data-charge=pulse]) .charge .cat,
+[data-charge=frames] .charge .cat {
+  container-type: size; pointer-events: auto; width: 100%;
+}
+:is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge .scene {
+  right: clamp(-12cqh, 50cqw - 51cqh, 0px);
+}
+:is([data-charge=window],[data-charge=pulse]) .charge figcaption {
+  margin: 0; font-size: clamp(14px, 1.16vw, 20px);
+}
+:is([data-charge=window],[data-charge=pulse]) .charge p {
+  margin: 0; line-height: 1.4; max-width: 34ch;
+}
+:is([data-charge=window],[data-charge=pulse]) .charge-path {
+  font-size: clamp(14px, 1.1vw, 20px); padding-top: var(--space);
+}
+
+/* Окно. Read the title across the portrait, then follow the cat's paw. */
+[data-charge=window] .charge {
+  background: #eeecf7; color: #262338; --muted: #555369;
+  grid-template-columns: 25% 36% 39%;
+  grid-template-rows: 1fr auto auto auto 1fr auto;
+  grid-template-areas: none;
+  transition: background-color .6s;
+}
+[data-charge=window] .charge:is([data-phase=ready],[data-phase=pet]) { background: #e6f2eb }
+[data-charge=window] .charge-figure { grid-area: 1 / 1 / 6 / 3 }
+[data-charge=window] .charge .cat {
+  grid-area: 1 / 2 / -1; align-self: center; aspect-ratio: .84;
+  border-radius: 50% / 42%; outline: none;
+}
+[data-charge=window] .charge figcaption {
+  grid-area: 3 / 1; justify-content: end; align-self: start;
+  margin: var(--space) var(--pad) 0 0;
+}
+[data-charge=window] .charge-text {
+  grid-area: 2 / 1 / 4 / -1; grid-template: subgrid / subgrid; pointer-events: none;
+  align-self: stretch;
+}
+[data-charge=window] .charge-text > div {
+  grid-area: 1 / 1 / -1 / -1; display: grid; grid-template: subgrid / subgrid;
+}
+[data-charge=window] .charge h2 {
+  grid-area: 1 / 1 / 2 / -1; display: grid; grid-template-columns: subgrid;
+  font-size: min(7.1vw, 138px); line-height: .96; letter-spacing: -.052em; margin: 0;
+}
+[data-charge=window] .charge h2 br { display: none }
+[data-charge=window] .charge h2 span:first-child { text-align: right; margin-right: var(--pad) }
+[data-charge=window] .charge h2 span:last-child { grid-column: 3; margin-left: var(--pad) }
+[data-charge=window] [data-copy=pet] h2 { font-size: min(5.35vw, 104px) }
+[data-charge=window] .charge p { grid-area: 2 / 3; margin: var(--space) 0 0 var(--pad) }
+[data-charge=window] .charge-action { grid-area: 4 / 3; margin: var(--space) 0 0 var(--pad) }
+[data-charge=window] .charge-action button { background: #262338 }
+[data-charge=window] .charge-action button:hover { background: #423c5f }
+[data-charge=window] .charge-action button[aria-disabled=true] { background: #575469 }
+[data-charge=window] .charge-path {
+  grid-area: 6 / 1 / 7 / -1; border: none; width: min(100%, 940px); justify-self: center;
+}
+
+/* Импульс. The same trace that signals a spark settles into a steady line. */
+[data-charge=pulse] .charge {
+  background: #151b23; color: #f5f7fb; --muted: #c6cdd6;
+  --signal: #ffcc84; --mark: #ffb85c;
+  grid-template-columns: 39% 6% 55%;
+  grid-template-rows: 1fr auto auto auto 1fr auto;
+  grid-template-areas: '. . image' 'text . image' 'meter . image' 'action . image' '. . image' 'path path path';
+}
+[data-charge=pulse] .charge:is([data-phase=ready],[data-phase=pet]) {
+  --signal: #abefc8; --mark: #76e8b3;
+}
+[data-charge=pulse] .charge-figure { grid-area: 1 / 1 / 6 / -1 }
+[data-charge=pulse] .charge .cat {
+  grid-area: 1 / 3 / -1; align-self: stretch; aspect-ratio: auto;
+  min-height: min(34vw, 640px); max-height: min(58vw, 1070px);
+}
+[data-charge=pulse] .charge h2 { font-size: min(7.3vw, 142px); line-height: .94; letter-spacing: -.045em }
+[data-charge=pulse] .charge p { margin-top: var(--space) }
+[data-charge=pulse] .charge figcaption { grid-area: 3 / 1; margin-block: var(--space) }
+[data-charge=pulse] .charge .signal {
+  display: grid; width: 100%; gap: 10px;
+}
+[data-charge=pulse] .charge .signal::before {
+  content: ""; grid-area: 2 / 1; height: clamp(68px, 12svh, 145px);
+  background: linear-gradient(#ffffff24,#ffffff24) center / 100% 1px no-repeat,
+    radial-gradient(circle, #ffffff38 .8px, transparent 1px) center / 12px 12px;
+}
+[data-charge=pulse] .charge .signal svg {
+  grid-area: 2 / 1; justify-self: center; width: 100%; height: clamp(68px, 12svh, 145px);
+  stroke-width: .45; filter: drop-shadow(0 0 6px var(--mark));
+}
+[data-charge=pulse] .signal path + path { stroke-width: .6 }
+[data-charge=pulse] .charge[data-phase=flow] .signal path:first-child {
+  scale: 1 .12; transition: scale 2.3s ease-out;
+}
+[data-charge=pulse] #signal-text { grid-area: 1 / 1; display: flex; align-items: center; gap: .6em }
+[data-charge=pulse] #signal-text::before {
+  content: ""; width: .55em; height: .55em; border-radius: 50%; background: var(--mark);
+  box-shadow: 0 0 12px var(--mark);
+}
+[data-charge=pulse] .charge-action button { color: #151b23; background: var(--signal) }
+[data-charge=pulse] .charge-action button:hover { background: white }
+[data-charge=pulse] .charge-action button[aria-disabled=true] { background: #d5bc9d }
+[data-charge=pulse] .charge-action button:focus-visible { outline-color: white }
+[data-charge=pulse] .charge-path { border: none; position: relative; margin-top: var(--space) }
+[data-charge=pulse] .charge-path::before, [data-charge=pulse] .charge-path::after {
+  content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: #414852;
+}
+[data-charge=pulse] .charge-path::after {
+  background: var(--mark); transform-origin: left; scale: .08 1;
+}
+[data-charge=pulse] .charge[data-phase=flow] .charge-path::after { scale: .67 1; transition: scale 2.3s ease-in-out }
+[data-charge=pulse] .charge[data-phase=ready] .charge-path::after { scale: .67 1 }
+[data-charge=pulse] .charge[data-phase=pet] .charge-path::after { scale: 1; transition: scale .6s var(--ease-out) }
+[data-charge=pulse] .charge[data-phase=pet] li:last-child { color: #ffcc84 }
+[data-charge=pulse] .charge-path li:not(:last-child)::after { background: #69717e }
+
+/* Кадры. Keep the live photo still. Only the three detail frames change
+   width, so the second touch lands in the same place as the first. */
+[data-charge=frames] .charge {
+  --photo: 48%; --legend: clamp(50px, 4.6vw, 82px);
+  --cut: clamp(6px, .7vw, 14px);
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto; grid-template-areas: 'image image' 'text action';
+  padding-block: var(--space); gap: var(--space) 3vw;
+}
+[data-charge=frames] .charge-figure {
+  position: relative; width: var(--photo); padding-bottom: var(--legend);
+}
+[data-charge=frames] .charge .cat {
+  height: clamp(min(29.5vw, 575px), var(--stage) - max(190px, 31svh), min(48vw, 950px));
+  aspect-ratio: auto;
+}
+[data-charge=frames] .charge figcaption {
+  position: absolute; inset: auto auto 0 clamp(105px, 10vw, 188px); height: var(--legend); margin: 0;
+  font-size: clamp(13px, 1.12vw, 19px);
+}
+[data-charge=frames] .charge-path {
+  pointer-events: none; grid-area: image; display: grid; align-self: stretch; align-items: stretch;
+  grid-template-columns: var(--photo) var(--details, 1fr 1fr 1fr);
+  gap: var(--cut); padding: 0; border: 0; font-size: clamp(14px, 1.24vw, 23px);
+  transition: grid-template-columns .6s var(--ease-out);
+}
+[data-charge=frames] .charge-path li {
+  position: relative; min-width: 0; padding: 0;
+  display: flex; flex-direction: row; align-items: center; gap: .45em;
+  line-height: var(--legend); align-self: end;
+}
+[data-charge=frames] .charge-path li::after { display: none }
+[data-charge=frames] .charge-path li + li {
+  align-self: stretch; display: grid;
+  grid-template-columns: auto 1fr; grid-template-rows: 1fr var(--legend); row-gap: 0;
+}
+[data-charge=frames] .charge-path li + li::before {
+  grid-area: 1 / 1 / 2 / -1; content: ""; border-radius: var(--media-radius);
+  background: #e4d8cb var(--shot) center / cover; opacity: .87; align-self: stretch;
+  transition: opacity .4s; min-height: 0;
+}
+[data-charge=frames] .charge-path li:nth-child(2) { --shot: url('./assets/kototok/rug-detail/pile.webp') }
+[data-charge=frames] .charge-path li:nth-child(3) { --shot: url('./assets/kototok/rug-detail/edge.webp') }
+[data-charge=frames] .charge-path li:last-child { --shot: url('./assets/kototok/day/room/studio/glow.webp') }
+[data-charge=frames] .charge-path li:last-child::before { background-position: 42% top }
+[data-charge=frames] .charge[data-phase=flow] li:nth-child(2)::before,
+[data-charge=frames] .charge[data-phase=ready] li:nth-child(3)::before,
+[data-charge=frames] .charge[data-phase=pet] li:last-child::before { opacity: 1 }
+[data-charge=frames] .charge:is([data-phase=ready],[data-phase=pet]) li:nth-child(3)::before {
+  background-image: linear-gradient(transparent 23%, #79bb8c 52%, #97d799 62%, transparent 85%), var(--shot);
+  background-blend-mode: color, normal;
+}
+[data-charge=frames] .charge[data-phase=flow] .charge-path { --details: 1.36fr .82fr .82fr }
+[data-charge=frames] .charge[data-phase=ready] .charge-path { --details: .82fr 1.36fr .82fr }
+[data-charge=frames] .charge[data-phase=pet] .charge-path { --details: .82fr .82fr 1.36fr }
+[data-charge=frames] .charge-text, [data-charge=frames] .charge-action { align-self: center }
+[data-charge=frames] .charge h2 { font-size: min(5.6vw, 112px); letter-spacing: -.045em }
+[data-charge=frames] .charge h2 br { display: none }
+[data-charge=frames] .charge p { max-width: 72ch; margin-top: 12px; line-height: 1.38 }
+
+@media (min-width: 1200px) and (min-aspect-ratio: 1/1) {
+  [data-charge=frames] .charge-text > div {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 3vw; align-items: center;
+  }
+  [data-charge=frames] .charge h2 { font-size: min(5vw, 100px) }
+  [data-charge=frames] .charge p { margin: 0; max-width: 33ch }
+}
+
+@media (min-width: 901px) and (max-width: 1199px) {
+  [data-charge=frames] .charge-path { font-size: 13px }
+  [data-charge=frames] .charge .cat { height: clamp(29vw, var(--stage) - 248px, 48vw) }
+  [data-charge=frames] .charge-path .icon { width: 19px }
+}
+@media (max-width: 900px) and (orientation: portrait), (max-aspect-ratio: 9/10), (max-width: 559px) {
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge {
+    --space: clamp(12px, 2.2svh, 26px);
+    --full-shot: calc((100vw - 2 * var(--gutter)) / 1.5);
+    grid-template-columns: minmax(0, 1fr); padding-block: var(--space);
+    row-gap: var(--space);
+  }
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge h2,
+  [data-charge=window] [data-copy=pet] h2 {
+    font-size: clamp(34px, 11vw, 72px); line-height: .98; letter-spacing: -.045em;
+  }
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge h2 br { display: none }
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge p {
+    margin: 10px 0 0; line-height: 1.35; max-width: 44ch;
+  }
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge-action {
+    grid-area: action; margin: 0; justify-self: center; width: min(100%, 450px);
+  }
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge-action button { width: 100% }
+  :is([data-charge=window],[data-charge=pulse]) .charge {
+    grid-template-areas: 'image' 'text' 'action' 'path';
+    grid-template-rows: auto auto auto auto;
+  }
+  :is([data-charge=window],[data-charge=pulse]) .charge-figure {
+    display: grid; grid-template: auto auto / minmax(0,1fr); grid-area: image; row-gap: 12px;
+  }
+  :is([data-charge=window],[data-charge=pulse]) .charge .cat {
+    grid-area: 1 / 1; justify-self: center; align-self: center;
+  }
+  :is([data-charge=window],[data-charge=pulse]) .charge figcaption {
+    grid-area: 2 / 1; justify-content: center; margin: 0;
+  }
+  :is([data-charge=window],[data-charge=pulse]) .charge-path {
+    grid-area: path; display: grid; grid-template-columns: repeat(3, max-content 1fr) max-content;
+    container: steps / inline-size; font-size: clamp(11px, 3.25vw, 16px);
+    padding-top: 0; margin: 0;
+  }
+  [data-charge=window] .charge .cat {
+    width: min(89%, 40svh, 580px); aspect-ratio: .89;
+  }
+  [data-charge=window] .charge-text {
+    grid-area: text; grid-template: auto / minmax(0, 1fr); text-align: center;
+  }
+  [data-charge=window] .charge-text > div, [data-charge=window] .charge h2 { display: block }
+  [data-charge=window] .charge h2 span:first-child, [data-charge=window] .charge h2 span:last-child { margin: 0 }
+  [data-charge=window] .charge p { margin-inline: auto }
+  [data-charge=pulse] .charge .cat {
+    height: clamp(var(--full-shot), 43svh, 102vw); min-height: 0; max-height: none;
+  }
+  [data-charge=pulse] .charge .signal {
+    grid-template-columns: auto 1fr; gap: 16px; white-space: nowrap;
+  }
+  [data-charge=pulse] .charge .signal::before, [data-charge=pulse] .charge .signal svg {
+    grid-area: 1 / 2; height: clamp(36px, 6svh, 72px); max-width: none;
+  }
+  [data-charge=pulse] .charge .signal svg { stroke-width: .8 }
+  [data-charge=pulse] .charge-path { padding-top: var(--space) }
+  [data-charge=frames] .charge {
+    grid-template-areas: 'text' 'image' 'path' 'action'; grid-template-rows: auto auto auto auto;
+  }
+  [data-charge=frames] .charge-figure {
+    width: 100%; padding-bottom: 0;
+  }
+  [data-charge=frames] .charge .cat { height: clamp(var(--full-shot), 41svh, 95vw) }
+  [data-charge=frames] .charge figcaption {
+    inset: auto auto 12px 12px; padding: 6px 12px; height: auto;
+    background: #fffcf6; border-radius: var(--pill); pointer-events: none;
+  }
+  [data-charge=frames] .charge-path {
+    grid-area: path; grid-template-columns: repeat(4, minmax(0, 1fr));
+    font-size: clamp(11px, 2.92vw, 16px); --cut: clamp(4px, 1.5vw, 12px);
+  }
+  [data-charge=frames] .charge-path li:first-child { --shot: url('./assets/kototok/charge/paw.webp') }
+  [data-charge=frames] .charge .charge-path li {
+    display: grid; grid-template: auto auto / minmax(0, 1fr); align-self: start;
+    text-align: center; line-height: 1.2; row-gap: 7px;
+  }
+  [data-charge=frames] .charge .charge-path li::before {
+    content: ""; grid-area: 1 / 1; height: clamp(42px, 9svh, 120px);
+    background: #e4d8cb var(--shot) center / cover; border-radius: calc(.6 * var(--media-radius));
+  }
+  [data-charge=frames] .charge-path li:first-child::before { background-position: 100% 28%; background-size: 320% }
+  [data-charge=frames] .charge-path svg { display: none }
+}
+@media (max-height: 645px) and (max-width: 559px) {
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge {
+    --space: 10px;
+  }
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge p {
+    font-size: 15px; line-height: 1.28; margin-top: 7px;
+  }
+  [data-charge=window] .charge .cat { width: min(38svh, 90%) }
+  [data-charge=pulse] .charge .cat, [data-charge=frames] .charge .cat { height: max(var(--full-shot), 38svh) }
+}
+
+/* Put the action beside the cat when a phone is turned sideways. */
+@media (min-width: 560px) and (max-width: 900px) and (orientation: landscape) {
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge {
+    --space: clamp(10px, 2.7svh, 20px); --gutter: 3.5vw;
+  }
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge p {
+    font-size: 14px; line-height: 1.28;
+  }
+  :is([data-charge=window],[data-charge=pulse],[data-charge=frames]) .charge-action button {
+    width: auto; min-width: 0; min-height: 44px; gap: 7px; font-size: 14px; padding-inline: 14px;
+  }
+  :is([data-charge=window],[data-charge=pulse]) .charge-path {
+    font-size: 12px;
+  }
+  :is([data-charge=window],[data-charge=pulse]) .charge-path li {
+    flex-direction: row; gap: 5px;
+  }
+  :is([data-charge=window],[data-charge=pulse]) .charge-path li:not(:last-child) { flex: 1 }
+  :is([data-charge=window],[data-charge=pulse]) .charge-path li:not(:last-child)::after {
+    position: static; translate: none; margin-inline: 1.2vw;
+  }
+  [data-charge=window] .charge figcaption { font-size: 13px; text-align: right }
+  [data-charge=window] .charge .signal svg { display: none }
+  [data-charge=window] .charge .cat { aspect-ratio: 1.06 }
+  [data-charge=pulse] .charge h2 { font-size: min(6.3vw, 12svh) }
+  [data-charge=pulse] .charge h2 br { display: initial }
+  [data-charge=pulse] .charge { grid-template-columns: 44% 6% 50% }
+  [data-charge=pulse] .charge .cat { min-height: 31vw }
+  [data-charge=pulse] .charge .signal { grid-template-columns: auto 1fr; font-size: 13px }
+  [data-charge=pulse] .charge .signal::before, [data-charge=pulse] .charge .signal svg {
+    grid-area: 1 / 2; height: 38px; max-width: none; stroke-width: .85;
+  }
+  [data-charge=frames] .charge {
+    --legend: 32px; --photo: 37%;
+  }
+  [data-charge=frames] .charge .cat { height: clamp(23vw, 46svh, 40vw) }
+  [data-charge=frames] .charge figcaption { inset-inline-start: 13vw; font-size: 12px }
+  [data-charge=frames] .charge .signal svg, [data-charge=frames] .charge-path .icon { display: none }
+  [data-charge=frames] .charge .charge-path { font-size: 12px; grid-template-columns: var(--photo) 1fr 1.2fr 1.2fr }
+  [data-charge=frames] .charge-path li + li { grid-template-columns: 1fr }
+  [data-charge=frames] .charge h2 { font-size: 5vw }
+  [data-charge=frames] .charge p { margin-top: 6px }
 }

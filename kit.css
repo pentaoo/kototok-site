@@ -205,15 +205,16 @@
   position: sticky; bottom: 0; z-index: 1;
   margin-inline: calc(-1 * var(--extra-pad)); padding: 24px 0 var(--pad);
 }
-#kit-form .button, #cart-dialog .button {
+#kit-form .button {
   margin: 0; height: 64px; min-height: 64px; border-radius: 32px; font-size: 18px; padding-inline: 16px;
 }
 #kit-form .button .icon { width: 24px; height: 24px }
 #kit-form :is(.shape-options, .size-options, .pile-options) input + span {
   min-height: var(--control-height); border-radius: var(--pill);
+  font-size: 16px; letter-spacing: -.014em;
 }
 #kit-form :is(.shape-options, .size-options, .pile-options, .spec-row) { gap: clamp(8px, 2cqw, 10px) }
-.size-options, .pile-options { display: grid; font-size: 14px; letter-spacing: -.01em }
+.size-options, .pile-options { display: grid }
 .size-options { grid-template-columns: repeat(4, minmax(0, 1fr)) }
 .pile-options { grid-template-columns: repeat(3, minmax(0, 1fr)) }
 :is(.size-options, .pile-options) label { position: relative }
@@ -226,8 +227,6 @@
   line-height: 1.2;
   pointer-events: none;
 }
-.size-options span { row-gap: 2px }
-.size-options small { font-size: 12px; color: var(--muted); line-height: 1.2 }
 .pile-options span {
   --sample: min(10cqw, var(--control-height) - 12px);
   padding: calc((var(--control-height) - var(--sample)) / 2);
@@ -254,11 +253,19 @@
 #kit-form .spec-row input:focus { cursor: text }
 #kit-form .spec-row label:focus-within { background-color: white }
 :root:not(.pointing) .spec-row label:has(input:focus-visible) { outline: 2px solid #406ed6; outline-offset: 2px }
-.unit { display: grid; place-items: center; height: 100%; min-width: 20px }
+.unit { display: grid; place-items: center; flex: none; pointer-events: none }
+.unit > * { grid-area: 1 / 1 }
+.unit .icon {
+  width: 20px; height: 20px; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0; scale: .25; filter: blur(4px);
+}
 @media (hover: hover) {
   #kit-form .spec-row label:hover { background-color: white }
-  .spec-row label:hover:not(:focus-within) .unit { font-size: 0 }
-  .spec-row label:hover:not(:focus-within) .unit::after { content: "↔"; font-size: 18px }
+  :root:not(.motion-reduced) .unit > * {
+    transition: opacity .12s var(--ease-out), scale .12s var(--ease-out), filter .12s var(--ease-out);
+  }
+  .spec-row label:is(:hover:not(:focus-within), .scrubbing) .unit > span { opacity: 0; scale: .25; filter: blur(4px) }
+  .spec-row label:is(:hover:not(:focus-within), .scrubbing) .unit .icon { opacity: 1; scale: 1; filter: blur(0) }
 }
 #kit-form .spec-row label.scrubbing { background-color: #fff }
 .spec-row label:has([aria-invalid=true]) { outline: 1.5px solid #ad2f1e; outline-offset: -1.5px }
@@ -295,22 +302,13 @@
 .toy-actions .button { flex: 1; padding-inline: 8px }
 #drop-toy { background: var(--control-bg); color: var(--ink) }
 
-@container (max-width: 431px) {
-  .size-options { grid-template-columns: repeat(3, 1fr) 1.18fr; font-size: 13px }
-  .size-options small { font-size: 11px }
-}
-@container (max-width: 337px) {
-  .size-options { grid-template-columns: repeat(2, 1fr) }
-  .size-options small { font-size: 12px }
-}
 @container (max-width: 365px) {
-  .pile-options span { font-size: 13px }
   #kit-form .spec-row label { padding-inline: 10px; font-size: 13px; gap: 4px }
 }
 @container (max-width: 300px) {
-  .shape-options { grid-template-columns: 1.4fr 1fr }
+  .shape-options span { gap: 4px }
   .pile-options { grid-template-columns: 1fr 1fr 1.15fr }
-  .pile-options span { padding-right: 6px }
+  .pile-options span { padding-inline: 6px }
 }
 @media (min-width: 761px) and (aspect-ratio > 9/10) and (max-height: 959px) {
   /* Keep the legend in flow when switching to a single row in WebKit. */
@@ -332,16 +330,10 @@
   .kit-zoom { right: calc(var(--gutter) - 10px); top: calc(var(--header)/2 + 30px); flex-direction: column-reverse }
   #kit-view canvas { filter: drop-shadow(0 5px 6px #34272338) }
   #kit-title { font-size: 42px }
-  /* Align the preset pairs with the two measurements below them. */
   @container (max-width: 431px) {
-    .size-options { grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 14px }
-    .size-options span { padding-inline: 12px }
-    .size-options small { font-size: 12px }
+    .shape-options { grid-template-columns: minmax(min(170px, 61%), 1fr) minmax(0, 1fr) }
     .spec-row { margin-top: 8px }
     #kit-form .spec-row label { padding-inline: clamp(14px, 4.5cqw, 18px); gap: 4px }
-  }
-  @container (min-width: 308px) and (max-width: 431px) {
-    .shape-options { grid-template-columns: repeat(2, minmax(0, 1fr)) }
   }
   @container (width < 308px) {
     .spec-row { flex-direction: column }
@@ -415,7 +407,6 @@
 #kit-form :is(.shape-options, .pile-options, .size-options) input:checked + span {
   background: var(--ink); color: white;
 }
-.size-options input:checked + span small { color: #ffffffcf }
 .colors input:not(:checked) + span { outline: 1px solid white; outline-offset: 4px }
 #kit-form .toy-cell { background: #ffffff75; border: 0 }
 #kit-form .toy-cell:not(:has([aria-pressed=true])) { background: #2116290b }
