@@ -3,7 +3,10 @@ function createKitView(dialog, preview, toyPreview) {
   const view = dialog.querySelector('#kit-view');
   const CAT_YAW = 1.03;
   const TURN = 2 * Math.PI;
-  const SLIDE_ANGLE = .58;
+  // The opening view is already foreshortened. Towards the viewer, release
+  // just before the rug looks face-on (95% of its full projected depth).
+  const NEAR_SLIDE_PITCH = Math.acos(.95);
+  const FAR_SLIDE_PITCH = KIT_HOME.pitch + 75 * Math.PI / 180;
   const cat = view.querySelector('.scale-cat');
   // The flat portrait and the 3D model always use the same coat for a rug.
   const coats = {
@@ -169,9 +172,11 @@ function createKitView(dialog, preview, toyPreview) {
   }
   new ResizeObserver(measure).observe(view);
 
-  // Measure from level in the direction of travel, including turns skipped between frames.
+  // Count outward crossings, including turns skipped between frames. Round
+  // off floating point error at the boundary reached by 15° keyboard steps.
   function slideTurn(pitch, direction) {
-    return Math.ceil(((pitch - home.pitch) * direction - SLIDE_ANGLE) / TURN);
+    const edge = direction < 0 ? NEAR_SLIDE_PITCH : FAR_SLIDE_PITCH;
+    return Math.floor(((pitch - edge) * direction + 1e-10) / TURN);
   }
 
   function tick(time) {
