@@ -234,18 +234,21 @@
 [data-charge=detail] .pet-paws {
   display: block; position: absolute; top: 50%; left: 0; translate: -50% -50%;
   width: 36px; height: 64px; overflow: visible; pointer-events: none;
-  fill: #e99b3b; opacity: var(--pet-show, 0); transition: opacity .16s var(--ease-out);
+  fill: #e99b3b; --paw-pulse: #ff7936; --paw-delay: 0s;
+  opacity: var(--pet-show, 0); transition: opacity .16s var(--ease-out);
 }
-[data-charge=detail] .pet-paws + .pet-paws { left: 100%; fill: #9871e2 }
+[data-charge=detail] .pet-paws + .pet-paws {
+  left: 100%; fill: #9871e2; --paw-pulse: #b052ed; --paw-delay: -1.6s;
+}
 @media (max-width: 360px) {
   [data-charge=detail] .charge-action button { padding-inline: 16px }
   [data-charge=detail] .pet-paws { width: 26px; height: 46px }
 }
 [data-charge=detail] .pet-paws use {
   transform-box: fill-box; transform-origin: center;
-  animation: pet-step var(--pet-loop);
+  animation: pet-step var(--pet-loop) var(--paw-delay);
 }
-[data-charge=detail] .pet-paws g + g use { animation-delay: -.42s }
+[data-charge=detail] .pet-paws g + g use { animation-delay: calc(var(--paw-delay) - .5s) }
 [data-charge=detail]:not(.motion-reduced) .charge:is([data-phase=spark],[data-phase=pet]) .pet-paws {
   animation: pet-print .32s cubic-bezier(.22, .65, .35, 1);
 }
@@ -259,8 +262,8 @@
   25% { transform: rotate(7deg) }
 }
 @keyframes pet-step {
-  0%, 62%, 100% { opacity: .62; transform: scale(.9) }
-  23% { opacity: 1; transform: translateY(-2px) scale(1.04) }
+  0%, 100% { opacity: .78; transform: translateY(1px) rotate(-3deg) scale(.96) }
+  40% { fill: var(--paw-pulse); opacity: 1; transform: translateY(-2px) rotate(3deg) scale(1.04) }
 }
 @keyframes pet-print {
   from { opacity: 1; transform: none }
