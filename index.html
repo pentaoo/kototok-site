@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-charge="detail">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -20,21 +20,14 @@
   <link rel="stylesheet" href="./src/stylesheets/tokens.css">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
   <link rel="stylesheet" href="./rug-fan.css?v=system-1">
-  <link rel="stylesheet" href="./landing.css?v=system-1">
-  <link rel="stylesheet" href="./stories.css?v=system-1">
+  <link rel="stylesheet" href="./landing.css?v=system-2">
+  <link rel="stylesheet" href="./stories.css?v=system-2">
   <link rel="stylesheet" href="./kit.css?v=system-1">
   <link rel="stylesheet" href="./prices.css?v=system-1">
+  <link rel="stylesheet" href="./charge.css?v=system-1">
   <script>
-    // A lab preview link keeps the rest of the landing page intact.
     const chargeStyle = new URLSearchParams(location.search).get('charge');
-    if (chargeStyle) {
-      document.documentElement.dataset.charge = chargeStyle;
-      const sheet = document.createElement('link');
-      sheet.rel = 'stylesheet';
-      sheet.href = './charge.css?v=system-1';
-      sheet.setAttribute('blocking', 'render');
-      document.head.append(sheet);
-    }
+    if (chargeStyle) document.documentElement.dataset.charge = chargeStyle;
   </script>
   <script defer src="./src/motion.js?v=system-1"></script>
   <script defer src="./vendor/scroll-video/scroll-video.js?v=system-1"></script>
@@ -44,7 +37,7 @@
   <script defer src="./src/kit.js?v=system-1"></script>
   <script defer src="./src/kit-layout.js?v=system-1"></script>
   <script defer src="./src/kit-view.js?v=system-1"></script>
-  <script defer src="./src/landing.js?v=system-1"></script>
+  <script defer src="./src/landing.js?v=system-2"></script>
   <script defer src="./src/stories.js?v=system-1"></script>
 </head>
 <body>
@@ -97,6 +90,7 @@
           data-wide="./assets/kototok/closer/film.mp4?v=2" data-tall="./assets/kototok/closer/film-m.mp4?v=2"
           aria-label="Между пальцем и шерстью проскакивает искра. Кот играет на ковре, кант светится зелёным, и хозяйка гладит кота без искр."></video>
       </div>
+      <button type="button" id="story" aria-controls="closer" aria-label="Воспроизвести видео" hidden></button>
       <div class="intro">
         <h1 id="hero-title">Быть ближе</h1>
         <p>«Кототок» — ковёр для&nbsp;электрических котов. <span>Пока кот играет, ковёр снимает заряд с&nbsp;шерсти.</span> Вы&nbsp;гладите кота без&nbsp;искр, а&nbsp;ковёр греет вам ноги.</p>
@@ -106,23 +100,15 @@
           Выбрать ковёр <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg>
         </a>
       </div>
-      <div class="film-picker" role="group" aria-label="Ролики о ковре" hidden>
-        <button type="button" aria-label="Быть ближе" aria-controls="closer" aria-pressed="true">
-          <img src="./assets/kototok/closer/thumb.webp" width="240" height="144" alt="" draggable="false" fetchpriority="low">
-        </button>
-        <button type="button" aria-label="Цвет и&nbsp;тепло" aria-controls="closer" aria-pressed="false">
-          <img src="./assets/kototok/closer/palette-thumb.webp" width="240" height="144" alt="" draggable="false" fetchpriority="low">
-        </button>
-      </div>
       <a class="down" href="#about"><svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>Как это работает</a>
       <button type="button" class="button film-option" id="motion-choice" hidden>Включить анимацию</button>
       <button type="button" class="button film-option" id="start-film" aria-controls="closer" hidden>Смотреть видео</button>
-      <div class="film-controls" role="group" aria-label="Управление роликом" hidden>
-        <button id="story" aria-controls="closer" aria-label="Воспроизвести видео">
-          <span class="play-icon" aria-hidden="true"></span>
+      <div class="film-controls" role="group" aria-label="Ролики о ковре" hidden>
+        <button type="button" aria-controls="closer" aria-label="Предыдущий ролик">
+          <svg class="icon back" aria-hidden="true"><use href="#arrow"/></svg>
         </button>
-        <button id="restart" aria-controls="closer" aria-label="Смотреть сначала">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.25 8.25 0 1 1 .8 6M4 4.5V10h5.5"/></svg>
+        <button type="button" aria-controls="closer" aria-label="Следующий ролик">
+          <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg>
         </button>
       </div>
     </section>
@@ -371,15 +357,14 @@
           <img src="./assets/kototok/rug-detail/pile.webp" width="1920" height="1200" loading="lazy" alt="">
         </picture>
         <div class="detail-copy">
-          <h2>Как устроен ковёр</h2>
-          <div class="detail-note" data-for="pile"><h3>Плотный ворс</h3><p>После когтей ворсинки расправляются и снова ложатся ровно.</p></div>
-          <div class="detail-note" data-for="edge"><h3>Свет по краю</h3><p>Свет мягко проходит сквозь нити канта по всему контуру.</p></div>
-          <div class="detail-note" data-for="heat"><h3>Мягкое тепло</h3><p>Заряд, который кот накопил за день, согревает место под ногами.</p></div>
+          <div class="detail-note" data-for="pile"><h2>Плотный ворс</h2><p>После когтей ворсинки расправляются и снова ложатся ровно.</p></div>
+          <div class="detail-note" data-for="edge"><h2>Свет по краю</h2><p>Свет мягко проходит сквозь нити канта по всему контуру.</p></div>
+          <div class="detail-note" data-for="heat"><h2>Мягкое тепло</h2><p>Заряд, который кот накопил за день, согревает место под ногами.</p></div>
         </div>
         <div class="detail-diagram">
           <div class="diagram-title">
             <p>Условная схема</p>
-            <h3>Слой за слоем</h3>
+            <h2>Слой за слоем</h2>
           </div>
           <ol class="detail-layers" aria-label="Слои ковра сверху вниз">
             <li><span>Ворс</span><p>Итальянская пряжа из 100% хлопка</p></li>

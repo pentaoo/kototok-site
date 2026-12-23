@@ -27,7 +27,7 @@ const [prev, next] = document.querySelectorAll('.compact button');
 
 function choose(style) {
   select.value = style;
-  selectVariant(style, style === 'original');
+  selectVariant(style, style === 'detail');
   if (frame.contentDocument.querySelector('#about')) {
     frame.contentDocument.documentElement.dataset.charge = style;
     frame.contentWindow.scrollTo(0, 0);

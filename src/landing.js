@@ -202,106 +202,6 @@ for (const cue of all('#power, .charge .target, [data-charge=detail] #stroke')) 
   watchAutoplay(cue, (_, allowed) => cue.classList.toggle('in-view', allowed), { requireFocus: cue.id !== 'stroke' });
 }
 
-// Desktop and portrait versions of each film share the same edit.
-function createFilmTimeline(film) {
-  const chapters = {
-    closer: [[1.8, 'Первое касание'], [2.9, 'Нажатие на кнопку'], [6.7, 'Игра с мячом'], [11.3, 'Вместе на диване']],
-    palette: [[2.75, 'Свет в канте'], [4.8, 'Слои ковра'], [6, 'Четыре оттенка']],
-    play: [],
-  };
-  const clock = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-  const timeline = document.createElement('div');
-  timeline.className = 'film-time';
-  timeline.innerHTML = `
-    <span aria-hidden="true"></span>
-    <div class="film-track">
-      <input type="range" min="0" step="0.1" aria-label="Перемотка ролика" aria-controls="closer">
-      <div class="film-scenes" role="group" aria-label="Моменты фильма"></div>
-    </div>
-    <span aria-hidden="true"></span>`;
-  const [now, total] = timeline.querySelectorAll('span');
-  const range = timeline.querySelector('input');
-  const rail = timeline.querySelector('.film-scenes');
-  let timer;
-
-  function seek(time) {
-    if (!film.readyState) return;
-    film.currentTime = Math.max(0, Math.min(time, film.duration));
-    update();
-  }
-  range.addEventListener('input', () => seek(range.valueAsNumber));
-  // Pausing during the initial load can precede "playing". Reveal a frame
-  // requested by the visitor even if playback has never started.
-  film.addEventListener('seeked', () => {
-    if (timeline.isConnected && film.readyState >= 2) film.classList.add('ready');
-  });
-
-  function makeCue([time, name]) {
-    const cue = document.createElement('button');
-    cue.type = 'button';
-    cue.setAttribute('aria-label', name);
-    cue.setAttribute('aria-controls', film.id);
-    cue.dataset.label = name;
-
-    // A drag starting on a notch should still scrub through the film.
-    let start, bounds;
-    cue.addEventListener('pointerdown', event => {
-      if (!event.isPrimary || event.button) return;
-      cue.setPointerCapture(event.pointerId);
-      start = event.clientX;
-      bounds = null;
-    });
-    cue.addEventListener('pointermove', event => {
-      if (!cue.hasPointerCapture(event.pointerId)) return;
-      if (!bounds && Math.abs(event.clientX - start) < 4) return;
-      bounds ??= rail.getBoundingClientRect();
-      seek((event.clientX - bounds.left) / bounds.width * film.duration);
-    });
-    cue.addEventListener('focus', () => rail.querySelector('.picked')?.classList.remove('picked'));
-    cue.addEventListener('click', event => {
-      if (bounds && event.detail) return;
-      seek(time);
-      clearTimeout(timer);
-      rail.querySelector('.picked')?.classList.remove('picked');
-      cue.classList.add('picked');
-      timer = setTimeout(() => cue.classList.remove('picked'), 1150);
-    });
-    return cue;
-  }
-
-  function update() {
-    const { currentTime, duration } = film;
-    timeline.hidden = !Number.isFinite(duration) || !duration || !!film.error;
-    if (timeline.hidden) return;
-    if (Number(range.max) !== duration || rail.dataset.film !== home.dataset.film) {
-      const scenes = chapters[home.dataset.film];
-      rail.dataset.film = home.dataset.film;
-      rail.replaceChildren(...scenes.map(makeCue));
-      rail.hidden = !scenes.length;
-      range.max = duration;
-      scenes.forEach(([time], i) => {
-        // Share the gap between adjacent cues, even on a short phone track.
-        const before = scenes[i - 1]?.[0] ?? 0;
-        const after = scenes[i + 1]?.[0] ?? duration;
-        const style = rail.children[i].style;
-        style.left = time / duration * 100 + '%';
-        style.maxWidth = (after - before) / duration * 50 + '%';
-        style.setProperty('--pin', (time - before) / (after - before) * 100 + '%');
-      });
-      total.textContent = clock(Math.round(duration));
-    }
-    range.value = currentTime;
-    range.style.setProperty('--played', currentTime / duration * 100 + '%');
-    const value = clock(currentTime);
-    if (now.textContent !== value) now.textContent = value;
-    const label = value + ' из ' + total.textContent;
-    if (range.getAttribute('aria-valuetext') !== label) range.setAttribute('aria-valuetext', label);
-  }
-  for (const event of ['durationchange', 'timeupdate', 'emptied', 'error']) film.addEventListener(event, update);
-  update();
-  return timeline;
-}
-
 function setupHeroFilm() {
   const film = $('#closer');
   const controls = $('.film-controls');
@@ -309,27 +209,26 @@ function setupHeroFilm() {
   const start = $('#start-film');
   const portrait = matchMedia('(max-aspect-ratio: 3/5)');
   const preview = new URLSearchParams(location.search).get('hero');
-  const picker = $('.film-picker');
-  const buttons = all('.film-picker button');
+  const [previous, next] = controls.querySelectorAll('button');
   const paragraphs = all('#home .intro p');
   const poster = $('#home picture img');
   const mobilePoster = $('#home picture source:not([type])');
   const avif = all('#home picture source[type]').map(source => ({ source, srcset: source.srcset }));
   const original = {
-    name: 'closer',
+    name: 'closer', title: $('#hero-title').textContent,
     wide: film.dataset.wide, tall: film.dataset.tall,
     image: poster.getAttribute('src'), mobile: mobilePoster.getAttribute('srcset'),
     alt: poster.alt, description: film.getAttribute('aria-label'),
   };
   const palette = {
-    name: 'palette',
+    name: 'palette', title: 'Цвет и тепло',
     wide: './assets/kototok/closer/palette.mp4', tall: './assets/kototok/closer/palette-m.mp4',
     image: './assets/kototok/closer/palette.webp', mobile: './assets/kototok/closer/palette-m.webp',
     alt: 'Уголки четырёх ковров разного цвета',
     description: 'Камера огибает четыре ковра. Светится кант, приподнимаются ворс и слой подогрева. Ковры раскрываются веером.',
   };
   const play = {
-    name: 'play',
+    name: 'play', title: 'Пора играть',
     wide: './assets/kototok/play/hunt.mp4', tall: './assets/kototok/play/hunt-m.mp4',
     image: './assets/kototok/play/hunt.webp', mobile: './assets/kototok/play/hunt-m.webp',
     alt: 'Подвесная игрушка с рыжим мячиком на ковре',
@@ -337,10 +236,6 @@ function setupHeroFilm() {
   };
   // Keep the toy-film layout preview available on its original URL.
   const films = [original, preview === 'play' ? play : palette];
-  if (preview === 'play') {
-    buttons[1].setAttribute('aria-label', 'Пора играть');
-    buttons[1].querySelector('img').src = play.image;
-  }
   let active = 0;
   home.dataset.film = original.name;
   let canPlay = false;
@@ -356,8 +251,7 @@ function setupHeroFilm() {
     const next = films[index];
     active = index;
     home.dataset.film = next.name;
-    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
-    $('#hero-title').textContent = buttons[index].getAttribute('aria-label');
+    $('#hero-title').textContent = next.title;
     paragraphs[0].hidden = next === palette;
     paragraphs[1].hidden = next !== palette;
     // Only the original film has AVIF covers.
@@ -379,18 +273,18 @@ function setupHeroFilm() {
   function step(direction) {
     choose((active + direction + films.length) % films.length);
   }
-  buttons.forEach((button, i) => button.addEventListener('click', () => choose(i)));
-  picker.addEventListener('keydown', event => {
+  previous.addEventListener('click', () => step(-1));
+  next.addEventListener('click', () => step(1));
+  controls.addEventListener('keydown', event => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
     step(event.key === 'ArrowRight' ? 1 : -1);
-    buttons[active].focus({ preventScroll: true });
   });
 
-  // Leave scrolling, pinching, links and the seek bar to the browser.
+  // Keep vertical scrolling, pinching and other controls independent of swipes.
   let touch;
   home.addEventListener('touchstart', event => {
-    touch = event.touches.length === 1 && !event.target.closest('a,button,.film-controls')
+    touch = event.touches.length === 1 && !event.target.closest('a,button:not(#story)')
       ? event.touches[0] : null;
   }, { passive: true });
   home.addEventListener('touchcancel', () => { touch = null; });
@@ -399,8 +293,11 @@ function setupHeroFilm() {
     const dx = event.changedTouches[0].clientX - touch.clientX;
     const dy = event.changedTouches[0].clientY - touch.clientY;
     touch = null;
-    if (Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.5)) step(dx < 0 ? 1 : -1);
-  }, { passive: true });
+    if (Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.5)) {
+      if (event.cancelable) event.preventDefault();
+      step(dx < 0 ? 1 : -1);
+    }
+  });
   film.addEventListener('ended', () => {
     if (!film.ended) return;
     if (wanted && !reduced.matches) step(1);
@@ -434,16 +331,16 @@ function setupHeroFilm() {
 
   function updateControl() {
     const playing = !film.paused && !film.ended && !film.error;
-    toggle.classList.toggle('playing', playing);
+    toggle.hidden = reduced.matches || !start.hidden;
     toggle.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести видео');
   }
   film.addEventListener('playing', () => {
     start.hidden = true;
+    updateControl();
     film.classList.add('ready');
   });
   film.addEventListener('play', updateControl);
   film.addEventListener('pause', updateControl);
-  controls.insertBefore(createFilmTimeline(film), $('#restart'));
   film.addEventListener('error', () => {
     if (!film.error) return;
     film.classList.remove('ready');
@@ -451,7 +348,7 @@ function setupHeroFilm() {
     wanted = false;
     updateControl();
   });
-  picker.hidden = false;
+  updateControl();
   if (preview === films[1].name) choose(1);
   const playHere = watchAutoplay(home, (visible, allowed) => {
     canPlay = allowed;
@@ -471,16 +368,11 @@ function setupHeroFilm() {
     if (wanted) playHere();
     else sync();
   });
-  $('#restart').addEventListener('click', () => {
-    resumeAt = 0;
-    film.currentTime = 0;
-    wanted = true;
-    playHere();
-  });
   watchMedia(portrait, sync);
   reduced.addEventListener('change', () => {
     wanted = !reduced.matches;
     start.hidden = true;
+    updateControl();
     sync();
   });
   controls.hidden = false;

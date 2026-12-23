@@ -107,8 +107,6 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 .playing .play-icon::before, button:not(.playing) .play-icon::after { opacity: 0; transform: scale(.25); filter: blur(4px) }
 .hero-film {
   --bottom: max(28px, 4.5svh, env(safe-area-inset-bottom));
-  --thumb: clamp(72px,6vw,84px);
-  --reel: calc(2 * var(--thumb) + 10px);
   background: #19130f;
 }
 .hero-film .frames :is(video,img) { width: 100%; height: 100%; object-fit: cover; object-position: 54% 74% }
@@ -157,19 +155,27 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 @media (hover: hover) {
   :is(.order,.choose):hover .icon { translate: 2px 2px }
 }
-.film-controls,.down,.film-picker { position: absolute; bottom: var(--bottom); display: flex; align-items: center }
-.film-picker { left: var(--gutter); gap: 10px }
-.film-picker button {
-  width: var(--thumb); height: 48px; padding: 3px; border-radius: 12px;
-  box-shadow: inset 0 0 0 1px #fff6; touch-action: manipulation;
+/* Keep playback on the image and reveal its label on keyboard focus. */
+#story { position: absolute; inset: 0; border-radius: 0; scale: 1; cursor: default }
+#story:focus-visible { outline: none }
+#story:focus-visible::after {
+  content: attr(aria-label); position: absolute; bottom: var(--bottom); left: 50%;
+  translate: -50% 0; padding: 10px 20px; color: var(--ink); background: white;
+  border-radius: var(--pill); font: var(--type-action);
 }
-.film-picker img { height: 100%; border-radius: 9px; object-fit: cover; opacity: .78 }
-.film-picker [aria-pressed="true"] { box-shadow: inset 0 0 0 2px white }
-.film-picker [aria-pressed="true"] img { opacity: 1 }
-@media (hover:hover) and (pointer:fine) {
-  .film-picker button:hover img { opacity: 1 }
-}
+.hero-film .intro { position: relative; width: fit-content }
+.film-controls,.down { position: absolute; bottom: var(--bottom); display: flex; align-items: center }
 .film-controls { right: var(--gutter); gap: 8px }
+.film-controls button {
+  display: grid; place-items: center; width: 48px; height: 48px;
+  border: 1px solid #ffffff80; touch-action: manipulation;
+}
+.film-controls .icon { stroke-width: 1.25; transition: translate .22s var(--ease-out) }
+@media (hover:hover) and (pointer:fine) {
+  .film-controls button:hover { background: #ffffff1a; border-color: white }
+  .film-controls button:hover .icon { translate: 2px 0 }
+  .film-controls button:hover .back { translate: -2px 0 }
+}
 .film-option {
   position: absolute; left: var(--gutter); top: calc(var(--header) + 10px);
 }
@@ -178,78 +184,14 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   content: ""; border: 5px solid transparent;
   border-left: 8px solid; border-right: 0;
 }
-.film-controls > button {
-  display: grid; place-items: center; width: 48px; height: 48px;
-  background: #130d081f; box-shadow: inset 0 0 0 1px #ffffff90;
-}
 .down { left: var(--gutter); gap: 10px; min-height: 48px; font-size: 15px; text-shadow: 0 1px 5px #1009038c }
-.film-picker:not([hidden]) ~ .down { left: calc(var(--gutter) + var(--reel) + 32px) }
 .down .icon { rotate: 90deg; transition: translate .22s }
 @media (max-width: 940px) { .hero-film .down { display: none } }
-#story { position: relative }
-#story .play-icon { border: none; width: 100%; height: 100% }
-#restart { background: transparent; box-shadow: none }
-#restart .icon { width: 20px }
-.film-time {
-  display: flex; align-items: center; gap: 14px; margin-left: 8px;
-  font: var(--type-caption); font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 5px #1009038c;
-}
-.film-track { position: relative; width: clamp(220px, 19vw, 340px); min-width: 0 }
-.film-track input {
-  display: block; width: 100%; height: 44px; margin: 0; padding: 0;
-  appearance: none; cursor: pointer; color: var(--on-dark); touch-action: pan-y;
-  background: linear-gradient(to right, white var(--played), #ffffff69 var(--played)) center / 100% 2px no-repeat;
-}
-.film-track input::-webkit-slider-thumb {
-  appearance: none; height: 10px; width: 10px; border-radius: 50%; background: var(--paper);
-}
-.film-track input::-moz-range-thumb { border: 0; background: var(--paper); width: 10px; height: 10px }
-/* The centre of the thumb travels between points 5px from either edge. */
-.film-scenes { position: absolute; inset: 0 5px; pointer-events: none }
-.film-controls .film-scenes button {
-  --pin: 50%;
-  position: absolute; top: 0; translate: calc(-1 * var(--pin)) 0;
-  width: 28px; height: 44px; pointer-events: auto; touch-action: pan-y;
-  background: none; box-shadow: none; color: var(--on-dark); scale: 1;
-}
-.film-scenes button::before {
-  content: ""; position: absolute; top: 50%; left: var(--pin); translate: -50% -50%;
-  width: 2px; height: 11px; border-radius: 2px; background: var(--paper);
-  box-shadow: 0 1px 3px #0007;
-}
-.film-scenes button::after {
-  content: attr(data-label); position: absolute; bottom: calc(50% + 12px); left: var(--pin);
-  translate: -50% 0; visibility: hidden; white-space: nowrap; pointer-events: none;
-  padding: 6px 12px; border-radius: 18px; background: #211a17f2; color: var(--on-dark);
-  font: var(--type-caption);
-}
-.film-scenes button:is(:focus-visible,.picked)::after { visibility: visible }
-@media (hover: hover) and (pointer: fine) {
-  .film-scenes button:hover::after { visibility: visible }
-  .film-scenes:has(button:hover) button:not(:hover)::after { visibility: hidden }
-  .film-scenes button:hover::before { height: 16px }
-}
-@media (max-aspect-ratio: 9/10), (max-width: 740px) {
-  .hero-film { --thumb: clamp(50px,14vw,70px) }
-  .film-picker button { height: 44px }
-  .hero-film .film-controls { left: calc(var(--gutter) + var(--reel) + 14px); gap: 6px }
-  .film-controls > button { flex: none }
-  .film-time { flex: 1; min-width: 0; gap: 10px }
-  .film-track { flex: 1 }
-}
-@media (max-width: 530px) {
-  .film-time { margin-left: 0 }
-  .film-time > span { display: none }
-}
-@media (max-width: 365px) {
-  .film-scenes { display: none }
-}
 @media (max-aspect-ratio: 9/10) {
   .hero-film { --bottom: max(14px, 2.2svh, env(safe-area-inset-bottom)) }
   .hero-film .frames { height: 80%; mask-image: linear-gradient(black 72%, transparent) }
   .hero-film .frames :is(video,img) { object-position: 70% bottom }
-  .hero-film .intro { position: absolute; inset: auto var(--gutter) calc(var(--bottom) + max(66px, 7.5svh + 6px)) }
+  .hero-film .intro { position: absolute; width: auto; inset: auto var(--gutter) calc(var(--bottom) + max(66px, 7.5svh + 6px)) }
   .hero-film h1 { width: auto; font-size: var(--type-display-size); line-height: 1 }
   .hero-film .intro p { max-width: 40ch; font-size: clamp(15px,3.85vw,18px); margin-top: 12px }
   .hero-film .order { margin-top: 20px }
@@ -268,7 +210,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   .hero-film .intro p { font-size: var(--type-caption-size); margin-top: 6px; max-width: 44vw }
   .hero-film .intro p span:last-of-type, .hero-film .down { display: none }
   .hero-film .order { margin-top: 12px }
-  .hero-film .film-controls,.hero-film .film-picker { bottom: 10px }
+  .hero-film .film-controls { bottom: 10px }
 }
 @media (max-aspect-ratio: 3/5) {
   .hero-film .frames {
@@ -746,8 +688,6 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 
 @media (hover:hover) {
   nav a:hover::after { scale: 1 }
-  .film-controls > button:hover { background-color: white; color: var(--ink) }
-  #restart:hover { color: var(--on-dark); background-color: #ffffff29 }
   .cart-close:hover,.cart-quantity button:enabled:hover { background-color: #e5e5e7 }
   .down:hover .icon { translate: 0 4px }
   .rug-fan__choice:hover .rug-photo { transform: var(--lift); filter: var(--shadow) }
@@ -771,7 +711,6 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   .wordmark { font-size: clamp(17px,4.6vw,22px); letter-spacing: .1em }
   .actions { gap: 2px }
   header :is(.cart-button,.menu) { border: 3px solid transparent; background-clip: padding-box }
-  .film-controls { gap: 8px }
   .film-controls > button,.play-icon { width: var(--icon-button-size); height: var(--icon-button-size) }
   .text > p { margin-top: 20px }
   figcaption { margin-top: 8px }
