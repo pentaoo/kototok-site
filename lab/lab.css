@@ -49,6 +49,6 @@ main p a { text-decoration: underline }
 @media (max-width: 640px) {
   .tools { padding: 6px 10px }
   .brand .wordmark, .phone, .views a span { display: none }
-  .brand span + span { color: var(--ink); border: none; padding-left: 6px; font-weight: 500 }
+  .brand span + span { color: var(--ink); border: none; padding-left: 6px; font-weight: var(--type-action-weight) }
   .views a { border: none; width: 44px; padding: 0; justify-content: center }
 }

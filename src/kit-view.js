@@ -35,6 +35,7 @@ function createKitView(dialog, preview, toyPreview) {
   const fallen = new Set();
   const spawnDuration = 260;
   let recallMs = 0;
+  let pawTimer;
   const hint = 'Перетаскивайте или двигайте стрелками. Двойной щелчок или Home вернёт на место';
   cat.title = hint;
   const pieces = { cat: { element: cat } };
@@ -78,6 +79,7 @@ function createKitView(dialog, preview, toyPreview) {
 
   function startSlide(direction) {
     recallMs = 0;
+    footer.classList.remove('recalling');
     for (const [key, piece] of Object.entries(pieces)) {
       if (key === dragging?.key || fallen.has(key)) continue;
       fallen.add(key);
@@ -107,7 +109,8 @@ function createKitView(dialog, preview, toyPreview) {
     const pitch = free ? angle.pitch : pose.pitch;
     const yaw = free ? angle.yaw : pose.yaw;
     const zoom = airborne ? 1 : pose.zoom;
-    const unit = airborne ? piece.fall.scale : scale;
+    const unit = airborne ? piece.fall.scale * piece.fall.factor : scale * layout.pieceFactor;
+    const factor = airborne ? unit / (scale * pose.zoom) : layout.pieceFactor;
     piece.height = size * unit;
     piece.width = key === 'cat' ? piece.height * 2 / 3 : piece.height;
     if (key === 'cat' && ready) {
@@ -136,24 +139,31 @@ function createKitView(dialog, preview, toyPreview) {
     if (recallMs > 0) {
       // A small overshoot as each 3D object settles on its own anchor.
       const t = recallMs / spawnDuration;
-      return { ...anchor, factor: 1 - t * t * (2.2 * t - 1.2) };
+      return { ...anchor, factor: factor * (1 - t * t * (2.2 * t - 1.2)) };
     }
-    if (!free) return anchor;
+    if (!free) return { ...anchor, factor };
     return { ...screen, pitch, yaw, held, behind: airborne && piece.fall.behind,
-      factor: airborne ? unit / (scale * pose.zoom) : 1, lift: held && !motion.matches };
+      factor, lift: held && !motion.matches };
   }
 
   function draw(dt = 0, active = false) {
     if (!w || !h || !dialog.open) return;
+    const wasCompact = layout?.pieceFactor < 1;
     layout = kitLayout(pose, w, h, kit.shape === 'round', ready, canvas);
+    const coat = coats[kit.color];
+    const compact = layout.pieceFactor < 1;
+    if (cat.dataset.coat !== coat.id || wasCompact !== compact) {
+      cat.dataset.coat = coat.id;
+      cat.setAttribute('aria-label', coat.name + (compact
+        ? ' кот, показан уменьшенным' : ' кот длиной около 50 см для сравнения с ковром'));
+    }
     const { centerX, centerY, scale, across, along } = layout;
     const magnified = scale * pose.zoom;
     view.classList.toggle('zoomed', pose.zoom > 1.03);
-    footer.classList.toggle('recalling', recallMs > 0);
     view.style.setProperty('--center', centerX + 'px');
     view.style.setProperty('--mid', centerY + 'px');
     preview.style.width = across * magnified + 'px';
-    preview.style.height = Math.max(44, along * magnified) + 'px';
+    preview.style.height = (ready ? Math.max(44, along * magnified) : along * magnified) + 'px';
     const toys = { cat: placePiece('cat', dt) };
     const showCall = fallen.has('cat') && toys.cat?.u == null;
     if (showCall) resetButton.classList.add('has-fallen');
@@ -258,7 +268,7 @@ function createKitView(dialog, preview, toyPreview) {
   async function load() {
     const photo = cat.querySelector('img');
     const [{ createRugModel }, portrait] = await Promise.all([
-      import('./rug-model.js?v=two-edges'), readPortrait(photo),
+      import('./rug-model.js?v=piece-scale'), readPortrait(photo),
     ]);
     model = createRugModel(view, portrait, CAT_YAW, () => {
       lost = true;
@@ -278,6 +288,8 @@ function createKitView(dialog, preview, toyPreview) {
     });
   }
   function resize(next) {
+    // Interpolate a single diameter when switching to a round rug.
+    if (next.shape === 'round' && kit?.shape === 'rect') pose.width = pose.length;
     kit = next;
     target.width = next.widthCm * 10;
     target.length = next.lengthCm * 10;
@@ -285,10 +297,6 @@ function createKitView(dialog, preview, toyPreview) {
   }
   function update(next, opening = false) {
     const coat = coats[next.color];
-    if (cat.dataset.coat !== coat.id) {
-      cat.dataset.coat = coat.id;
-      cat.setAttribute('aria-label', coat.name + ' кот длиной около 50 см для сравнения с ковром');
-    }
     resize(next);
     syncPieces();
     if (opening) {
@@ -324,6 +332,8 @@ function createKitView(dialog, preview, toyPreview) {
 
   function restorePieces() {
     recallMs = 0;
+    clearTimeout(pawTimer);
+    footer.classList.remove('recalling');
     fallen.clear();
     resetButton.classList.remove('has-fallen');
     for (const piece of Object.values(pieces)) piece.position = piece.fall = null;
@@ -338,6 +348,9 @@ function createKitView(dialog, preview, toyPreview) {
       target.yaw = 0;
       // Let the rug turn level before the pieces appear, using the same render loop.
       if (!motion.matches) recallMs = 180 + spawnDuration;
+      // With reduced motion show only a brief change of colour.
+      footer.classList.add('recalling');
+      pawTimer = setTimeout(() => footer.classList.remove('recalling'), recallMs || 220);
     }
     // Return by the shortest arc, even after several full turns.
     for (const axis of ['yaw', 'pitch']) {

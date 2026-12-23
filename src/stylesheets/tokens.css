@@ -1,0 +1,117 @@
+@import './typography.css';
+
+/* 1. Палитра, гарнитуры и шкала отступов. */
+:root {
+  --white: #fff;
+  --cream: #fffcf6;
+  --graphite: #141414;
+  --gray-600: #585858;
+  --gray-200: #e5e3df;
+  --gray-100: #f1f1f2;
+  --sand-100: #f7f5f0;
+  --sand-200: #f1eee7;
+  --amber: #c97b27;
+  --amber-dark: #793e11;
+  --green: #26804d;
+  --green-dark: #195e3a;
+  --blue: #406ed6;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Образцы в форме. Свет в сцене и цвета текстур задаются отдельно. */
+  --rug-milk: #e6d3b2;
+  --rug-clover: #748d52;
+  --rug-lavender: #9d7bbf;
+  --rug-black: #242128;
+  --rug-sunset: #ec9d9b;
+  --terracotta: #e3673d;
+  --steel: #557992;
+  --olive: #758650;
+  --sand: #deb581;
+  --cinnamon: #9c613e;
+  --slate: #70716e;
+  --tangerine: #ed8139;
+  --lilac: #be85cc;
+  --mint: #67a19e;
+
+  /* 2. Роли. Контекстные переопределения на фото и стекле живут в компонентах. */
+  --paper: var(--white);
+  --ink: var(--graphite);
+  --muted: var(--gray-600);
+  --line: var(--gray-200);
+  --on-dark: var(--white);
+  --on-film: var(--cream);
+  --control-bg: var(--gray-100);
+  --surface-warm: var(--sand-100);
+  --surface-warm-hover: var(--sand-200);
+  --status-charging: var(--amber);
+  --status-ready: var(--green);
+  --text-charging: var(--amber-dark);
+  --text-ready: var(--green-dark);
+  --gutter: clamp(var(--space-6), 5vw, 88px);
+  --section-gap: clamp(68px, 7vw, 128px);
+  --split-columns: .85fr 1.15fr;
+  --split-gap: 8vw;
+  --bar-height: clamp(72px, 6.5vw, 96px);
+  --target: 44px;
+  --pill: 999px;
+  --media-radius: clamp(16px, 1.5vw, 26px);
+  --shadow-line: 0 1px 0 rgb(0 0 0 / .09);
+  --shadow-inset: inset 0 0 0 1px #0001;
+  --shadow-panel:
+    inset 0 1.5px 1px #fffe, inset 1px 0 1px #fff9, inset -1px -1px 1px #fffa,
+    inset 0 0 12px #fff6, 0 0 0 .5px #362b400e,
+    0 2px 6px #31233a09, 0 16px 46px #31233a14;
+  --focus: 2px solid currentColor;
+  --focus-offset: var(--space-1);
+  --focus-accent: var(--blue);
+  --ease-out: cubic-bezier(.2,0,0,1);
+  --motion-press: .15s;
+  --motion-color: .16s;
+  --motion-reveal: .18s;
+  --press-scale: .96;
+
+  /* 3. Компоненты. Размеры сцены, координаты и тайминг фильма остаются локальными. */
+  --header: var(--bar-height);
+  --header-shadow: var(--shadow-line);
+  --button-height: 52px;
+  --button-inset: 30px;
+  --button-inset-small: 18px;
+  --button-bg: var(--ink);
+  --button-text: var(--on-dark);
+  --icon-button-size: var(--target);
+  --field-height: 48px;
+  --buy-height: 64px;
+  --buy-radius: calc(var(--buy-height) / 2);
+  --panel-pad: clamp(14px, 1.8vmin, var(--space-5));
+  --panel-text-inset: clamp(10px, 1.45vmin, var(--space-4));
+  --card-bg: var(--surface-warm);
+  --card-hover: var(--surface-warm-hover);
+  --card-inset: clamp(18px, 1.85vw, 34px);
+  --card-gap: clamp(var(--space-3), 1.15vw, 22px);
+  --card-toggle: clamp(38px, 2.85vw, 46px);
+  --marker-charging: var(--status-charging);
+  --marker-ready: var(--status-ready);
+  --marker-label-charging: var(--text-charging);
+  --marker-label-ready: var(--text-ready);
+}
+@media (max-width: 1120px) {
+  :root { --split-gap: 5vw }
+}
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  :root {
+    --bar-height: 68px;
+    --gutter: clamp(var(--space-5), 5.4vw, 48px);
+    --section-gap: clamp(48px, 7svh, 72px);
+    --split-columns: 1fr;
+    --split-gap: 26px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  :root { --bar-height: 54px }
+}

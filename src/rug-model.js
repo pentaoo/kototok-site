@@ -141,7 +141,7 @@ export function createRugModel(view, portrait, catYaw, onLoss, onRestore) {
         part.position.set(place.u * width, place.v * length, 0).applyQuaternion(rug.quaternion);
         part.rotation.copy(rug.rotation);
       }
-      part.scale.setScalar(place.lift ? 1.04 : place.factor ?? 1);
+      part.scale.setScalar((place.factor ?? 1) * (place.lift ? 1.04 : 1));
     }
     setDetail(active ? 0 : scale * parts.cat.scale.x * dpr * 500);
     camera.left = -(centerX + bounds.x) / scale;

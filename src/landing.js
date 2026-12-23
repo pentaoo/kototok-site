@@ -160,13 +160,14 @@ window.addEventListener('pageshow', event => { if (event.persisted) syncAutoplay
 const dialogObserver = new MutationObserver(syncAutoplay);
 for (const dialog of all('dialog')) dialogObserver.observe(dialog, {attributeFilter: ['open']});
 
-function watchAutoplay(target, update) {
+function watchAutoplay(target, update, { requireFocus = true } = {}) {
   const threshold = .5;
   let visible = false;
   let inPlaybackRange = false;
 
   function sync() {
-    const allowed = visible && inPlaybackRange && !document.hidden && document.hasFocus() && !$('dialog[open]');
+    const allowed = visible && inPlaybackRange && !document.hidden &&
+      (!requireFocus || document.hasFocus()) && !$('dialog[open]');
     update(visible, allowed);
   }
   autoplayUpdates.push(sync);
@@ -196,8 +197,9 @@ function unloadFilm(video) {
   video.load();
 }
 
-for (const cue of all('#power, .charge .target')) {
-  watchAutoplay(cue, (_, allowed) => cue.classList.toggle('in-view', allowed));
+for (const cue of all('#power, .charge .target, [data-charge=detail] #stroke')) {
+  // After leaving the lab iframe, WebKit may keep focus outside the visible page.
+  watchAutoplay(cue, (_, allowed) => cue.classList.toggle('in-view', allowed), { requireFocus: cue.id !== 'stroke' });
 }
 
 // Desktop and portrait versions of each film share the same edit.

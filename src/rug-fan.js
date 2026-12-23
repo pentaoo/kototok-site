@@ -4,6 +4,7 @@
   const still = section.querySelector('.rug-fan__still');
   const controls = section.querySelector('.rug-fan__controls');
   const skip = section.querySelector('.rug-fan__skip');
+  const focusTarget = skip || section.querySelector('#rug-title');
   const reducedMotion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const mobileSource = selection.querySelector('picture source');
   const photoQuery = mobileSource && matchMedia(mobileSource.media);
@@ -30,7 +31,7 @@
     if (selection.inert === !visible && controls.hidden === visible && section.classList.contains('has-picker') === visible) return;
     if (!visible) {
       controls.hidden = false;
-      if (selection.contains(document.activeElement)) skip.focus({ preventScroll: true });
+      if (selection.contains(document.activeElement)) focusTarget.focus({ preventScroll: true });
     }
     selection.inert = !visible;
     selection.toggleAttribute('inert', !visible);
@@ -42,7 +43,7 @@
       selection.querySelectorAll('button').forEach(button => { button.disabled = !visible; });
     }
     selection.setAttribute('aria-hidden', String(!visible));
-    if (visible && (focusOnArrival || document.activeElement === skip)) {
+    if (visible && (focusOnArrival || document.activeElement === focusTarget)) {
       focusOnArrival = false;
       const choice = selection.querySelector('input:checked, [data-rug][aria-current]') ||
         selection.querySelector('[data-rug], input');
@@ -253,7 +254,7 @@
       else syncFrame(t * frameCount);
     });
   }
-  skip.addEventListener('click', () => {
+  skip?.addEventListener('click', () => {
     focusOnArrival = true;
     const rect = section.getBoundingClientRect();
     scrollTo({ top: scrollY + rect.bottom - innerHeight, behavior: 'instant' });

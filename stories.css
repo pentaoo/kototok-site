@@ -12,6 +12,7 @@
   padding-block: clamp(44px, 5vw, 92px);
 }
 .charge-text { grid-area: text; align-self: end; display: grid }
+:root:not([data-charge=detail]) .charge :is(.charge-detail-copy, .contact-shot, .claw-shot, .pounce) { display: none }
 .charge-text > div {
   grid-area: 1 / 1; transition: opacity .23s ease-out, transform .32s cubic-bezier(.2,0,0,1), visibility 0s;
 }
@@ -20,7 +21,7 @@
 .charge p {
   margin-top: clamp(18px, 1.9vw, 34px);
   max-width: 33ch;
-  font-size: var(--section-copy);
+  font-size: var(--type-body-size);
   letter-spacing: -.012em;
   line-height: 1.48;
   color: var(--muted);
@@ -61,8 +62,8 @@
 .charge .target.in-view::after { animation-play-state: running }
 @keyframes invite { 0% { opacity: 0 } 15% { opacity: .8 } 80%, 100% { scale: 1.85; opacity: 0 } }
 .charge:has(.cat:hover, #stroke:hover) .target { scale: 1.15 }
-.charge:is([data-phase=spark],[data-phase=flow],[data-phase=pet]) .target { opacity: 0 }
-.charge:is([data-phase=spark],[data-phase=flow]) .cat { cursor: progress }
+.charge:is([data-phase=spark],[data-phase=play],[data-phase=flow],[data-phase=pet]) .target { opacity: 0 }
+.charge:is([data-phase=spark],[data-phase=play],[data-phase=flow]) .cat { cursor: progress }
 .charge .binding {
   color: #ffac40; stroke: url(#binding-fade); stroke-width: 20;
   opacity: 0; transition: opacity .42s ease, color .6s ease;
@@ -95,7 +96,7 @@
 .charge[data-phase=flow] .flow path:nth-child(2) { animation-delay: .26s; stroke-width: 2 }
 .charge[data-phase=flow] .flow path:nth-child(3) { animation-delay: .54s; stroke-width: 2 }
 @keyframes thread { to { stroke-dashoffset: -1 } }
-.charge figcaption {
+.charge figcaption { font-family: var(--type-caption-family); font-weight: var(--type-caption-weight);
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 6px; margin-top: 15px; font-size: clamp(14px, 1.05vw, 18px); color: var(--muted);
 }
@@ -187,8 +188,8 @@
 
 /* The close-up runs behind the transparent header, like the opening film. */
 .rug-detail {
-  --detail-size: var(--section-title, clamp(36px, 5vw, 90px));
-  --detail-text: var(--section-copy, clamp(16px, 1.3vw, 21px));
+  --detail-size: var(--type-heading-size);
+  --detail-text: var(--type-body-size);
   scroll-margin-top: calc(-1 * var(--header));
   background: #d3c3ae;
 }
@@ -216,14 +217,14 @@
 }
 .detail-copy { z-index: 4; padding: 0 var(--gutter) max(5vh,32px); display: grid; align-content: end }
 .detail-copy h2, .diagram-title p {
-  margin: 0 0 14px; font: 500 clamp(13px,1vw,17px)/1.3 var(--sans); letter-spacing: .01em; transition: opacity .16s;
+  margin: 0 0 14px; font: var(--type-caption); letter-spacing: .01em; transition: opacity .16s;
 }
 .detail-note {
   grid-area: 2 / 1; opacity: 0; transform: translateY(8px);
   transition: opacity .16s ease, transform .26s cubic-bezier(.2,0,0,1);
 }
 .detail-note h3, .diagram-title h3 {
-  margin: 0 0 .22em; font: 400 var(--detail-size)/1 var(--display); letter-spacing: -.034em;
+  margin: 0 0 .22em; font: var(--type-heading); font-size: var(--detail-size); letter-spacing: var(--type-heading-tracking);
 }
 .detail-note p { max-width: 35ch; font-size: var(--detail-text); line-height: 1.4 }
 [data-beat=pile] [data-for=pile], [data-beat=edge] [data-for=edge],
@@ -251,7 +252,7 @@
 }
 .detail-layers span {
   display: inline-block; font-size: 1.25em; line-height: 1.2;
-  font-weight: 500; letter-spacing: -.02em;
+  font-weight: var(--type-action-weight); letter-spacing: -.02em;
 }
 .detail-layers p { margin-top: .4em; line-height: 1.4; text-wrap: balance; color: #fffffff2 }
 .diagram-guides { position: absolute; inset: 0; width: 100%; height: 100% }
@@ -271,11 +272,11 @@
   position: relative; inset: auto; padding: 0; background: none; opacity: 1;
 }
 .rug-detail:is(.sv-static,.is-failed) .detail-copy h2 {
-  opacity: 1; margin-bottom: .6em; font: 400 var(--detail-size)/1 var(--display); letter-spacing: -.034em;
+  opacity: 1; margin-bottom: .6em; font: var(--type-heading); font-size: var(--detail-size); letter-spacing: var(--type-heading-tracking);
 }
 .rug-detail:is(.sv-static,.is-failed) .detail-layers { width: min(100%, 36em); gap: 1.4em }
 @media (max-aspect-ratio: 1/1) {
-  .rug-detail { --detail-size: var(--section-title, clamp(34px, 10.4vw, 68px)) }
+  .rug-detail { --detail-size: var(--type-heading-size) }
   .detail-diagram { background: linear-gradient(90deg,#1c100be0, #20110ba3 44%, transparent 100%) }
   .detail-layers { width: min(57vw, 20em) }
   .detail-copy { padding-bottom: max(4vh,24px) }
@@ -363,7 +364,8 @@
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   .kit-stage { position: sticky; height: var(--preview-height) }
   #kit-dialog {
-    --preview-height: clamp(200px, max(32dvh, 100dvh - 588px), min(38dvh, 500px));
+    /* Aim for a square, leaving room for the size presets above the pinned price. */
+    --preview-height: min(100vw, 50dvh, max(200px, 100dvh - 360px - env(safe-area-inset-bottom)), 540px);
     scroll-padding-top: var(--preview-height);
   }
   #kit-form { padding-bottom: max(28px,env(safe-area-inset-bottom)) }
@@ -421,7 +423,7 @@
 #toys small { display: none }
 #toys .price {
   align-self: start; margin-top: max(4px, .25em);
-  font-weight: 400; font-size: max(13px, .875em); color: #504f53;
+  font-weight: var(--type-body-weight); font-size: max(13px, .875em); color: #504f53;
 }
 #toys .toy-toggle {
   position: absolute; bottom: var(--inset); right: var(--inset);
@@ -454,7 +456,7 @@
 /* Two complete choices on a phone, three as soon as they fit. */
 @media (max-width: 515px) {
   #modules { --side: clamp(12px, (100vw - 308px) / 2, 41px); gap: 0 8px; padding-block: 36px }
-  #modules h2 { font: 500 15px/1.2 var(--sans); letter-spacing: -.015em }
+  #modules h2 { font: var(--type-action); font-size: var(--type-caption-size); letter-spacing: -.015em }
   #modules .button { margin-top: 16px }
   #modules .accessory-controls .icon { width: 18px; height: 18px }
   #toys {
@@ -489,9 +491,9 @@
   --phone: clamp(170px, 17.4vw, 356px);
 }
 .play-copy { padding: 6vw 10.5vw 6vw var(--gutter) }
-.phone-brand { text-transform: uppercase; letter-spacing: .11em; font-weight: 500 }
+.phone-brand { font-family: var(--type-display-family); text-transform: uppercase; letter-spacing: .11em; font-weight: var(--type-display-weight) }
 .play-copy h2 { margin-bottom: .4em }
-.play-copy p { color: var(--muted); line-height: 1.48; font-size: var(--section-copy); max-width: 30ch }
+.play-copy p { color: var(--muted); line-height: 1.48; font-size: var(--type-body-size); max-width: 30ch }
 .play-screen { position: relative; height: 100%; min-height: calc(var(--phone) * 2.64); background: #4a2d18 }
 .play-screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 54% center }
 .handset {
@@ -506,7 +508,7 @@
 .phone-face::after,.phone-bar::before {
   content: ""; position: absolute; height: 1.15cqw; bottom: 2.5%; left: 34%; width: 32%; border-radius: 8cqw; background: #161414;
 }
-.phone-bar { margin: 4.8cqw 8.3cqw 0; display: flex; justify-content: space-between; font: 600 4cqw/1 Arial,sans-serif; font-variant-numeric: tabular-nums }
+.phone-bar { margin: 4.8cqw 8.3cqw 0; display: flex; justify-content: space-between; font: var(--type-action-weight) 4cqw/1 var(--type-action-family); font-variant-numeric: tabular-nums }
 .phone-bar svg { width: 16cqw }
 .phone-bar::before { bottom: auto; top: 1.8%; height: 8cqw }
 .phone-brand { display: block; margin: 12cqw 7cqw; font-size: 6.7cqw }
@@ -598,7 +600,7 @@
   .rug-fan.sv-static .rug-fan__sticky { height: auto }
   .rug-fan:not(.sv-static).has-picker .rug-fan__intro { top: calc((var(--header) + var(--fan-offset) + 50vh - min(20.1vw,35.73vh)) / 2) }
   @media (max-width: 760px), (max-aspect-ratio: 9/10) {
-    #kit-dialog { --preview-height: clamp(200px,32vh,470px) }
+    #kit-dialog { --preview-height: min(100vw, 50vh, max(200px, 100vh - 360px), 540px) }
     .kit-stage { height: var(--preview-height) }
   }
 }

@@ -16,12 +16,13 @@
   <meta property="og:image:alt" content="Хозяйка гладит чёрного кота за ухом">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
+  <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/KazimirText-Medium.woff2" crossorigin>
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
-  <link rel="stylesheet" href="./rug-fan.css?v=motion-2">
-  <link rel="stylesheet" href="./landing.css?v=white-hero">
-  <link rel="stylesheet" href="./stories.css?v=buttons">
-  <link rel="stylesheet" href="./kit.css?v=measure-icon">
-  <link rel="stylesheet" href="./prices.css?v=buttons">
+  <link rel="stylesheet" href="./rug-fan.css?v=type-5">
+  <link rel="stylesheet" href="./landing.css?v=rug-paws">
+  <link rel="stylesheet" href="./stories.css?v=rug-size">
+  <link rel="stylesheet" href="./kit.css?v=rug-paws">
+  <link rel="stylesheet" href="./prices.css?v=type-5">
   <script>
     // A lab preview link keeps the rest of the landing page intact.
     const chargeStyle = new URLSearchParams(location.search).get('charge');
@@ -29,7 +30,7 @@
       document.documentElement.dataset.charge = chargeStyle;
       const sheet = document.createElement('link');
       sheet.rel = 'stylesheet';
-      sheet.href = './charge.css';
+      sheet.href = './charge.css?v=pounce';
       sheet.setAttribute('blocking', 'render');
       document.head.append(sheet);
     }
@@ -37,16 +38,25 @@
   <script defer src="./src/motion.js?v=anchor"></script>
   <script defer src="./vendor/scroll-video/scroll-video.js?v=fan-pulse-2"></script>
   <script defer src="./src/rug-flights.js?v=1"></script>
-  <script defer src="./src/rug-fan.js?v=fan-pulse-2"></script>
+  <script defer src="./src/rug-fan.js?v=fan-pulse-3"></script>
   <script defer src="./src/prices.js?v=drag"></script>
   <script defer src="./src/kit.js?v=sizes"></script>
-  <script defer src="./src/kit-layout.js?v=two-edges"></script>
-  <script defer src="./src/kit-view.js?v=slide-zone"></script>
-  <script defer src="./src/landing.js?v=palette"></script>
-  <script defer src="./src/stories.js?v=layers-flow"></script>
+  <script defer src="./src/kit-layout.js?v=rug-size"></script>
+  <script defer src="./src/kit-view.js?v=rug-paws"></script>
+  <script defer src="./src/landing.js?v=pet-cue"></script>
+  <script defer src="./src/stories.js?v=pounce"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="call-paw">
+        <ellipse cx="-7" cy="-2" rx="2" ry="3" transform="rotate(-22 -7 -2)"/>
+        <ellipse cx="-2.6" cy="-6" rx="2" ry="3"/>
+        <ellipse cx="2.6" cy="-6" rx="2" ry="3"/>
+        <ellipse cx="7" cy="-2" rx="2" ry="3" transform="rotate(22 7 -2)"/>
+        <path d="M-6 4Q0-5 6 4Q9 10 2 8Q0 7-2 8Q-9 10-6 4"/>
+      </g>
+    </defs>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
     <symbol id="resize-width" viewBox="0 0 20 20"><path d="M5.5 6.5 2 10l3.5 3.5M10 4.5v11m4.5-9L18 10l-3.5 3.5"/></symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></symbol>
@@ -122,9 +132,17 @@
           <h2><span>А если </span><br><span>погладить?</span></h2>
           <p>Шерсть наэлектризовалась. Коснитесь кота, чтобы увидеть искру.</p>
         </div>
+        <div data-copy="start" class="charge-detail-copy">
+          <h2>Кот бьётся током</h2>
+          <p>Шерсть наэлектризовалась. Одно касание — и проскочит искра.</p>
+        </div>
         <div data-copy="flow" aria-hidden="true">
           <h2><span>Заряд </span><br><span>уходит</span></h2>
           <p>Когда кот цепляется за ковёр, ворс отводит заряд с шерсти в аккумулятор.</p>
+        </div>
+        <div data-copy="flow" class="charge-detail-copy" aria-hidden="true">
+          <h2>Когти в деле</h2>
+          <p>Во время игры кот цепляется за ворс. Так ковёр снимает заряд с шерсти.</p>
         </div>
         <div data-copy="ready" aria-hidden="true">
           <h2><span>Теперь </span><br><span>можно</span></h2>
@@ -142,8 +160,18 @@
               <path d="M8.2 13.3V5.8a1.5 1.5 0 0 1 3 0v5.1-7.5a1.5 1.5 0 0 1 3 0v7.5-6.1a1.5 1.5 0 0 1 3 0v6.8-4.1a1.5 1.5 0 0 1 3 0v7.1a7 7 0 0 1-7 7h-.4c-2.7 0-4.7-1.6-6.1-3.8l-3.3-5.3c-.9-1.5 1-3.1 2.4-1.8l2.4 2.6Z"/>
             </g>
             <path class="again" stroke-linecap="round" stroke-linejoin="round" d="M4.5 10a8 8 0 1 1 1 6M4 4.5V10h5.5"/>
+            <path class="bolt" display="none" stroke-linejoin="round" d="M14.5 2 4 13h7l-1.5 9L20 10.5h-7Z"/>
+            <use class="play-paw" href="#call-paw" display="none" x="12" y="12" fill="currentColor" stroke="none"/>
           </svg>
           <span>Погладить кота</span>
+          <svg class="pet-paws" display="none" viewBox="-18 -32 36 64" aria-hidden="true">
+            <g transform="translate(-14 -12) rotate(-22) scale(.96)"><use href="#call-paw"/></g>
+            <g transform="translate(-19 10) rotate(8) scale(.65)"><use href="#call-paw"/></g>
+          </svg>
+          <svg class="pet-paws" display="none" viewBox="-18 -32 36 64" aria-hidden="true">
+            <g transform="translate(14 12) rotate(22) scale(.96)"><use href="#call-paw"/></g>
+            <g transform="translate(19 -10) rotate(-8) scale(.65)"><use href="#call-paw"/></g>
+          </svg>
         </button>
       </div>
 
@@ -170,6 +198,12 @@
             <span class="target" aria-hidden="true"></span>
             <svg class="electricity" viewBox="0 0 1536 1024" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <defs>
+                <radialGradient id="contact-glow">
+                  <stop stop-color="#fff"/>
+                  <stop offset=".08" stop-color="#e8f5ff" stop-opacity=".8"/>
+                  <stop offset=".28" stop-color="#93b5ff" stop-opacity=".32"/>
+                  <stop offset="1" stop-color="#8266ff" stop-opacity="0"/>
+                </radialGradient>
                 <radialGradient id="paw-glow">
                   <stop stop-color="#fffef2"/>
                   <stop offset=".08" stop-color="#fff5d0" stop-opacity=".95"/>
@@ -179,6 +213,11 @@
                 </radialGradient>
               </defs>
               <g class="spark" stroke="white" stroke-width="3">
+                <g class="contact-arc" display="none">
+                  <circle r="88" fill="url(#contact-glow)" stroke="none"/>
+                  <path d="M-128-58l15 4 6 6 10-1 13 9 17 2q13 10 24 8l9 9 13 2 11 13L0 0l17 1 6 5 13 1q9 10 20 11l12-1 11 10 16 2 8 8 20 4"/>
+                  <path stroke-width="1.5" d="M-67-38l-4-9-8-4-3-12-14-14m75 58-12 3-6 6-10-1-11 7-15 1M0 0l-12 9-2 12-9 4-10 15-5 1-4 11M23 6l10-9 16-2 12-10 11 2 16-12M56 18l5 11-3 7 10 6 2 11 17 12"/>
+                </g>
                 <path d="M-112 -75l25 9 10 14 29 3 -8 12 23 5 9 19 24 13 13 19 27 3 -3 13 23 9 23 23 27 7"/>
                 <path d="M-48 -49l10 -12 7 -25 6 1 6 -19M40 22l23 -6 18 2 17 -16M-24 -13l-21 7 -6 9 -19 -2" stroke-width="1.8"/>
                 <circle r="6" fill="white"/>
@@ -191,7 +230,10 @@
               </g>
             </svg>
           </div>
+          <video class="pounce" src="./assets/kototok/charge/pounce.mp4" muted playsinline preload="none" aria-hidden="true"></video>
         </div>
+        <div class="contact-shot" aria-hidden="true"></div>
+        <div class="claw-shot" aria-hidden="true"></div>
         <figcaption>
           <span id="gesture">Коснитесь кота</span>
           <span class="signal" role="status">
@@ -277,7 +319,7 @@
       <span id="shades" aria-hidden="true"></span>
       <div class="rug-fan__sticky sv-sticky">
         <div class="rug-fan__intro">
-          <h2 id="rug-title">Цвет на ощупь</h2>
+          <h2 id="rug-title" tabindex="-1">Цвет на ощупь</h2>
         </div>
         <div class="rug-fan__stage sv-frame">
           <div class="rug-fan__selection">
@@ -316,7 +358,6 @@
         </div>
         <div class="rug-fan__controls" hidden>
           <span>Прокрутите вниз</span>
-          <button class="button rug-fan__skip" type="button">К выбору цвета <span aria-hidden="true">↓</span></button>
         </div>
       </div>
     </section>
@@ -382,7 +423,7 @@
       </div>
       <div id="toys" class="accessory-list" role="group" aria-label="Добавить аксессуары в комплект">
         <button data-module="chase" aria-pressed="false"><img src="./assets/kototok/play/chase.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Круговая дорожка</span><small>Мяч движется по кольцу и остаётся на ковре.</small></span></button>
-        <button data-module="scratch" aria-pressed="false"><img src="./assets/kototok/play/scratch.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Ко<span class="kern-gt">г</span>теточка</span><small>Изогнутая опора, чтобы потянуться во весь рост.</small></span></button>
+        <button data-module="scratch" aria-pressed="false"><img src="./assets/kototok/play/scratch.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Когтеточка</span><small>Изогнутая опора, чтобы потянуться во весь рост.</small></span></button>
         <button data-module="tease" aria-pressed="false"><img src="./assets/kototok/play/tease.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Подвесная игрушка</span><small>Гибкая дуга с подвеской, которая отзывается на касание.</small></span></button>
       </div>
     </section>
@@ -466,33 +507,13 @@
         <button type="button" id="reset-kit" title="Позвать кота, вернуть игрушки и выровнять ковёр">
           <span aria-hidden="true">😺</span> Кис-кис
         </button>
-        <svg class="call-sparks" viewBox="-108 -52 216 104" aria-hidden="true">
-          <defs>
-            <path id="call-star" d="M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10"/>
-            <g id="call-paw">
-              <ellipse cx="-7" cy="-2" rx="2" ry="3" transform="rotate(-22 -7 -2)"/>
-              <ellipse cx="-2.6" cy="-6" rx="2" ry="3"/>
-              <ellipse cx="2.6" cy="-6" rx="2" ry="3"/>
-              <ellipse cx="7" cy="-2" rx="2" ry="3" transform="rotate(22 7 -2)"/>
-              <path d="M-6 4Q0-5 6 4Q9 10 2 8Q0 7-2 8Q-9 10-6 4"/>
-            </g>
-          </defs>
-          <g class="twinkles">
-            <g transform="translate(-82 -14)"><use href="#call-star"/></g>
-            <g transform="translate(76 17)"><use href="#call-star"/></g>
-          </g>
-          <g class="twinkles">
-            <g transform="translate(-61 22) scale(.65)"><use href="#call-star"/></g>
-            <g transform="translate(60 -29) scale(.8)"><use href="#call-star"/></g>
-            <g transform="translate(91 6) scale(.46)"><use href="#call-star"/></g>
-          </g>
-          <g class="paw-prints">
-            <use href="#call-paw" transform="translate(-39 -39) rotate(-30)"/>
-            <use href="#call-paw" transform="translate(33 40) rotate(155)"/>
-            <use href="#call-paw" transform="translate(96 -18) rotate(48)"/>
-            <use href="#call-paw" transform="translate(-94 15) rotate(-75)"/>
-          </g>
-        </svg>
+        <span class="paw-prints" aria-hidden="true">
+          <svg viewBox="-10 -10 20 20"><use href="#call-paw"/></svg>
+          <svg viewBox="-10 -10 20 20"><use href="#call-paw"/></svg>
+          <svg viewBox="-10 -10 20 20"><use href="#call-paw"/></svg>
+          <svg viewBox="-10 -10 20 20"><use href="#call-paw"/></svg>
+          <svg viewBox="-10 -10 20 20"><use href="#call-paw"/></svg>
+        </span>
       </div>
     </div>
     <form id="kit-form" novalidate>

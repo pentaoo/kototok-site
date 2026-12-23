@@ -1,0 +1,10 @@
+{
+  "families": {"title": "Kazimir Text", "text": "Helvetica Neue"},
+  "roles": {
+    "display": {"name": "Обложка", "face": "Medium", "weight": 500, "size": "min(12.5vw, 17svh, 192px)", "mobile": "min(15.5vw, 9svh)", "leading": 0.96, "tracking": -0.046, "slide": [516.17743, 536.6], "family": "title"},
+    "heading": {"name": "Заголовок", "face": "Light", "weight": 300, "size": "clamp(42px, 4.7vw, 88px)", "mobile": "clamp(32px, 9.6vw, 62px)", "leading": 1.07, "tracking": -0.033, "slide": [256, 264], "family": "title"},
+    "body": {"name": "Текст", "face": "Regular", "weight": 400, "size": "clamp(16px, 1.25vw, 21px)", "mobile": "clamp(16px, 3.8vw, 19px)", "leading": 1.45, "tracking": 0, "slide": [64, 90], "family": "text"},
+    "action": {"name": "Действие", "face": "Medium", "weight": 500, "size": "16px", "mobile": "16px", "leading": 1.25, "tracking": -0.01, "slide": [64, 80], "family": "text"},
+    "caption": {"name": "Подпись", "face": "Light", "weight": 300, "size": "14px", "mobile": "13px", "leading": 1.32, "tracking": 0, "slide": [48, 64], "family": "text"}
+  }
+}

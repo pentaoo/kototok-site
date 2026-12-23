@@ -109,34 +109,50 @@
   42% { transform: scale(1.035, 1.1); opacity: .94 }
   85%, 100% { transform: scale(1.09, 1.22); opacity: 0 }
 }
-/* The same stars spread out into paw prints as the cat returns. */
-.call-sparks {
-  position: absolute; z-index: 1; top: 50%; left: 50%; translate: -50% -50%;
-  width: 216px; height: 104px; pointer-events: none; overflow: visible;
-  fill: #fff0ac; filter: drop-shadow(0 1px 2px #7a452f88);
+/* Keep each print on its own path while the whole group lifts on recall. */
+.paw-prints {
+  position: absolute; top: 50%; left: 50%; translate: -50% -50%;
+  width: 210px; height: 86px; pointer-events: none;
 }
-.kit-footer:not(.recalling) #reset-kit:not(.has-fallen) + .call-sparks,
-.kit-footer:not(.recalling) .paw-prints { display: none }
-.twinkles + .twinkles { fill: white }
-#reset-kit.has-fallen + .call-sparks .twinkles use {
-  transform-box: fill-box; transform-origin: center;
-  animation: sparkle 2.6s ease-in-out infinite;
+.kit-footer:not(.recalling) #reset-kit:not(.has-fallen) + .paw-prints { display: none }
+.paw-prints svg {
+  position: absolute; translate: -50% -50%; width: 22px; height: auto;
+  fill: currentColor; color: #ffcf8b; opacity: .86;
+  filter: drop-shadow(0 1px 2px #6d331d99);
+  animation: paw-float 3.8s ease-in-out infinite;
+  transition: color .12s, filter .12s, scale .2s var(--ease-out), opacity .12s;
 }
-#reset-kit.has-fallen + .call-sparks .twinkles + .twinkles use { animation-delay: -1.3s }
-@keyframes sparkle {
-  0%, 100% { scale: .52; opacity: .55; rotate: -12deg }
-  50% { scale: 1.14; opacity: 1; rotate: 10deg }
+.paw-prints svg:nth-child(even) { color: #fff6e2; filter: drop-shadow(0 1px 2px #5c347eaa) }
+.paw-prints svg:nth-child(1) { left: 5%; top: 63%; rotate: -42deg; animation-delay: -2.5s }
+.paw-prints svg:nth-child(2) { left: 22%; top: 6%; rotate: -18deg; width: 19px; animation-delay: -.9s }
+.paw-prints svg:nth-child(3) { left: 72%; top: 6%; rotate: 28deg; animation-delay: -3.1s }
+.paw-prints svg:nth-child(4) { left: 95%; top: 49%; rotate: 45deg; animation-delay: -1.8s }
+.paw-prints svg:nth-child(5) { left: 60%; top: 99%; rotate: -24deg; width: 19px }
+@keyframes paw-float {
+  0%, 100% { transform: translate(-5px, 1px) rotate(-10deg) }
+  32% { transform: translate(1px, -5px) rotate(4deg) }
+  64% { transform: translate(6px, 1px) rotate(12deg) }
+  82% { transform: translate(1px, 4px) rotate(2deg) }
 }
-.kit-footer.recalling .call-sparks { animation: call-burst .44s ease-out both }
+#reset-kit:active + .paw-prints svg, .kit-footer.recalling .paw-prints svg {
+  color: #fffbd5; opacity: 1; scale: 1.28;
+  filter: drop-shadow(0 0 3px #ec8515) drop-shadow(0 0 7px #ffb328);
+}
+#reset-kit:active + .paw-prints svg:nth-child(even), .kit-footer.recalling .paw-prints svg:nth-child(even) {
+  color: white; filter: drop-shadow(0 0 3px #9851ea) drop-shadow(0 0 7px #bd69ff);
+}
+.kit-footer.recalling .paw-prints { animation: call-burst .44s ease-out both }
 @keyframes call-burst {
-  from { transform: scale(.48); opacity: .4 }
-  32% { opacity: 1 }
-  to { transform: translateY(-42px) scale(1.55) rotate(8deg); opacity: 0 }
+  0%, 42% { opacity: 1 }
+  to { transform: translateY(-46px) scale(var(--spread, 1.32)) rotate(5deg); opacity: 0 }
 }
-@media (prefers-reduced-motion: reduce) {
-  :root:not(.motion-enabled) :is(#reset-kit, #reset-kit span, #reset-kit + .call-sparks .twinkles use),
-  :root:not(.motion-enabled) #reset-kit::before { animation: none }
+@container (max-width: 390px) { .paw-prints { --spread: 1.1 } }
+@container (max-width: 360px) {
+  .paw-prints svg:nth-child(4) { left: 91%; top: 81% }
 }
+.motion-reduced .kit-footer :is(#reset-kit, #reset-kit span, .paw-prints, .paw-prints svg),
+.motion-reduced #reset-kit::before { animation: none; transition: none }
+.motion-reduced #reset-kit.has-fallen, .motion-reduced #reset-kit + .paw-prints svg { scale: 1 }
 :root:not(.pointing) #reset-kit:focus-visible { outline-color: #406ed6 }
 #cart-items .cart-rug {
   aspect-ratio: var(--ratio);
@@ -211,7 +227,7 @@
 #kit-form .button .icon { width: 24px; height: 24px }
 #kit-form :is(.shape-options, .size-options, .pile-options) input + span {
   min-height: var(--control-height); border-radius: var(--pill);
-  font-size: 16px; letter-spacing: -.014em;
+  font-size: var(--type-action-size); letter-spacing: -.014em;
 }
 #kit-form :is(.shape-options, .size-options, .pile-options, .spec-row) { gap: clamp(8px, 2cqw, 10px) }
 .size-options, .pile-options { display: grid }
@@ -240,14 +256,14 @@
 .spec-row { display: flex; margin-top: 10px }
 #kit-form .spec-row label {
   flex: 1; display: flex; align-items: center; gap: 6px; height: var(--control-height);
-  padding: 0 18px; color: var(--muted); font-size: 14px; cursor: ew-resize;
+  padding: 0 18px; color: var(--muted); font-size: var(--type-caption-size); cursor: ew-resize;
   touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none;
   transition: background-color .18s;
   border-radius: var(--pill); background-color: #fffc;
 }
 #kit-form .spec-row input {
   flex: 1; min-width: 0; width: 0; padding: 0; border: 0; outline: 0; color: var(--ink);
-  text-align: right; font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; cursor: ew-resize;
+  text-align: right; font: inherit; font-size: var(--type-action-size); font-variant-numeric: tabular-nums; cursor: ew-resize;
   background: transparent; touch-action: pan-y pinch-zoom;
 }
 #kit-form .spec-row input:focus { cursor: text }
@@ -269,14 +285,14 @@
 }
 #kit-form .spec-row label.scrubbing { background-color: #fff }
 .spec-row label:has([aria-invalid=true]) { outline: 1.5px solid #ad2f1e; outline-offset: -1.5px }
-#size-warning { margin-top: 6px; font-size: 14px; color: #ad2f1e }
+#size-warning { margin-top: 6px; font-size: var(--type-caption-size); color: #ad2f1e }
 
 /* Tap the image to choose a colour, or use the separate add/remove button. */
 .kit-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px }
 .toy-cell { --inset: 8px; position: relative; border-radius: calc(22px + var(--inset)); background: #f7f6f4; isolation: isolate }
 .kit-card { display: grid; width: 100%; height: 100%; grid-template-rows: 1fr 36px 32px; text-align: left; align-items: center; border-radius: inherit }
 .kit-card img { width: 78%; height: clamp(86px, 22cqw, 112px); object-fit: contain; justify-self: center; filter: drop-shadow(0 5px 3px #4123171c); pointer-events: none; margin-top: 8px }
-.kit-card .toy-name { margin: 0 calc(44px + var(--inset)) 0 18px; align-self: end; line-height: 1.15; font-size: 14px; letter-spacing: -.025em }
+.kit-card .toy-name { margin: 0 calc(44px + var(--inset)) 0 18px; align-self: end; line-height: 1.15; font-size: var(--type-caption-size); letter-spacing: -.025em }
 .kit-card .price { margin: 4px 0 0 18px; align-self: start; font-size: 13px; color: var(--muted) }
 .add-one { position: absolute; bottom: var(--inset); right: var(--inset); width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50% }
 .add-one::before, .add-one svg { grid-area: 1/1 }
@@ -322,10 +338,10 @@
 }
 @media (min-width: 761px) and (aspect-ratio > 9/10) and (max-height: 855px) {
   #kit-title { font-size: clamp(40px, 10dvh - 30px, 54px) }
-  #kit-form legend { font-size: 16px; margin-bottom: 6px }
+  #kit-form legend { font-size: var(--type-action-size); margin-bottom: 6px }
 }
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
-  #kit-view { inset: 13px max(56px, 8%) }
+  #kit-view { inset: 13px 6.5% }
   #reset-kit { min-height: 48px }
   .kit-zoom { right: calc(var(--gutter) - 10px); top: calc(var(--header)/2 + 30px); flex-direction: column-reverse }
   #kit-view canvas { filter: drop-shadow(0 5px 6px #34272338) }

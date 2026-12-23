@@ -1,29 +1,9 @@
-@font-face {
-  font-family: "Hero Sans";
-  src: local("ProximaNova-Regular"), local("Proxima Nova Regular"),
-       local("Arial"), local("Roboto"), local("Helvetica Neue"), local("Liberation Sans");
-  font-weight: 400;
-  size-adjust: 95%;
-}
+@import './src/stylesheets/tokens.css?v=type-5';
+
 :root {
-  --ink: #141414;
-  --paper: #fff;
-  --muted: #585858;
-  --line: #e5e3df;
-  --pill: 999px;
-  --control-bg: #f1f1f2;
-  --gutter: clamp(24px, 5vw, 88px);
-  --header: clamp(72px, 6.5vw, 96px);
-  --section-gap: clamp(68px, 7vw, 128px);
-  --section-title: clamp(46px, 5vw, 96px);
-  --section-copy: clamp(16px, 1.32vw, 22px);
-  --media-radius: clamp(16px, 1.5vw, 26px);
-  --ease-out: cubic-bezier(.2,0,0,1);
-  --display: "Times New Roman", Times, serif;
-  --sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   color: var(--ink);
   background: var(--paper);
-  font: 400 16px/1.45 var(--sans);
+  font: var(--type-body); font-size: 16px;
   -webkit-font-smoothing: antialiased;
   scroll-padding-top: var(--header);
 }
@@ -42,7 +22,7 @@ button { background: none; cursor: pointer; transition: scale .15s var(--ease-ou
 .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 12px;
   min-height: 52px; padding: 0 25px; border: 0; border-radius: var(--pill);
-  font: 400 16px/1.45 var(--sans); background: var(--ink); color: white;
+  font: var(--type-action); letter-spacing: var(--type-action-tracking); background: var(--ink); color: white;
 }
 .button:focus-visible { outline-color: var(--ink) }
 .hero-film .button:focus-visible { outline-color: white }
@@ -57,11 +37,12 @@ button:where(:enabled):active { scale: .96 }
 .pointing :is(.rug-fan, dialog) button:focus-visible { outline: none }
 img { display: block; width: 100%; height: auto }
 h1,h2,.rug-fan__intro h2 {
-  font: 400 var(--section-title)/.99 var(--display);
-  letter-spacing: -.034em;
+  font: var(--type-heading);
+  letter-spacing: var(--type-heading-tracking);
   text-wrap: balance;
 }
-p { text-wrap: pretty }
+p { max-width: var(--text-measure); text-wrap: pretty }
+:where(h3,h4,b,strong) { font-weight: var(--type-action-weight) }
 .symbols { position: absolute; width: 0; height: 0 }
 .icon { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.5; flex: none }
 .diagonal { rotate: 45deg; width: 18px; height: 18px }
@@ -73,11 +54,11 @@ header {
   position: fixed; inset: 0 0 auto; z-index: 10;
   height: var(--header); padding: 0 var(--gutter);
   display: grid; align-items: center; grid-template-columns: 1fr auto 1fr;
-  color: white; font-size: 15px;
+  color: white; font: var(--type-body); font-size: 15px;
   transition: color .2s, background-color .2s, box-shadow .2s;
 }
 header.solid,header.open { background: white; color: var(--ink); box-shadow: 0 1px 0 rgb(0 0 0 / .09) }
-.wordmark { font: 500 24px/1 var(--sans); text-transform: uppercase; letter-spacing: .13em; justify-self: start }
+.wordmark { font: var(--type-display-weight) 23px/1 var(--type-display-family); text-transform: uppercase; letter-spacing: .13em; justify-self: start }
 header .wordmark,nav,.actions,nav a,footer a { display: flex; align-items: center }
 nav { gap: clamp(22px,2.7vw,52px) }
 header .wordmark,nav a,footer a { position: relative; min-height: 44px }
@@ -106,8 +87,8 @@ header:not(.open,.solid,.choose-filled) .choose { visibility: hidden }
 .intro { grid-row: 2; align-self: center; min-width: 0 }
 h1 { margin-left: -.028em; letter-spacing: -.037em }
 .intro p {
-  margin-top: clamp(18px,3svh,36px); font-size: clamp(16px,1.24vw,21px);
-  letter-spacing: -.012em; line-height: 1.42; max-width: min(45ch,44vw); text-wrap: pretty;
+  margin-top: clamp(18px,3svh,36px); font: var(--type-body);
+  letter-spacing: var(--type-body-tracking); max-width: min(45ch,44vw); text-wrap: pretty;
   text-shadow: 0 1px 5px #1009038c;
 }
 @media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
@@ -139,8 +120,8 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
               linear-gradient(90deg, #110b07ad, #140d0855 34%, transparent 64%);
 }
 .hero-film h1 {
-  font: 400 min(14vw,19svh,216px)/.84 "Hero Sans", var(--sans);
-  width: min(43vw,3.4em); margin-left: -.045em; letter-spacing: -.047em;
+  font: var(--type-display);
+  width: min(44vw,3.45em); margin-left: -.045em; letter-spacing: var(--type-display-tracking);
 }
 .hero-film[data-film="palette"] .frames :is(video,img) { object-position: 76% center }
 @media (min-aspect-ratio: 9/10) {
@@ -210,7 +191,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 #restart .icon { width: 20px }
 .film-time {
   display: flex; align-items: center; gap: 14px; margin-left: 8px;
-  font: 500 13px/1 var(--sans); font-variant-numeric: tabular-nums;
+  font: var(--type-caption); font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 5px #1009038c;
 }
 .film-track { position: relative; width: clamp(220px, 19vw, 340px); min-width: 0 }
@@ -240,7 +221,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   content: attr(data-label); position: absolute; bottom: calc(50% + 12px); left: var(--pin);
   translate: -50% 0; visibility: hidden; white-space: nowrap; pointer-events: none;
   padding: 6px 12px; border-radius: 18px; background: #211a17f2; color: white;
-  font: 500 13px/1.1 var(--sans);
+  font: var(--type-caption);
 }
 .film-scenes button:is(:focus-visible,.picked)::after { visibility: visible }
 @media (hover: hover) and (pointer: fine) {
@@ -268,22 +249,22 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   .hero-film .frames { height: 80%; mask-image: linear-gradient(black 72%, transparent) }
   .hero-film .frames :is(video,img) { object-position: 70% bottom }
   .hero-film .intro { position: absolute; inset: auto var(--gutter) calc(var(--bottom) + max(66px, 7.5svh + 6px)) }
-  .hero-film h1 { width: auto; font-size: min(16.9vw,10svh); line-height: 1; letter-spacing: -.022em }
+  .hero-film h1 { width: auto; font-size: var(--type-display-size); line-height: 1 }
   .hero-film .intro p { max-width: 40ch; font-size: clamp(15px,3.85vw,18px); margin-top: 12px }
   .hero-film .order { margin-top: 20px }
   .hero-film .down { display: none }
-  .hero-film[data-film="palette"] h1 { font-size: min(15.4vw,10svh) }
+  .hero-film[data-film="palette"] h1 { font-size: var(--type-display-size) }
   .hero-film[data-film="palette"] .frames :is(video,img) { object-position: 94% center }
   .hero-film::after { background: linear-gradient(#100903a6, transparent 22%,transparent 40%, #19130fba 66%, #19130f 81%) }
 }
 @media (max-height: 690px) and (orientation: portrait) {
-  .hero-film .intro p { font-size: 14px; margin-top: 7px }
+  .hero-film .intro p { font-size: var(--type-caption-size); margin-top: 7px }
   .hero-film .intro p span:last-of-type { display: none }
   .hero-film .order { margin-top: 12px }
 }
 @media (max-height: 599px) and (orientation: landscape) {
   .hero-film h1 { width: auto; font-size: 12svh; line-height: 1 }
-  .hero-film .intro p { font-size: 14px; margin-top: 6px; max-width: 44vw }
+  .hero-film .intro p { font-size: var(--type-caption-size); margin-top: 6px; max-width: 44vw }
   .hero-film .intro p span:last-of-type, .hero-film .down { display: none }
   .hero-film .order { margin-top: 12px }
   .hero-film .film-controls,.hero-film .film-picker { bottom: 10px }
@@ -299,7 +280,7 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
 }
 .space { padding: var(--section-gap) var(--gutter) }
 .split { display: grid; grid-template-columns: .85fr 1.15fr; align-items: center; gap: 8vw }
-.text > p { font-size: clamp(17px,1.3vw,22px); line-height: 1.5; max-width: 35em; margin-top: 28px; color: var(--muted) }
+.text > p { font: var(--type-body); max-width: 35em; margin-top: 28px; color: var(--muted) }
 .indicator-frame, .heat-detail, #care .frames, .charge .cat {
   border-radius: var(--media-radius); overflow: hidden;
   outline: 1px solid oklch(0 0 0 / .08); outline-offset: -1px;
@@ -359,11 +340,11 @@ h1 { margin-left: -.028em; letter-spacing: -.037em }
   transform: translateY(calc(var(--slide, 0) * 100%));
 }
 .room-copy h2 { font-size: clamp(38px,4.65vw,94px); max-width: 10ch }
-.room-copy p { margin-top: clamp(16px,1.55vw,28px); font-size: clamp(17px,1.4vw,22px); max-width: 29ch; line-height: 1.42 }
+.room-copy p { margin-top: clamp(16px,1.55vw,28px); font: var(--type-body); max-width: 29ch; line-height: 1.42 }
 .room-tools {
   position: absolute; inset: auto var(--gutter) 0; height: var(--tools);
   display: flex; justify-content: space-between; align-items: center;
-  font: 500 15px/1.2 var(--sans); --muted: #fffcf6bd;
+  font: var(--type-action); font-size: var(--type-caption-size); --muted: #fffcf6bd;
 }
 .room-tools .switch { font-size: inherit }
 .room-tools .switch button { min-width: 44px; padding-inline: clamp(6px,3.5vw - 5px,18px); transition: scale .14s }
@@ -481,7 +462,7 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
 /* Size the row from the four portraits, even before WebKit reflows the
    individual images on rotation. Each 0.62 m wide rug is 0.93 m tall. */
 .rug-fan:not(.mobile) .rug-fan__options { aspect-ratio: 2.76 / .93; grid-template-rows: minmax(0,1fr) }
-.rug-fan__choice { grid-template-columns: minmax(0,1fr); font-weight: 400; padding: 0 }
+.rug-fan__choice { grid-template-columns: minmax(0,1fr); font-weight: var(--type-body-weight); padding: 0 }
 .rug-fan__choice:active { scale: 1 }
 .rug-fan__choice::before { content: none }
 .rug-fan__choice picture { display: block; width: 100% }
@@ -514,7 +495,6 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
   border: 0; padding: 0; background-color: transparent;
   opacity: var(--fan-intro-opacity, 1);
 }
-.rug-fan__skip { text-decoration: none }
 .rug-fan.sv-static .rug-fan__sticky { padding-block: 6svh max(94px,9vw) }
 .rug-fan.sv-static .rug-fan__stage { max-width: 140svh }
 @media (orientation: landscape) {
@@ -529,7 +509,7 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
   --fan-zoom: .17;
   --fan-height: 100dvh;
   --fan-gap: clamp(24px, var(--fan-height) * .05, 54px);
-  --fan-title: var(--section-title, clamp(34px, 10.4vw, 68px));
+  --fan-title: var(--type-heading-size);
   --space: calc(var(--fan-gap) + max(74px, var(--fan-title) + 36px));
   --card: min(67.5vw, (var(--fan-height) - var(--header) - 2 * var(--space) - env(safe-area-inset-bottom)) / 1.5);
   --step: calc(50vw + var(--card) * .46 - max(44px, 14.5vw));
@@ -591,8 +571,6 @@ summary {
   padding: 22px 9px 22px 0; text-align: left; cursor: pointer; border-top: 1px solid var(--line);
 }
 summary { width: 100%; font-size: clamp(18px,1.4vw,25px); letter-spacing: -.023em }
-/* The top strokes of Cyrillic гт touch in tightly tracked Helvetica Neue. */
-.kern-gt { letter-spacing: max(.05em, .85px) }
 summary::before {
   content: ""; position: absolute; right: 0; width: 36px; height: 36px;
   border-radius: 50%; background: var(--control-bg);
@@ -652,7 +630,7 @@ details p { color: var(--muted); max-width: 38em; line-height: 1.55 }
 #care .frames { position: relative; isolation: isolate; z-index: 0; aspect-ratio: 16/9; margin-bottom: 12px }
 footer { background: var(--ink); color: white; padding: 55px var(--gutter) 32px }
 footer div { display: flex; gap: 28px; align-items: center; justify-content: space-between }
-footer div + div { margin-top: 80px; padding-top: 24px; border-top: 1px solid #ffffff40; font-size: 14px; color: #ccc }
+footer div + div { margin-top: 80px; padding-top: 24px; border-top: 1px solid #ffffff40; font-size: var(--type-caption-size); color: #ccc }
 footer a { gap: 12px }
 
 dialog { inset: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; color: var(--ink); overscroll-behavior: contain }
@@ -676,7 +654,7 @@ body { --kit-width: clamp(420px,41vw,584px) }
 #close-kit { position: absolute; top: calc(var(--header)/2 - 22px); left: var(--gutter); gap: 14px; font-size: 15px }
 #close-kit:not(.kit-tool) { background: #fffc; padding-inline: 16px }
 dialog .cart-button,.cart-close,.cart-quantity button { background: var(--control-bg) }
-.kit-footer { position: absolute; bottom: clamp(12px,4vh,52px); height: 44px }
+.kit-footer { position: absolute; bottom: clamp(38px,4.5vh,52px); height: 44px }
 #close-kit .icon { transition: translate .25s ease }
 #kit-preview {
   width: min(78%, 49dvh); aspect-ratio: 2 / 3; position: relative; pointer-events: none;
@@ -688,7 +666,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 .cart-button { position: relative }
 .cart-button span {
   position: absolute; top: 3px; right: 0; padding: 0 4px; min-width: 17px;
-  background: white; color: var(--ink); border-radius: 20px; font: 500 11px/17px Arial,sans-serif;
+  background: white; color: var(--ink); border-radius: 20px; font: var(--type-action); font-size: 12px; line-height: 17px;
 }
 .solid .cart-button span,.open .cart-button span,dialog .cart-button span { background: var(--ink); color: white }
 #kit-dialog .cart-button { position: absolute; z-index: 2; top: calc(var(--header)/2 - 22px); right: calc(var(--gutter) - 10px) }
@@ -725,7 +703,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 :root:not(.pointing) .colors input:focus-visible + span { box-shadow: 0 0 0 6px #fff,0 0 0 8px var(--ink) }
 .kit-additions label {
   display: flex; align-items: center; gap: 16px; min-height: clamp(54px,7.3vh,76px);
-  border-top: 1px solid var(--line); font-size: 16px; letter-spacing: -.01em;
+  border-top: 1px solid var(--line); font-size: var(--type-action-size); letter-spacing: -.01em;
 }
 .kit-additions label:last-child { border-bottom: 1px solid var(--line) }
 .kit-additions .icon { width: 31px; height: 31px }
@@ -749,18 +727,18 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 #cart-dialog h2 { font-size: 48px }
 .cart-close .icon { rotate: 45deg }
 #cart-dialog form > .cart-close { position: absolute; right: 16px; top: 16px }
-#cart-status,#cart-note,#cart-items p { color: var(--muted); font-size: 14px; margin-top: 8px }
+#cart-status,#cart-note,#cart-items p { color: var(--muted); font-size: var(--type-caption-size); margin-top: 8px }
 #cart-note { margin: auto 0 16px; text-align: center }
 #cart-items { list-style: none; padding: 0; margin: 28px 0 }
 #cart-items li { display: grid; grid-template-columns: 22% 1fr 44px; align-items: start; gap: 16px; padding: 24px 0; border-top: 1px solid var(--line) }
-#cart-items h3 { margin: 0; font-size: 18px; font-weight: 500; letter-spacing: -.02em }
+#cart-items h3 { margin: 0; font-size: 18px; font-weight: var(--type-action-weight); letter-spacing: -.02em }
 #cart-items .cart-close { margin-top: -10px }
 .cart-quantity { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; font-variant-numeric: tabular-nums }
 .cart-quantity span { min-width: 2ch; text-align: center }
 .cart-quantity button { width: 44px; height: 44px; display: grid; place-items: center }
 .cart-quantity .icon { width: 16px; height: 16px }
 .cart-quantity button:disabled { color: #aaa; cursor: default }
-#toast { position: fixed; bottom: max(20px,env(safe-area-inset-bottom)); left: 50%; translate: -50% 6px; padding: 12px 18px; color: white; background: var(--ink); font-size: 14px; pointer-events: none; opacity: 0; transition: opacity .18s, translate .25s cubic-bezier(.2,0,0,1); width: max-content; max-width: 90%; z-index: 3 }
+#toast { position: fixed; bottom: max(20px,env(safe-area-inset-bottom)); left: 50%; translate: -50% 6px; padding: 12px 18px; color: white; background: var(--ink); font-size: var(--type-caption-size); pointer-events: none; opacity: 0; transition: opacity .18s, translate .25s cubic-bezier(.2,0,0,1); width: max-content; max-width: 90%; z-index: 3 }
 #toast.visible { opacity: 1; translate: -50% 0 }
 @media (hover:hover) {
   nav a:hover::after { scale: 1 }
@@ -789,8 +767,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 @media (max-width: 760px), (max-aspect-ratio: 9/10) {
   :root {
     --header: 68px; --gutter: clamp(20px,5.4vw,48px);
-    --section-gap: clamp(48px, 7svh, 72px); --section-title: clamp(34px,10.4vw,68px);
-    --section-copy: clamp(16px,3.8vw,20px);
+    --section-gap: clamp(48px, 7svh, 72px);
   }
   .wordmark { font-size: clamp(17px,4.6vw,22px); letter-spacing: .1em }
   .actions { gap: 2px }
@@ -807,7 +784,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   .rug-fan__controls { font-size: 13px }
   .rug-fan__controls > span { padding-inline: 10px; margin-inline: -10px; background: #fffffff0 }
   .rug-fan__intro { inset-block-start: 20% }
-  .rug-fan__choice { font-size: clamp(11px,3.2vw,15px) }
+  .rug-fan__choice { font-size: clamp(12px,3.2vw,15px) }
   .rug-fan.sv-static .rug-fan__stage { width: 100% }
   .rug-fan.sv-static .rug-fan__sticky { padding-block: 70px 156px }
   footer { padding-top: 32px }
@@ -816,7 +793,6 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   #kit-dialog[open] + #cart-dialog { width: min(100%,510px) }
   .kit-stage { position: relative; height: clamp(245px,39dvh,520px) }
   #kit-preview { width: auto; height: calc(100% - 78px); align-self: start; margin-top: 20px; filter: none }
-  .kit-footer { bottom: 12px }
   #close-kit { left: calc(var(--gutter) - 10px); gap: 0; font-size: 0 }
   #close-kit:not(.kit-tool) { padding-inline: 0 }
   #kit-dialog .cart-button { background: #fffc }
@@ -848,7 +824,7 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
 @media (max-width: 370px) {
   .actions { gap: 0 }
   .rug-fan__controls > span { display: none }
-  .rug-fan__choice { font-size: 11px }
+  .rug-fan__choice { font-size: 12px }
   .rug-fan__controls { justify-content: center }
   .colors { gap: 8px }
 }
@@ -884,7 +860,6 @@ dialog .cart-button,.cart-close,.cart-quantity button { background: var(--contro
   .rug-fan__choice { --lift: translateY(-1%) scale(1.04) }
   .rug-fan__choice { gap: 4px }
   .rug-fan__choice .rug-photo { margin-bottom: 0 }
-  .kit-footer { bottom: 8px }
 }
 @media (prefers-reduced-motion: reduce) {
   :root:not(.motion-enabled) *, :root:not(.motion-enabled) *::before, :root:not(.motion-enabled) *::after { transition: none !important }

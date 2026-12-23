@@ -13,14 +13,23 @@ function kitLayout(pose, w, h, round, ready, stage = { w, h }) {
   const { width, length, zoom } = pose;
   const projection = kitProjection(width, length, round, ready ? pose.yaw : 0, ready ? pose.pitch : 0);
   const { c, s, tilt, across, along } = projection;
-  // Use the live silhouette for hit testing and a fixed orientation for framing.
-  const base = ready ? kitProjection(width, length, round, KIT_HOME.yaw, KIT_HOME.pitch) : projection;
-  const fit = .9 * Math.min(w * .95 / base.across, h / Math.max(500, base.along + 54));
-  // Fit a full turn at the opening pitch. At steeper viewing angles the
-  // projection can extend vertically without pulling the camera away.
-  const span = round ? width : Math.hypot(width, length);
-  const turnFit = .98 * Math.min(stage.w, stage.h / base.tilt) / span;
-  const scale = ready ? Math.min(fit, turnFit) : fit;
+  // Start with a common mm/px ruler, then ease larger cuts into the frame.
+  // Only the hit targets follow the current angles. Reserve a full turn at
+  // the opening pitch so that rotating a rug never changes its scale.
+  const homeTilt = ready ? Math.cos(KIT_HOME.pitch) : 1;
+  const roomX = .94 * w, roomY = .94 * h;
+  const ruler = Math.max((round ? 1650 : 1600) / roomX, 1600 * homeTilt / roomY);
+  // Reserve the diagonal of an equal-area S rug for the other presets.
+  // This keeps the displayed area growing as either dimension increases.
+  const side = Math.sqrt(width * length);
+  const ratio = 86 / 57;
+  const span = round ? width : Math.max(Math.hypot(width, length), side * Math.sqrt(ratio + 1 / ratio));
+  const extent = ready
+    ? Math.max(span / (.98 * stage.w), (span * homeTilt + 54) / (.98 * stage.h))
+    : Math.max(side / roomX, width / roomX, (length + 54) / roomY);
+  const scale = 1 / Math.sqrt(Math.hypot(ruler ** 2, extent ** 2));
+  const pieceFactor = Math.min(1, width / 850, length / 950);
+  const compact = Math.min(1, Math.max(0, (1200 - Math.min(width, length)) / 360));
   const cx = w / 2;
   const cy = h / 2;
   const centerX = cx + pose.panX * w;
@@ -28,11 +37,14 @@ function kitLayout(pose, w, h, round, ready, stage = { w, h }) {
   const toScreen = (x, y) => ({ x: centerX + (x - cx) * zoom, y: centerY + (y - cy) * zoom });
   const fromScreen = (x, y) => ({ x: cx + (x - centerX) / zoom, y: cy + (y - centerY) / zoom });
   function initial(key) {
-    if (key === 'cat') return { u: round && width < 1000 ? -.046 : 0, v: length < 960 ? .065 : 0 };
-    if (key === 'tease' && width < 1000) return round ? { u: .264, v: .254 } : { u: .30, v: .36 };
-    if (!round) return { u: key === 'chase' ? .26 : -.26, v: key === 'tease' ? .32 : -.32 };
-    const angle = { tease: Math.PI / 2, scratch: 7 * Math.PI / 6, chase: -Math.PI / 6 }[key];
-    const radius = Math.min(.35, .5 - 106 / width);
+    if (key === 'cat') return { u: round ? -.045 * compact : 0, v: .05 * compact };
+    if (!round) {
+      const offset = .26 + (ready ? .055 : .015) * compact;
+      return { u: key === 'scratch' ? -offset : offset, v: key === 'tease' ? .32 : -.32 };
+    }
+    const angle = { tease: Math.PI / 2 - compact * .8, scratch: 7 * Math.PI / 6, chase: -Math.PI / 6 }[key];
+    // The flat portrait has a transparent trim around the stitched edge.
+    const radius = ready ? .35 + compact * .012 : .33 - compact * .038;
     return { u: radius * Math.cos(angle), v: radius * Math.sin(angle) };
   }
   function project(place) {
@@ -51,7 +63,7 @@ function kitLayout(pose, w, h, round, ready, stage = { w, h }) {
     }
     return { x: x / w, y: y / h };
   }
-  return { w, h, cx, cy, centerX, centerY, scale, across, along, s, c, tilt,
+  return { w, h, cx, cy, centerX, centerY, scale, pieceFactor, across, along, s, c, tilt,
     initial, project, inside, locate, toScreen, fromScreen };
 }
 
@@ -79,8 +91,9 @@ function stepKitFall(piece, layout, pose, dt, bottom, size) {
     const screen = layout.toScreen(point.x, point.y);
     piece.position = { x: screen.x / w, y: screen.y / h };
     fall.scale = scale * pose.zoom;
+    fall.factor = layout.pieceFactor;
   }
   fall.speed += 9810 * dt;
   piece.position.y += fall.speed * fall.scale * dt / h;
-  if (piece.position.y * h > bottom + size * fall.scale) piece.fall = null;
+  if (piece.position.y * h > bottom + size * fall.scale * fall.factor) piece.fall = null;
 }

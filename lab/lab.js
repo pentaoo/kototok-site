@@ -52,17 +52,17 @@ choose(select.value || 'cover');
 // An inert template keeps the films and other sections out of the preview.
 // Use the actual section, symbols and interactions, even in the narrow viewport.
 async function preview() {
-  const response = await fetch('../index.html');
+  const response = await fetch('../index.html', { cache: 'no-cache' });
   if (!response.ok) throw Error('HTTP ' + response.status);
   const template = document.createElement('template');
   template.innerHTML = await response.text();
   const section = template.content.querySelector('#about');
   const symbols = template.content.querySelector('.symbols');
-  for (const img of section.querySelectorAll('img')) {
-    img.src = new URL(img.getAttribute('src'), response.url);
+  for (const media of section.querySelectorAll('img, video[src]')) {
+    media.src = new URL(media.getAttribute('src'), response.url);
   }
   section.querySelector('figure').classList.add('nearby');
-  section.querySelector('.target').classList.add('in-view');
+  for (const cue of section.querySelectorAll('.target, #stroke')) cue.classList.add('in-view');
   frame.addEventListener('load', () => {
     const doc = frame.contentDocument;
     doc.documentElement.dataset.charge = select.value;
@@ -71,12 +71,12 @@ async function preview() {
   frame.srcdoc = `<!doctype html>
     <html lang="ru" data-charge="${select.value}">
     <meta charset="utf-8">
-    <link rel="stylesheet" href="../landing.css">
-    <link rel="stylesheet" href="../stories.css">
-    <link rel="stylesheet" href="../charge.css">
+    <link rel="stylesheet" href="../landing.css?v=rug-paws">
+    <link rel="stylesheet" href="../stories.css?v=rug-size">
+    <link rel="stylesheet" href="../charge.css?v=pounce">
     <style>:root { --header: 0px }</style>
     <body>${symbols.outerHTML}${section.outerHTML}
-    <script src="../src/stories.js"></script>`;
+    <script src="../src/stories.js?v=pounce"></script>`;
 }
 
 preview().catch(error => {

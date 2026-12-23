@@ -16,9 +16,9 @@
 
 /* The catalogue shows the same configuration that opens in the studio. */
 .rug-fan__action { --price-gap: clamp(9px, 5vw - 7px, 16px); gap: var(--price-gap); white-space: nowrap }
-.rug-fan__action .price { padding-left: var(--price-gap); border-left: 1px solid #ffffff52; font-weight: 500 }
-.accessory-list .price { display: block; margin-top: 12px; font-weight: 500; font-size: clamp(17px, 1.35vw, 24px) }
-#toy-price { margin: 12px var(--text-inset) 0; font-size: 19px; font-weight: 500 }
+.rug-fan__action .price { padding-left: var(--price-gap); border-left: 1px solid #ffffff52; font-weight: var(--type-action-weight) }
+.accessory-list .price { display: block; margin-top: 12px; font-weight: var(--type-action-weight); font-size: clamp(17px, 1.35vw, 24px) }
+#toy-price { margin: 12px var(--text-inset) 0; font-size: 19px; font-weight: var(--type-action-weight) }
 
 /* A single fixed-height control. The left side opens the itemisation. */
 .buy-bar {
@@ -35,7 +35,7 @@
   justify-content: center; padding-inline: 6px; gap: clamp(8px, 2.5cqw, 14px);
   font-size: clamp(16px, 4cqw, 18px); white-space: nowrap;
 }
-#show-price { padding-inline: var(--price-inset); font-weight: 500; border-radius: 32px 0 0 32px }
+#show-price { padding-inline: var(--price-inset); font-weight: var(--type-action-weight); border-radius: 32px 0 0 32px }
 #kit-form .buy-bar .button { border-radius: 0 32px 32px 0 }
 #show-price .icon { width: 18px; height: 18px; stroke-width: 1.6; transition: rotate .24s cubic-bezier(.2,.7,.2,1) }
 #show-price[aria-expanded=true] .icon { rotate: 180deg }
@@ -52,7 +52,7 @@
   transition: translate .24s cubic-bezier(.22,.75,.17,1);
 }
 #price-delta {
-  position: absolute; top: calc(50% + 5px); font-size: 12px; font-weight: 400;
+  position: absolute; top: calc(50% + 5px); font-size: 12px; font-weight: var(--type-body-weight);
   line-height: 1.25; font-variant-numeric: tabular-nums; color: #ddd;
   opacity: 0; translate: 0 4px; transition: opacity .16s, translate .24s ease-out;
 }
@@ -85,7 +85,7 @@
     #price-details:not([hidden]) { transform: translateY(6px) scale(.97); opacity: 0 }
   }
 }
-#price-title { margin: 0 0 14px; padding-bottom: 12px; font-size: 18px; font-weight: 500; letter-spacing: -.02em; border-bottom: 1px solid var(--line) }
+#price-title { margin: 0 0 14px; padding-bottom: 12px; font-size: 18px; font-weight: var(--type-action-weight); letter-spacing: -.02em; border-bottom: 1px solid var(--line) }
 #price-details dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 8px; margin: 0 }
 #price-details dt { align-self: center }
 #price-details dd { position: relative; margin: 0; text-align: right; font-variant-numeric: tabular-nums }
@@ -104,11 +104,11 @@
 }
 #price-details small { display: block; margin-top: 3px; font-size: 13px; white-space: nowrap; color: var(--muted) }
 @container (max-width: 320px) {
-  #price-details { font-size: 14px; padding: 16px }
+  #price-details { font-size: var(--type-caption-size); padding: 16px }
 }
 @media (max-height: 620px) {
   #price-details { padding-block: 12px }
-  #price-title { font-size: 16px; margin-bottom: 8px; padding-bottom: 6px }
+  #price-title { font-size: var(--type-action-size); margin-bottom: 8px; padding-bottom: 6px }
 }
 @media (max-width: 760px) and (max-height: 600px) {
   /* Let the receipt overlap the sticky rug preview on short screens. */
@@ -125,8 +125,8 @@
   justify-content: space-between; gap: 8px;
 }
 .cart-line .cart-quantity { margin-top: 0 }
-.cart-cost { display: grid; justify-items: end; font-size: 18px; font-weight: 500; margin-left: auto }
-.cart-cost small { color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums }
+.cart-cost { display: grid; justify-items: end; font-size: 18px; font-weight: var(--type-action-weight); margin-left: auto }
+.cart-cost small { color: var(--muted); font-size: 13px; font-weight: var(--type-body-weight); font-variant-numeric: tabular-nums }
 #cart-dialog form { padding-bottom: 0 }
 #cart-status { min-height: 1.45em }
 .cart-footer {
@@ -135,7 +135,7 @@
 #cart-total {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   border-top: 1px solid var(--line); padding: 20px 0 24px;
-  font-size: 21px; font-weight: 500; letter-spacing: -.02em;
+  font-size: 21px; font-weight: var(--type-action-weight); letter-spacing: -.02em;
 }
 #cart-total .price { font-size: clamp(24px, 6vw, 28px) }
 #cart-dialog .cart-footer .button { width: 100% }

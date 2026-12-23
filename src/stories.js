@@ -5,30 +5,68 @@
   const photos = scene.querySelectorAll('picture');
   const button = block.querySelector('#stroke');
   const label = button.querySelector('span');
+  const icon = button.querySelector('.icon');
+  const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const gesture = block.querySelector('#gesture');
   const signal = block.querySelector('#signal-text');
   const spark = scene.querySelector('.spark');
   const light = scene.querySelector('.paw-light');
+  const pounce = photo.querySelector('.pounce');
+  const isDetail = () => document.documentElement.dataset.charge === 'detail';
   const states = {
     start: ['Погладить кота', 'Коснитесь кота', 'Заряд на шерсти'],
     spark: ['Проскочила искра', 'Заряд на шерсти', 'Искра!'],
+    play: ['Кот играет', 'Кот цепляется когтями за ворс', 'Когти в деле'],
     flow: ['Идёт разрядка', 'Смотрите на кромку', 'Заряд уходит'],
     ready: ['Погладить ещё раз', 'Коснитесь кота', 'Заряд снят'],
     pet: ['Повторить', 'Без искр', 'Заряд снят'],
   };
 
   function show(phase) {
+    // Keep the waving hand continuous as the centred label changes width.
+    const animate = isDetail() && !motion.matches;
+    const left = animate && label.offsetLeft;
+    const pose = animate && getComputedStyle(icon).transform;
     block.dataset.phase = phase;
-    const busy = phase === 'spark' || phase === 'flow';
+    const busy = phase === 'spark' || phase === 'play' || phase === 'flow';
     button.setAttribute('aria-disabled', String(busy));
-    [label.textContent, gesture.textContent, signal.textContent] = states[phase];
+    const [action, hint, status] = states[phase];
+    label.textContent = isDetail() && phase === 'flow' ? 'Снимаем заряд' : action;
+    gesture.textContent = hint;
+    signal.textContent = status;
+    if (animate) {
+      const shift = `translateX(${left - label.offsetLeft}px)`;
+      const timing = { duration: 180, easing: 'cubic-bezier(.2, 0, 0, 1)' };
+      icon.animate([{ transform: pose === 'none' ? shift : shift + ' ' + pose }, { transform: 'none' }], timing);
+      label.animate([{ opacity: .2, transform: shift }, { opacity: 1, transform: 'none' }], timing);
+    }
     photos[0].setAttribute('aria-hidden', String(phase === 'pet'));
     photos[1].setAttribute('aria-hidden', String(phase !== 'pet'));
-    const copy = phase === 'spark' ? 'start' : phase;
+    const copy = phase === 'spark' ? 'start' : phase === 'play' ? 'flow' : phase;
     block.querySelectorAll('[data-copy]').forEach(item => {
-      item.setAttribute('aria-hidden', String(item.dataset.copy !== copy));
+      const hidden = String(item.dataset.copy !== copy);
+      if (item.getAttribute('aria-hidden') !== hidden) item.setAttribute('aria-hidden', hidden);
     });
   }
+
+  function playGame() {
+    // The paws land 1.1 s into the shot. With stills or a slow connection
+    // the same close-up tells the story without waiting for the movie.
+    const useMovie = isDetail() && !motion.matches && pounce.readyState >= 2;
+    block.style.setProperty('--landing-time', useMovie ? '1050ms' : '200ms');
+    show('play');
+    if (!useMovie) return;
+    pounce.play().then(() => {
+      if (block.dataset.phase === 'play' && !motion.matches) pounce.classList.add('playing');
+    }).catch(() => block.style.setProperty('--landing-time', '200ms'));
+  }
+
+  motion.addEventListener('change', () => {
+    if (motion.matches) {
+      pounce.pause();
+      pounce.classList.remove('playing');
+    }
+  });
 
   function stroke(event) {
     const phase = block.dataset.phase;
@@ -49,11 +87,26 @@
       const elbow = Math.min(1280, 930 + (755 - sy) * .9);
       light.style.offsetPath = `path("M${sx} ${sy} Q${elbow} ${sy + (755 - sy) * .4} 935 755")`;
     }
-    // The second pose has three seconds to load during the discharge.
+    const [sparkTime, gameTime, flowTime] = isDetail()
+      ? [1900, motion.matches ? 1400 : 2100, 2000]
+      : [600, 0, 2400];
+    const totalTime = sparkTime + gameTime + flowTime;
+    if (gameTime && !motion.matches) {
+      pounce.classList.remove('playing');
+      pounce.muted = true;
+      pounce.preload = 'auto';
+      pounce.currentTime = 0;
+    }
+    block.style.setProperty('--spark-time', sparkTime + 'ms');
+    block.style.setProperty('--discharge-time', totalTime + 'ms');
     photo.classList.add('touched');
     show('spark');
-    setTimeout(() => show('flow'), 600);
-    setTimeout(() => show('ready'), 3000);
+    if (gameTime) setTimeout(playGame, sparkTime);
+    setTimeout(() => {
+      if (gameTime) pounce.pause();
+      show('flow');
+    }, sparkTime + gameTime);
+    setTimeout(() => show('ready'), totalTime);
   }
 
   button.addEventListener('click', stroke);
