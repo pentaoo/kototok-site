@@ -216,9 +216,6 @@
   position: absolute; inset: 0; z-index: 3; color: var(--on-dark); pointer-events: none;
 }
 .detail-copy { z-index: 4; padding: 0 var(--gutter) max(5vh,32px); display: grid; align-content: end }
-.diagram-title p {
-  margin: 0 0 14px; font: var(--type-caption); letter-spacing: .01em; transition: opacity .16s;
-}
 .detail-note {
   grid-area: 1 / 1; opacity: 0; transform: translateY(8px);
   transition: opacity .16s ease, transform .26s cubic-bezier(.2,0,0,1);
@@ -257,7 +254,7 @@
 .diagram-guides { position: absolute; inset: 0; width: 100%; height: 100% }
 .diagram-guides path { fill: none; stroke: #ffffffa6; stroke-linejoin: round }
 .diagram-guides circle { fill: white; stroke: #ffffff40; stroke-width: 8; paint-order: stroke }
-.rug-detail:is(.sv-static,.is-failed) :is(.detail-copy, .diagram-guides, .diagram-title p) { display: none }
+.rug-detail:is(.sv-static,.is-failed) :is(.detail-copy, .diagram-guides) { display: none }
 .rug-detail:is(.sv-static,.is-failed) .sv-sticky {
   display: flex; flex-direction: column; justify-content: end;
   height: auto; min-height: min(80svh, 760px);
@@ -278,7 +275,6 @@
   .detail-copy { padding-bottom: max(4vh,24px) }
 }
 @media (max-height: 690px), (min-aspect-ratio: 17/10) {
-  .diagram-title p { margin-bottom: 6px }
   .detail-note h2, .diagram-title h2 { font-size: clamp(30px,min(7.5vh,9vw),54px) }
   .detail-note p { font-size: 15px }
   .detail-copy { padding-bottom: 5vh }
@@ -287,7 +283,6 @@
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .detail-diagram { --row-gap: 3vh; padding-bottom: 1vh; background: linear-gradient(90deg,#1d110bd9,#1d110b95 45%,transparent 80%) }
-  .diagram-title p { display: none }
   .detail-layers { font-size: 13px; width: 47vw }
   .detail-layers p { margin-top: 2px }
 }
