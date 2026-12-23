@@ -17,12 +17,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./assets/kototok/monogram.svg" type="image/svg+xml">
   <link rel="preload" as="font" type="font/woff2" href="./assets/fonts/KazimirText-Medium.woff2" crossorigin>
+  <link rel="stylesheet" href="./src/stylesheets/tokens.css">
   <link rel="stylesheet" href="./vendor/scroll-video/scroll-video.css">
-  <link rel="stylesheet" href="./rug-fan.css?v=type-5">
-  <link rel="stylesheet" href="./landing.css?v=rug-paws">
-  <link rel="stylesheet" href="./stories.css?v=rug-size">
-  <link rel="stylesheet" href="./kit.css?v=rug-paws">
-  <link rel="stylesheet" href="./prices.css?v=type-5">
+  <link rel="stylesheet" href="./rug-fan.css?v=system-1">
+  <link rel="stylesheet" href="./landing.css?v=system-1">
+  <link rel="stylesheet" href="./stories.css?v=system-1">
+  <link rel="stylesheet" href="./kit.css?v=system-1">
+  <link rel="stylesheet" href="./prices.css?v=system-1">
   <script>
     // A lab preview link keeps the rest of the landing page intact.
     const chargeStyle = new URLSearchParams(location.search).get('charge');
@@ -30,21 +31,21 @@
       document.documentElement.dataset.charge = chargeStyle;
       const sheet = document.createElement('link');
       sheet.rel = 'stylesheet';
-      sheet.href = './charge.css?v=pounce';
+      sheet.href = './charge.css?v=system-1';
       sheet.setAttribute('blocking', 'render');
       document.head.append(sheet);
     }
   </script>
-  <script defer src="./src/motion.js?v=anchor"></script>
-  <script defer src="./vendor/scroll-video/scroll-video.js?v=fan-pulse-2"></script>
-  <script defer src="./src/rug-flights.js?v=1"></script>
-  <script defer src="./src/rug-fan.js?v=fan-pulse-3"></script>
-  <script defer src="./src/prices.js?v=drag"></script>
-  <script defer src="./src/kit.js?v=sizes"></script>
-  <script defer src="./src/kit-layout.js?v=rug-size"></script>
-  <script defer src="./src/kit-view.js?v=rug-paws"></script>
-  <script defer src="./src/landing.js?v=pet-cue"></script>
-  <script defer src="./src/stories.js?v=pounce"></script>
+  <script defer src="./src/motion.js?v=system-1"></script>
+  <script defer src="./vendor/scroll-video/scroll-video.js?v=system-1"></script>
+  <script defer src="./src/rug-flights.js?v=system-1"></script>
+  <script defer src="./src/rug-fan.js?v=system-1"></script>
+  <script defer src="./src/prices.js?v=system-1"></script>
+  <script defer src="./src/kit.js?v=system-1"></script>
+  <script defer src="./src/kit-layout.js?v=system-1"></script>
+  <script defer src="./src/kit-view.js?v=system-1"></script>
+  <script defer src="./src/landing.js?v=system-1"></script>
+  <script defer src="./src/stories.js?v=system-1"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -77,7 +78,7 @@
         <span>Выбрать<span class="choose-product"> ковёр</span></span>
         <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg>
       </a>
-      <button class="cart-button" data-open-cart aria-label="Корзина" aria-haspopup="dialog">
+      <button type="button" class="cart-button" data-open-cart aria-label="Корзина" aria-haspopup="dialog">
         <svg class="icon" aria-hidden="true"><use href="#bag"/></svg><span hidden></span>
       </button>
       <button class="menu" aria-label="Меню" aria-expanded="false" aria-controls="navigation"></button>
@@ -101,7 +102,7 @@
         <p>«Кототок» — ковёр для&nbsp;электрических котов. <span>Пока кот играет, ковёр снимает заряд с&nbsp;шерсти.</span> Вы&nbsp;гладите кота без&nbsp;искр, а&nbsp;ковёр греет вам ноги.</p>
         <p hidden>Молочный, клевер, лаванда или&nbsp;чёрный. <span>Под хлопковым ворсом — слой подогрева.</span> <span>Основа из&nbsp;каучука удерживает ковёр на&nbsp;месте.</span></p>
         <a class="button order" href="#shades">
-          <span class="order-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="order-swatches" aria-hidden="true"><i style="--swatch:var(--swatch-milk)"></i><i style="--swatch:var(--swatch-clover)"></i><i style="--swatch:var(--swatch-lavender)"></i><i style="--swatch:var(--swatch-black)"></i></span>
           Выбрать ковёр <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg>
         </a>
       </div>
@@ -174,7 +175,7 @@
           </svg>
         </button>
       </div>
-
+    
       <figure class="charge-figure">
         <div id="cat" class="cat" aria-describedby="gesture">
           <div class="scene">
@@ -245,7 +246,7 @@
           </span>
         </figcaption>
       </figure>
-
+    
       <ol class="charge-path" aria-label="Как ковёр использует заряд">
         <li data-note="На шерсти копится заряд"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23c6 0 8-7 6-14M11 25c7-3 8-11 5-19M18 25c6-4 7-11 4-17M25 24c3-4 3-8 2-11"/></svg>Шерсть</li>
         <li data-note="Ворс отводит заряд с лап"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 25h26M5 21c0-6-2-12 2-12s2 12 5 12 0-15 4-15 1 15 5 15 1-12 5-12 1 8 1 12"/></svg>Ворс</li>
@@ -253,7 +254,6 @@
         <li data-note="Кант загорается, ковёр греет"><svg class="icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="7"/><path d="M16 2v3m0 22v3M2 16h3m22 0h3M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2"/></svg>Свет и тепло</li>
       </ol>
     </section>
-
     <section id="day" class="room" aria-label="Один день с Кототоком">
       <div class="room-stage">
         <div class="room-scene">
@@ -561,11 +561,11 @@
       <fieldset>
         <legend>Цвет ковра</legend>
         <div class="colors">
-          <label><input type="radio" name="color" value="milk"><span style="--swatch:#e6d3b2"></span>Тёплый молочный</label>
-          <label><input type="radio" name="color" value="clover"><span style="--swatch:#748d52"></span>Клевер</label>
-          <label><input type="radio" name="color" value="lavender" checked><span style="--swatch:#9d7bbf"></span>Лаванда</label>
-          <label><input type="radio" name="color" value="black"><span style="--swatch:#242128"></span>Чёрный</label>
-          <label id="legacy-rug-color" hidden><input type="radio" name="color" value="sunset"><span style="--swatch:#ec9d9b"></span>Закат</label>
+          <label><input type="radio" name="color" value="milk"><span style="--swatch:var(--rug-milk)"></span>Тёплый молочный</label>
+          <label><input type="radio" name="color" value="clover"><span style="--swatch:var(--rug-clover)"></span>Клевер</label>
+          <label><input type="radio" name="color" value="lavender" checked><span style="--swatch:var(--rug-lavender)"></span>Лаванда</label>
+          <label><input type="radio" name="color" value="black"><span style="--swatch:var(--rug-black)"></span>Чёрный</label>
+          <label id="legacy-rug-color" hidden><input type="radio" name="color" value="sunset"><span style="--swatch:var(--rug-sunset)"></span>Закат</label>
         </div>
       </fieldset>
       <fieldset class="kit-extras">

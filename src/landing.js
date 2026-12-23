@@ -797,6 +797,20 @@ setupRoom();
 
 bindSwitch('#care', index => showImage('#care', index));
 
+function showToyPrices(additions) {
+  for (const button of additions) {
+    const price = document.createElement('b');
+    price.className = 'price';
+    price.textContent = kitPrices.format(kitPrices.toys[button.dataset.module]);
+    button.querySelector('span').append(price);
+    button.insertAdjacentHTML('beforeend', `
+      <svg class="toy-toggle" viewBox="0 0 24 24" aria-hidden="true">
+        <path class="plus" d="M3 12h18M12 3v18"/>
+        <path class="check" d="m3.5 12 5.8 5.8L20.5 6.6"/>
+      </svg>`);
+  }
+}
+
 let toastTimer;
 function notify(message) {
   clearTimeout(toastTimer);
@@ -868,17 +882,7 @@ const kitView = createKitView(dialog, preview, kitControls.toyPreview);
 const updatePrice = createPricePanel(form, kitControls);
 const shadeCarousel = setupShadeCarousel();
 const fanPrice = kitAction.querySelector('.price');
-for (const button of additions) {
-  const price = document.createElement('b');
-  price.className = 'price';
-  price.textContent = kitPrices.format(kitPrices.toys[button.dataset.module]);
-  button.querySelector('span').append(price);
-  button.insertAdjacentHTML('beforeend', `
-    <svg class="toy-toggle" viewBox="0 0 24 24" aria-hidden="true">
-      <path class="plus" d="M3 12h18M12 3v18"/>
-      <path class="check" d="m3.5 12 5.8 5.8L20.5 6.6"/>
-    </svg>`);
-}
+showToyPrices(additions);
 function syncKit(persist = true) {
   const kit = kitControls.current();
   const { total } = kitPrices.quote(kit);
@@ -912,6 +916,7 @@ additions.forEach(button => button.addEventListener('click', () => {
   syncKit();
   notify((item.checked ? 'Добавлено · +' : 'Убрано · −') + kitPrices.format(kitPrices.toys[item.value]));
 }));
+
 function stepColor(step, index = rugs.indexOf(currentRug())) {
   const start = index < 0 && step < 0 ? 0 : index;
   const next = (start + step + rugs.length) % rugs.length;

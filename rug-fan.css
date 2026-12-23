@@ -193,7 +193,7 @@
 .rug-fan__skip {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--target);
   padding: 5px 13px;
   border: 1px solid var(--line, #1a1c2129);
   border-radius: 22px;

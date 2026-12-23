@@ -1,15 +1,21 @@
 @import './typography.css';
 
-/* 1. Палитра, гарнитуры и шкала отступов. */
+/* Шрифты и пять ролей текста берём из typography.json через npm run typography.
+   1. Палитра и шкала отступов. */
 :root {
   --white: #fff;
+  --mist: #f5f4f7;
+  --plum-04: #2116290b;
+  --plum-06: #21162910;
+  --oat: #ede3d0;
+  --sage: #acbe92;
+  --mauve: #bcacd6;
+  --charcoal: #333037;
   --cream: #fffcf6;
   --graphite: #141414;
   --gray-600: #585858;
   --gray-200: #e5e3df;
   --gray-100: #f1f1f2;
-  --sand-100: #f7f5f0;
-  --sand-200: #f1eee7;
   --amber: #c97b27;
   --amber-dark: #793e11;
   --green: #26804d;
@@ -40,6 +46,9 @@
   --mint: #67a19e;
 
   /* 2. Роли. Контекстные переопределения на фото и стекле живут в компонентах. */
+  --modules-bg: var(--mist);
+  --surface-card: var(--plum-04);
+  --surface-field: var(--plum-06);
   --paper: var(--white);
   --ink: var(--graphite);
   --muted: var(--gray-600);
@@ -47,8 +56,6 @@
   --on-dark: var(--white);
   --on-film: var(--cream);
   --control-bg: var(--gray-100);
-  --surface-warm: var(--sand-100);
-  --surface-warm-hover: var(--sand-200);
   --status-charging: var(--amber);
   --status-ready: var(--green);
   --text-charging: var(--amber-dark);
@@ -79,8 +86,10 @@
   /* 3. Компоненты. Размеры сцены, координаты и тайминг фильма остаются локальными. */
   --header: var(--bar-height);
   --header-shadow: var(--shadow-line);
+  --field-gap: clamp(var(--space-2), 2cqw, 10px);
+  --button-gap: var(--space-3);
   --button-height: 52px;
-  --button-inset: 30px;
+  --button-inset: 25px;
   --button-inset-small: 18px;
   --button-bg: var(--ink);
   --button-text: var(--on-dark);
@@ -90,11 +99,14 @@
   --buy-radius: calc(var(--buy-height) / 2);
   --panel-pad: clamp(14px, 1.8vmin, var(--space-5));
   --panel-text-inset: clamp(10px, 1.45vmin, var(--space-4));
-  --card-bg: var(--surface-warm);
-  --card-hover: var(--surface-warm-hover);
-  --card-inset: clamp(18px, 1.85vw, 34px);
-  --card-gap: clamp(var(--space-3), 1.15vw, 22px);
-  --card-toggle: clamp(38px, 2.85vw, 46px);
+  --swatch-milk: var(--oat);
+  --swatch-clover: var(--sage);
+  --swatch-lavender: var(--mauve);
+  --swatch-black: var(--charcoal);
+  --card-bg: var(--surface-card);
+  --card-inset: clamp(14px, 9cqi, 34px);
+  --card-gap: clamp(var(--space-3), 1.8vw, 40px);
+  --card-toggle: clamp(var(--space-8), 17cqi, 64px);
   --marker-charging: var(--status-charging);
   --marker-ready: var(--status-ready);
   --marker-label-charging: var(--text-charging);

@@ -1,14 +1,33 @@
-const buttons = [...document.querySelectorAll('[data-take]')];
-const phone = document.querySelector('.phone');
-const link = document.querySelector('.views a');
-const url = new URL(location.href);
+// Both labs persist the selected variant without adding a history entry.
+function labTools(parameter, key, onResize) {
+  const url = new URL(location.href);
+  const buttons = [...document.querySelectorAll('.styles button')];
+  const phone = document.querySelector('.phone');
+  const site = document.querySelector('.views a');
+  const section = site.hash;
+
+  phone.addEventListener('click', () => {
+    phone.setAttribute('aria-pressed', String(document.body.classList.toggle('narrow')));
+    onResize();
+  });
+
+  function selectVariant(value, original = false) {
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset[key] === value));
+    url.searchParams.set(parameter, value);
+    history.replaceState(null, '', url);
+    site.href = '../' + (original ? '' : '?' + parameter + '=' + value) + section;
+  }
+  return { buttons, initial: url.searchParams.get(parameter), site, selectVariant };
+}
+
+const {buttons, initial, site, selectVariant} = labTools('fan', 'take', replay);
 
 // Give the first frame a head start, but let the site's photo fallback
 // take over if the connection stalls before the decoder is ready.
 function replay() {
   const frame = document.createElement('iframe');
   frame.title = 'Цвет на ощупь';
-  frame.src = link.href;
+  frame.src = site.href;
   frame.onload = async () => {
     const win = frame.contentWindow;
     const fan = frame.contentDocument.getElementById('rug');
@@ -34,18 +53,10 @@ function replay() {
 }
 
 function choose(button) {
-  const take = button.dataset.take;
-  buttons.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
-  url.searchParams.set('fan', take);
-  history.replaceState(null, '', url);
-  link.href = '../?fan=' + take + '#rug';
+  selectVariant(button.dataset.take);
   replay();
 }
 
 for (const button of buttons) button.addEventListener('click', () => choose(button));
-phone.addEventListener('click', () => {
-  phone.setAttribute('aria-pressed', String(document.body.classList.toggle('narrow')));
-  replay();
-});
 document.querySelector('.replay').addEventListener('click', replay);
-choose(buttons.find(item => item.dataset.take === url.searchParams.get('fan')) || buttons[0]);
+choose(buttons.find(item => item.dataset.take === initial) || buttons[0]);

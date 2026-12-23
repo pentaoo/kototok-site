@@ -1,0 +1,18 @@
+body { grid-template-rows: minmax(0, 1fr) auto }
+.tools { grid-row: 2; border-top: 1px solid var(--line); border-bottom: 0; gap: 10px; padding-bottom: max(12px,env(safe-area-inset-bottom)) }
+.brand { font-size: 17px; letter-spacing: -.025em }
+.styles { display: flex }
+.views { gap: 8px }
+.replay { display: flex; align-items: center; gap: 8px; padding-inline: 15px }
+.replay svg { width: 19px }
+@media (max-width: 1050px) {
+  .brand { display: none }
+  .tools { display: flex; justify-content: space-between }
+}
+@media (max-width: 640px) {
+  .replay span { display: none }
+  .replay { width: 44px; justify-content: center; padding: 0 }
+  .views { gap: 0 }
+  .styles button { padding-inline: clamp(9px, 3.2vw, 14px); font-size: 14px }
+}
+@media (max-width: 350px) { .tools { padding-inline: 4px; gap: 2px } }

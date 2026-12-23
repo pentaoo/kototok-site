@@ -24,19 +24,19 @@
 .buy-bar {
   --price-inset: calc(var(--extra-pad) + var(--text-inset));
   display: grid; grid-template-columns: max-content 1px 1fr; align-items: center;
-  background: var(--ink); color: white; border-radius: var(--pill); position: relative;
+  background: var(--button-bg); color: var(--button-text); border-radius: var(--pill); position: relative;
 }
 .buy-bar::before {
   content: ""; grid-area: 1 / 2; height: 22px;
   background-color: #ffffff40; pointer-events: none;
 }
 #show-price, #kit-form .buy-bar .button {
-  height: 64px; background-color: transparent; display: flex; align-items: center;
+  height: var(--buy-height); background-color: transparent; display: flex; align-items: center;
   justify-content: center; padding-inline: 6px; gap: clamp(8px, 2.5cqw, 14px);
   font-size: clamp(16px, 4cqw, 18px); white-space: nowrap;
 }
-#show-price { padding-inline: var(--price-inset); font-weight: var(--type-action-weight); border-radius: 32px 0 0 32px }
-#kit-form .buy-bar .button { border-radius: 0 32px 32px 0 }
+#show-price { padding-inline: var(--price-inset); font-weight: var(--type-action-weight); border-radius: var(--buy-radius) 0 0 var(--buy-radius) }
+#kit-form .buy-bar .button { border-radius: 0 var(--buy-radius) var(--buy-radius) 0 }
 #show-price .icon { width: 18px; height: 18px; stroke-width: 1.6; transition: rotate .24s cubic-bezier(.2,.7,.2,1) }
 #show-price[aria-expanded=true] .icon { rotate: 180deg }
 #show-price:disabled { cursor: default; font-size: 14px }
@@ -74,7 +74,7 @@
   position: absolute; inset: auto 0 calc(100% + 10px); padding: 20px var(--price-inset);
   max-height: min(50dvh, 350px); overflow: auto; overscroll-behavior: contain;
   font-size: 15px; line-height: 1.35;
-  background: white; color: var(--ink); border-radius: 26px;
+  background: var(--paper); color: var(--ink); border-radius: 26px;
   box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px #31233a0a, 0 3px 10px #31233a09, 0 14px 32px #31233a1a;
   transform-origin: 22% 100%; transition: transform .23s cubic-bezier(.2,.75,.25,1), opacity .16s;
 }
@@ -92,12 +92,12 @@
 #price-details dl:has(button) { padding-right: 38px }
 #price-details dd:has(button) { align-self: center; line-height: 32px }
 #price-details button {
-  position: absolute; top: -6px; left: 100%; width: 44px; height: 44px;
+  position: absolute; top: -6px; left: 100%; width: var(--icon-button-size); height: var(--icon-button-size);
   display: grid; place-items: center; outline-offset: -6px;
 }
 #price-details .icon {
   width: 26px; height: 26px; padding: 5px; rotate: 45deg; stroke-width: 2;
-  border-radius: 50%; background: var(--control-bg); transition: background-color .16s;
+  border-radius: 50%; background: var(--control-bg); transition: background-color var(--motion-color);
 }
 @media (hover: hover) {
   #price-details button:hover .icon { background-color: #2116291a }
@@ -130,7 +130,7 @@
 #cart-dialog form { padding-bottom: 0 }
 #cart-status { min-height: 1.45em }
 .cart-footer {
-  position: sticky; bottom: 0; margin-top: auto; padding-bottom: max(24px, env(safe-area-inset-bottom)); background: white;
+  position: sticky; bottom: 0; margin-top: auto; padding-bottom: max(24px, env(safe-area-inset-bottom)); background: var(--paper);
 }
 #cart-total {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;

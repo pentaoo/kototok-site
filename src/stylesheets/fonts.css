@@ -1,0 +1,14 @@
+@font-face {
+  font-family: "Kazimir Text";
+  src: url("../../assets/fonts/KazimirText-Medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Kazimir Text";
+  src: url("../../assets/fonts/KazimirText-Light.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+}

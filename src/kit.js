@@ -1,75 +1,22 @@
-// The form, the top view and cart thumbnails share one centimetre-based specification.
-function createKitControls(form, saved, onEdit, onSizeDrag) {
-  const toys = {
-    chase: {
-      option: 'Цвет мяча',
-      description: 'Кот подталкивает мяч лапой и ловит с другой стороны кольца.',
-      tones: [['Терракота', '#e3673d'], ['Синий', '#557992'], ['Зелёный', '#758650']],
-    },
-    scratch: {
-      option: 'Оплётка',
-      description: 'На изогнутой опоре кот может вытянуться во весь рост и поточить когти.',
-      tones: [['Песочная', '#deb581'], ['Корица', '#9c613e'], ['Графит', '#70716e']],
-    },
-    tease: {
-      option: 'Цвет шарика',
-      description: 'Кот задевает шарик лапой, и гибкая дуга раскачивает его над ковром.',
-      tones: [['Мандарин', '#ed8139'], ['Сирень', '#be85cc'], ['Мята', '#67a19e']],
-    },
-  };
-  const presets = { cat: [57, 86], medium: [120, 160], large: [160, 230] };
-  const keys = Object.keys(toys);
+const rugPresets = { cat: [57, 86], medium: [120, 160], large: [160, 230] };
+const formatCm = value => String(value).replace('.', ',');
+const validCm = value => Number.isFinite(value) && value >= 50 && value <= 400 && Number.isInteger(value * 10);
+
+// These controls update the same specification in the configurator and the guide.
+function bindRugSize(form, spec, onEdit = () => {}, onSizeDrag = onEdit) {
   const fields = form.elements;
   const { widthCm: width, lengthCm: length } = fields;
   const warning = form.querySelector('#size-warning');
   let sizeValid = true;
-  const cm = value => String(value).replace('.', ',');
-  const validSize = value => Number.isFinite(value) && value >= 50 && value <= 400 && Number.isInteger(value * 10);
-  const part = (key, tone, top = false) => './assets/kototok/play/' + key +
-    (tone ? '-' + tone : '') + (top ? '-top' : '') + '.webp';
-
-  // Older baskets have only a shape, a colour and the names of the selected toys.
-  function normalize(item) {
-    const shape = item?.shape === 'round' ? 'round' : 'rect';
-    const widthCm = validSize(item?.widthCm) ? item.widthCm : shape === 'round' ? presets.medium[1] : presets.medium[0];
-    const lengthCm = shape === 'round' ? widthCm : validSize(item?.lengthCm) ? item.lengthCm : presets.medium[1];
-    const pile = [3, 8, 16].includes(item?.pile) ? item.pile : 8;
-    const tones = Object.fromEntries(keys.map(key => [key, [1, 2].includes(item?.tones?.[key]) ? item.tones[key] : 0]));
-    return { shape, widthCm, lengthCm, pile, tones };
-  }
-  function dimensions(kit) {
-    return (kit.shape === 'round' ? 'Ø ' : cm(kit.widthCm) + ' × ') + cm(kit.lengthCm) + ' см';
-  }
-  function describe(kit) {
-    return dimensions(kit) + ' · Ворс ' + kit.pile + ' мм';
-  }
-  function accessoryNames(kit) {
-    return kit.modules.map(key => toys[key].name + ' («' + toys[key].tones[kit.tones[key]][0] + '»)').join(', ');
-  }
-  function toyPreview(key, tone) {
-    return { name: toys[key].name, src: part(key, tone, true) };
-  }
-  function same(a, b) {
-    return ['color', 'shape', 'widthCm', 'lengthCm', 'pile'].every(key => a[key] === b[key]) &&
-      a.modules.length === b.modules.length && a.modules.every(key =>
-        b.modules.includes(key) && a.tones[key] === b.tones[key]);
-  }
-
-  const spec = normalize(saved);
   const previous = {};
   fields.rugShape.value = spec.shape;
-  fields.pile.value = String(spec.pile);
-  function current() {
-    return { ...spec, tones: { ...spec.tones }, color: fields.color.value,
-      modules: Array.from(fields.module).filter(input => input.checked).map(input => input.value) };
-  }
 
   function presetFor(key) {
-    const [w, l] = presets[key];
+    const [w, l] = rugPresets[key];
     return { widthCm: spec.shape === 'round' ? l : w, lengthCm: l };
   }
   function markPreset() {
-    fields.rugSize.value = Object.keys(presets).find(key => {
+    fields.rugSize.value = Object.keys(rugPresets).find(key => {
       const size = presetFor(key);
       return spec.widthCm === size.widthCm && spec.lengthCm === size.lengthCm;
     }) || 'custom';
@@ -78,8 +25,8 @@ function createKitControls(form, saved, onEdit, onSizeDrag) {
     sizeValid = true;
     spec.widthCm = size.widthCm;
     spec.lengthCm = size.lengthCm;
-    width.value = cm(spec.widthCm);
-    length.value = cm(spec.lengthCm);
+    width.value = formatCm(spec.widthCm);
+    length.value = formatCm(spec.lengthCm);
     warning.hidden = true;
     width.removeAttribute('aria-invalid');
     length.removeAttribute('aria-invalid');
@@ -105,7 +52,7 @@ function createKitControls(form, saved, onEdit, onSizeDrag) {
     for (const field of length.disabled ? [width] : [width, length]) {
       const raw = field.value.trim().replace(',', '.');
       const value = Number(raw);
-      const valid = /^\d{1,3}(\.\d)?$/.test(raw) && validSize(value);
+      const valid = /^\d{1,3}(\.\d)?$/.test(raw) && validCm(value);
       if (!valid && !bad) bad = field;
       field.setAttribute('aria-invalid', String(!valid && report));
       values.push(value);
@@ -137,7 +84,6 @@ function createKitControls(form, saved, onEdit, onSizeDrag) {
         : presetFor(preset === 'custom' ? 'medium' : preset);
       configureShape(previous[value] || fallback);
     }
-    if (name === 'pile') spec.pile = Number(value);
     if (name === 'rugSize' && value !== 'custom') setSize(presetFor(value));
   });
   form.querySelector('[value=custom]').addEventListener('click', event => {
@@ -217,6 +163,71 @@ function createKitControls(form, saved, onEdit, onSizeDrag) {
       event.preventDefault();
       if (validate(true)) input.blur();
     });
+  }
+
+  return { validate, sizeValid: () => sizeValid, restoreSize: () => setSize(spec) };
+}
+
+// The form, the top view and cart thumbnails share one centimetre-based specification.
+function createKitControls(form, saved, onEdit, onSizeDrag) {
+  const toys = {
+    chase: {
+      option: 'Цвет мяча',
+      description: 'Кот подталкивает мяч лапой и ловит с другой стороны кольца.',
+      tones: [['Терракота', 'var(--terracotta)'], ['Синий', 'var(--steel)'], ['Зелёный', 'var(--olive)']],
+    },
+    scratch: {
+      option: 'Оплётка',
+      description: 'На изогнутой опоре кот может вытянуться во весь рост и поточить когти.',
+      tones: [['Песочная', 'var(--sand)'], ['Корица', 'var(--cinnamon)'], ['Графит', 'var(--slate)']],
+    },
+    tease: {
+      option: 'Цвет шарика',
+      description: 'Кот задевает шарик лапой, и гибкая дуга раскачивает его над ковром.',
+      tones: [['Мандарин', 'var(--tangerine)'], ['Сирень', 'var(--lilac)'], ['Мята', 'var(--mint)']],
+    },
+  };
+  const keys = Object.keys(toys);
+  const fields = form.elements;
+  const part = (key, tone, top = false) => './assets/kototok/play/' + key +
+    (tone ? '-' + tone : '') + (top ? '-top' : '') + '.webp';
+
+  // Older baskets have only a shape, a colour and the names of the selected toys.
+  function normalize(item) {
+    const shape = item?.shape === 'round' ? 'round' : 'rect';
+    const widthCm = validCm(item?.widthCm) ? item.widthCm : shape === 'round' ? rugPresets.medium[1] : rugPresets.medium[0];
+    const lengthCm = shape === 'round' ? widthCm : validCm(item?.lengthCm) ? item.lengthCm : rugPresets.medium[1];
+    const pile = [3, 8, 16].includes(item?.pile) ? item.pile : 8;
+    const tones = Object.fromEntries(keys.map(key => [key, [1, 2].includes(item?.tones?.[key]) ? item.tones[key] : 0]));
+    return { shape, widthCm, lengthCm, pile, tones };
+  }
+  function dimensions(kit) {
+    return (kit.shape === 'round' ? 'Ø ' : formatCm(kit.widthCm) + ' × ') + formatCm(kit.lengthCm) + ' см';
+  }
+  function describe(kit) {
+    return dimensions(kit) + ' · Ворс ' + kit.pile + ' мм';
+  }
+  function accessoryNames(kit) {
+    return kit.modules.map(key => toys[key].name + ' («' + toys[key].tones[kit.tones[key]][0] + '»)').join(', ');
+  }
+  function toyPreview(key, tone) {
+    return { name: toys[key].name, src: part(key, tone, true) };
+  }
+  function same(a, b) {
+    return ['color', 'shape', 'widthCm', 'lengthCm', 'pile'].every(key => a[key] === b[key]) &&
+      a.modules.length === b.modules.length && a.modules.every(key =>
+        b.modules.includes(key) && a.tones[key] === b.tones[key]);
+  }
+
+  const spec = normalize(saved);
+  const sizing = bindRugSize(form, spec, onEdit, onSizeDrag);
+  form.addEventListener('change', event => {
+    if (event.target.name === 'pile') spec.pile = Number(event.target.value);
+  });
+  fields.pile.value = String(spec.pile);
+  function current() {
+    return { ...spec, tones: { ...spec.tones }, color: fields.color.value,
+      modules: Array.from(fields.module).filter(input => input.checked).map(input => input.value) };
   }
 
   const toyDialog = document.querySelector('#toy-dialog');
@@ -321,8 +332,7 @@ function createKitControls(form, saved, onEdit, onSizeDrag) {
   }
 
   return {
-    current, validate, refresh, normalize, same, describe, dimensions, accessoryNames, toyPreview, decorate,
-    removeToy, toyName: key => toys[key].name, sizeValid: () => sizeValid,
-    restoreSize: () => setSize(spec),
+    ...sizing, current, refresh, normalize, same, describe, dimensions, accessoryNames, toyPreview, decorate,
+    removeToy, toyName: key => toys[key].name,
   };
 }

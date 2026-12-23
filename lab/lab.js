@@ -1,19 +1,33 @@
+// Both labs persist the selected variant without adding a history entry.
+function labTools(parameter, key, onResize) {
+  const url = new URL(location.href);
+  const buttons = [...document.querySelectorAll('.styles button')];
+  const phone = document.querySelector('.phone');
+  const site = document.querySelector('.views a');
+  const section = site.hash;
+
+  phone.addEventListener('click', () => {
+    phone.setAttribute('aria-pressed', String(document.body.classList.toggle('narrow')));
+    onResize();
+  });
+
+  function selectVariant(value, original = false) {
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset[key] === value));
+    url.searchParams.set(parameter, value);
+    history.replaceState(null, '', url);
+    site.href = '../' + (original ? '' : '?' + parameter + '=' + value) + section;
+  }
+  return { buttons, initial: url.searchParams.get(parameter), site, selectVariant };
+}
+
 const frame = document.querySelector('iframe');
-const site = document.querySelector('.views a');
-const phone = document.querySelector('.phone');
-const buttons = [...document.querySelectorAll('[data-style]')];
+const {buttons, initial, selectVariant} = labTools('charge', 'style', () => frame.contentWindow.scrollTo(0, 0));
 const select = document.querySelector('select');
 const [prev, next] = document.querySelectorAll('.compact button');
-const url = new URL(location.href);
 
 function choose(style) {
   select.value = style;
-  for (const button of buttons) {
-    button.setAttribute('aria-pressed', String(button.dataset.style === style));
-  }
-  url.searchParams.set('charge', style);
-  history.replaceState(null, '', url);
-  site.href = style === 'original' ? '../#about' : '../?charge=' + style + '#about';
+  selectVariant(style, style === 'original');
   if (frame.contentDocument.querySelector('#about')) {
     frame.contentDocument.documentElement.dataset.charge = style;
     frame.contentWindow.scrollTo(0, 0);
@@ -41,12 +55,7 @@ select.addEventListener('change', () => choose(select.value));
 prev.addEventListener('click', () => step(-1));
 next.addEventListener('click', () => step(1));
 document.addEventListener('keydown', arrows);
-phone.addEventListener('click', () => {
-  const narrow = document.body.classList.toggle('narrow');
-  phone.setAttribute('aria-pressed', String(narrow));
-  frame.contentWindow.scrollTo(0, 0);
-});
-select.value = url.searchParams.get('charge');
+select.value = initial;
 choose(select.value || 'cover');
 
 // An inert template keeps the films and other sections out of the preview.
@@ -71,12 +80,13 @@ async function preview() {
   frame.srcdoc = `<!doctype html>
     <html lang="ru" data-charge="${select.value}">
     <meta charset="utf-8">
-    <link rel="stylesheet" href="../landing.css?v=rug-paws">
-    <link rel="stylesheet" href="../stories.css?v=rug-size">
-    <link rel="stylesheet" href="../charge.css?v=pounce">
+    <link rel="stylesheet" href="../src/stylesheets/tokens.css">
+  <link rel="stylesheet" href="../landing.css?v=system-1">
+    <link rel="stylesheet" href="../stories.css?v=system-1">
+    <link rel="stylesheet" href="../charge.css?v=system-1">
     <style>:root { --header: 0px }</style>
     <body>${symbols.outerHTML}${section.outerHTML}
-    <script src="../src/stories.js?v=pounce"></script>`;
+    <script src="../src/stories.js?v=system-1"></script>`;
 }
 
 preview().catch(error => {

@@ -1,7 +1,7 @@
 .charge {
   margin: auto; max-width: 1960px; padding-inline: var(--gutter);
-  --signal: #793e11;
-  --mark: #c97b27;
+  --signal: var(--marker-label-charging);
+  --mark: var(--marker-charging);
   display: grid;
   min-height: calc(100svh - var(--header));
   grid-template-columns: minmax(0, .76fr) minmax(0, 1.24fr);
@@ -57,7 +57,7 @@
 .charge .target::before, .charge .target::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1px solid #fffe;
 }
-.charge .target::before { inset: 37%; background: white }
+.charge .target::before { inset: 37%; background: var(--paper) }
 .charge .target::after { animation: invite 2.2s ease-out 3 paused }
 .charge .target.in-view::after { animation-play-state: running }
 @keyframes invite { 0% { opacity: 0 } 15% { opacity: .8 } 80%, 100% { scale: 1.85; opacity: 0 } }
@@ -73,7 +73,7 @@
 .binding stop { transition: stop-color .5s }
 .charge[data-phase=flow] .binding { opacity: .85; transition-delay: .56s }
 .charge:is([data-phase=ready],[data-phase=pet]) {
-  --mark: #26804d; --signal: #195e3a;
+  --mark: var(--marker-ready); --signal: var(--marker-label-ready);
 }
 .charge:is([data-phase=ready],[data-phase=pet]) .binding { opacity: .82; color: #99eb9c }
 .charge .spark, .charge .flow { opacity: 0 }
@@ -213,7 +213,7 @@
   background: linear-gradient(0deg,#180e09ad,transparent 52%), linear-gradient(35deg,#1d120b77,transparent 50%);
 }
 .detail-copy, .detail-diagram {
-  position: absolute; inset: 0; z-index: 3; color: white; pointer-events: none;
+  position: absolute; inset: 0; z-index: 3; color: var(--on-dark); pointer-events: none;
 }
 .detail-copy { z-index: 4; padding: 0 var(--gutter) max(5vh,32px); display: grid; align-content: end }
 .detail-copy h2, .diagram-title p {
@@ -314,12 +314,12 @@
 .room-tools .switch.has-highlight button {
   width: clamp(56px, 17vw, 82px);
   width: round(nearest, clamp(56px, 17vw, 82px), 1px);
-  padding-inline: 0; background: transparent; color: white; scale: 1;
+  padding-inline: 0; background: transparent; color: var(--on-dark); scale: 1;
 }
 .chapter-highlight {
   position: absolute; inset: 0 auto 0 0; width: calc(100% / var(--count));
   overflow: hidden; border-radius: var(--pill);
-  pointer-events: none; user-select: none; background: #fffcf6; color: var(--ink);
+  pointer-events: none; user-select: none; background: var(--on-film); color: var(--ink);
   --chapter: 0; --travel: .32s var(--ease-out);
   transform: translateX(calc(var(--chapter) * 100%));
   transition: transform var(--travel);
@@ -331,7 +331,7 @@
   transition: transform var(--travel);
 }
 .chapter-labels span { display: grid; place-items: center }
-.room-tools .switch.has-highlight button { transition: background-color .18s, translate .18s }
+.room-tools .switch.has-highlight button { transition: background-color var(--motion-reveal), translate .18s }
 .room-tools .switch button:active { translate: 0 1px }
 @media (hover: hover) {
   .room-tools .switch.has-highlight button[aria-pressed=false]:hover { background: #ffffff20 }
@@ -385,28 +385,28 @@
 .accessories h2 { margin-left: var(--side) }
 .accessory-controls { display: flex; gap: 8px; margin-right: var(--side) }
 .accessory-controls button {
-  width: 44px; height: 44px; display: grid; place-items: center;
+  width: var(--icon-button-size); height: var(--icon-button-size); display: grid; place-items: center;
 }
 .accessory-controls button:disabled { color: #aaa; cursor: default }
 .accessory-list {
   grid-column: 1 / -1; display: grid; grid-auto-flow: column;
-  gap: clamp(12px, 1.8vw, 40px);
+  gap: var(--card-gap);
   padding-inline: var(--side); scroll-padding-inline: var(--side);
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
 .accessory-list::-webkit-scrollbar { display: none }
 /* Use the kit's compact toy layout, scaled to each card's width. */
-#modules { background: #f5f4f7 }
+#modules { background: var(--modules-bg) }
 #toys button {
-  --control: clamp(32px, 17cqi, 64px);
-  --inset: clamp(14px, 9cqi, 34px);
+  --control: var(--card-toggle);
+  --inset: var(--card-inset);
   container-type: inline-size;
   scroll-snap-align: start; position: relative; display: flex; flex-direction: column;
   align-items: stretch; justify-content: space-between; gap: 0;
   min-width: 0; padding: 0; text-align: left; letter-spacing: -.025em;
   border: 0; border-radius: clamp(30px, 4.5vw, 72px);
-  background: #2116290b; transition: background-color .16s;
+  background: var(--card-bg); transition: background-color var(--motion-color);
 }
 #toys button:last-child { scroll-snap-align: end }
 #toys img {
@@ -430,7 +430,7 @@
   width: var(--control); height: var(--control); padding: calc(var(--control) * .21875);
   background: var(--paper); color: var(--ink); border-radius: 50%;
   fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
-  transition: color .15s, background-color .15s, scale .12s var(--ease-out);
+  transition: color var(--motion-press), background-color var(--motion-press), scale .12s var(--ease-out);
 }
 #toys .toy-toggle path {
   transform-origin: center;
@@ -447,7 +447,7 @@
   :root:not(.motion-reduced) #toys button:hover .toy-toggle { scale: 1.06 }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not(.motion-reduced) #toys button:active .toy-toggle { scale: .96 }
+  :root:not(.motion-reduced) #toys button:active .toy-toggle { scale: var(--press-scale) }
 }
 @media (forced-colors: active) {
   #toys button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px }
@@ -541,10 +541,10 @@
   0%,100% { opacity: .14; transform: scale(.85) rotate(-5deg) }
   52% { opacity: .85; transform: scale(1.08) rotate(4deg) }
 }
-#power { transition: scale .16s, color .24s, background-color .24s, box-shadow .32s }
+#power { transition: scale var(--motion-color), color .24s, background-color .24s, box-shadow .32s }
 #power:focus-visible { outline-color: #222 }
 @media (hover:hover) { #power:hover { scale: 1.04 } }
-#power:active { scale: .96 }
+#power:active { scale: var(--press-scale) }
 .play-demo:is([data-state=running],[data-state=loading]) #power {
   color: #362408; background: #ffce68; box-shadow: 0 0 0 5cqw #ffe4a864,0 0 18cqw #ffc352c4;
 }

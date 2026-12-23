@@ -17,17 +17,17 @@ body { display: grid; grid-template-rows: auto 1fr; height: 100vh; height: 100dv
   .charge-tools .brand span + span, .charge-tools .views a span { display: none }
   .charge-tools .views a { width: 44px; justify-content: center; padding: 0 }
 }
-.tools :is(button, a, select) { min-height: 44px }
+.tools :is(button, a, select) { min-height: var(--target) }
 .tools :is(button, a, label):hover { color: black; background: #e7e7e7 }
-.tools button[aria-pressed=true] { background: var(--ink); color: white }
+.tools button[aria-pressed=true] { background: var(--button-bg); color: var(--button-text) }
 .tools button:focus-visible { outline-color: var(--ink); outline-offset: 2px }
 .views { justify-self: end; gap: 12px }
-.views a { gap: 10px; border-radius: var(--pill); padding-inline: 18px; border: 1px solid var(--line) }
+.views a { gap: 10px; border-radius: var(--pill); padding-inline: var(--button-inset-small); border: 1px solid var(--line) }
 .views a .icon { width: 17px; height: 17px }
 .phone, .compact button { width: 44px; display: grid; place-items: center }
 .compact { display: none }
 main { min-height: 0; display: grid; justify-items: center; background: #eeece9 }
-iframe { border: none; width: 100%; height: 100%; background: white; min-width: 0 }
+iframe { border: none; width: 100%; height: 100%; background: var(--paper); min-width: 0 }
 main p { align-self: center }
 main p a { text-decoration: underline }
 @media (min-width: 641px) {

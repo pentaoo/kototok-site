@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Кототок · Стайлгайд</title>
+  <link rel="icon" href="../assets/kototok/monogram.svg">
+  <link rel="stylesheet" href="../src/stylesheets/tokens.css">
+  <link rel="stylesheet" href="../landing.css">
+  <link rel="stylesheet" href="../stories.css">
+  <link rel="stylesheet" href="../kit.css">
+  <link rel="stylesheet" href="../prices.css">
+  <link rel="stylesheet" href="./guide.css">
+  <script defer src="../src/prices.js"></script>
+  <script defer src="./guide.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="call-paw">
+        <ellipse cx="-7" cy="-2" rx="2" ry="3" transform="rotate(-22 -7 -2)"/>
+        <ellipse cx="-2.6" cy="-6" rx="2" ry="3"/>
+        <ellipse cx="2.6" cy="-6" rx="2" ry="3"/>
+        <ellipse cx="7" cy="-2" rx="2" ry="3" transform="rotate(22 7 -2)"/>
+        <path d="M-6 4Q0-5 6 4Q9 10 2 8Q0 7-2 8Q-9 10-6 4"/>
+      </g>
+    </defs>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-8-8 8 8-8 8"/></symbol>
+    <symbol id="resize-width" viewBox="0 0 20 20"><path d="M5.5 6.5 2 10l3.5 3.5M10 4.5v11m4.5-9L18 10l-3.5 3.5"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M3 12h18M12 3v18"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M4.6 7.5h14.8l1 13H3.6l1-13Z"/><path d="M8.5 9V6a3.5 3.5 0 0 1 7 0v3"/></symbol>
+    <symbol id="battery" viewBox="0 0 32 32"><rect x="2" y="8" width="25" height="16" rx="4"/><path d="M30 14v4"/><rect x="5" y="11" width="19" height="10" rx="1" stroke="none" fill="currentColor" style="transform-box:fill-box;transform-origin:left;scale:var(--level,1) 1"/></symbol>
+  </svg>
+  <main class="guide">
+    <a class="wordmark" href="../">Кототок</a>
+    <h1>Стайлгайд</h1>
+    <nav aria-label="Лаборатории">
+      <a href="../lab/type.html">Типографика</a>
+      <a href="../lab/">Разрядка</a>
+      <a href="../lab/fan.html">Вылет ковров</a>
+    </nav>
+    <section>
+      <h2>Палитра</h2>
+      <ul class="palette"></ul>
+      <div class="contrast"></div>
+    </section>
+    <section>
+      <h2>Выбор ковра</h2>
+      <form id="kit-form">
+        <fieldset class="shape-field">
+          <legend>Форма ковра</legend>
+          <div class="shape-options">
+            <label><input type="radio" name="rugShape" value="rect" checked><span>Прямоугольный</span></label>
+            <label><input type="radio" name="rugShape" value="round"><span>Круглый</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="size-field">
+          <legend>Размер ковра</legend>
+          <div class="size-options">
+            <label><input type="radio" name="rugSize" value="cat"><span>S</span></label>
+            <label><input type="radio" name="rugSize" value="medium" checked><span>M</span></label>
+            <label><input type="radio" name="rugSize" value="large"><span>L</span></label>
+            <label><input type="radio" name="rugSize" value="custom"><span>Свой</span></label>
+          </div>
+          <div class="spec-row">
+            <label>
+              <span id="measure-name">Ширина</span>
+              <input type="text" name="widthCm" inputmode="decimal" autocomplete="off" aria-label="Ширина в сантиметрах" aria-describedby="size-warning">
+              <span class="unit"><span>см</span><svg class="icon" aria-hidden="true"><use href="#resize-width"/></svg></span>
+            </label>
+            <label>
+              Длина
+              <input type="text" name="lengthCm" inputmode="decimal" autocomplete="off" aria-label="Длина в сантиметрах" aria-describedby="size-warning">
+              <span class="unit"><span>см</span><svg class="icon" aria-hidden="true"><use href="#resize-width"/></svg></span>
+            </label>
+          </div>
+          <p id="size-warning" role="status" hidden>Укажите от 50 до 400 см, не больше одной цифры после запятой.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Цвет ковра</legend>
+          <div class="colors">
+            <label><input type="radio" name="color" value="milk"><span style="--swatch:var(--rug-milk)"></span>Тёплый молочный</label>
+            <label><input type="radio" name="color" value="clover"><span style="--swatch:var(--rug-clover)"></span>Клевер</label>
+            <label><input type="radio" name="color" value="lavender" checked><span style="--swatch:var(--rug-lavender)"></span>Лаванда</label>
+            <label><input type="radio" name="color" value="black"><span style="--swatch:var(--rug-black)"></span>Чёрный</label>
+            <label id="legacy-rug-color" hidden><input type="radio" name="color" value="sunset"><span style="--swatch:var(--rug-sunset)"></span>Закат</label>
+          </div>
+        </fieldset>
+      </form>
+      <a class="button order" href="../#shades">
+        <span class="order-swatches" aria-hidden="true"><i style="--swatch:var(--swatch-milk)"></i><i style="--swatch:var(--swatch-clover)"></i><i style="--swatch:var(--swatch-lavender)"></i><i style="--swatch:var(--swatch-black)"></i></span>
+        Выбрать ковёр <svg class="icon diagonal" aria-hidden="true"><use href="#arrow"/></svg>
+      </a>
+    </section>
+    <section class="accessories space" id="modules">
+      <h2>Для игры</h2>
+      <div id="toys" class="accessory-list" role="group" aria-label="Добавить аксессуары в комплект">
+        <button data-module="chase" aria-pressed="false"><img src="../assets/kototok/play/chase.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Круговая дорожка</span><small>Мяч движется по кольцу и остаётся на ковре.</small></span></button>
+        <button data-module="scratch" aria-pressed="false"><img src="../assets/kototok/play/scratch.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Когтеточка</span><small>Изогнутая опора, чтобы потянуться во весь рост.</small></span></button>
+        <button data-module="tease" aria-pressed="false"><img src="../assets/kototok/play/tease.webp" loading="lazy" width="420" height="420" alt=""><span><span class="toy-name">Подвесная игрушка</span><small>Гибкая дуга с подвеской, которая отзывается на касание.</small></span></button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div><a class="wordmark" href="../#home">Кототок</a><a href="../#home">Наверх <svg class="icon up" aria-hidden="true"><use href="#arrow"/></svg></a></div>
+    <div><span>© Кототок, 2026</span><span>Концепт для вымышленного мира, где коты вырабатывают электричество.</span></div>
+  </footer>
+</body>
+</html>

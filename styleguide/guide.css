@@ -1,0 +1,24 @@
+.guide { padding: var(--space-8) var(--gutter) var(--section-gap) }
+.guide h1 { margin-block: var(--section-gap) var(--space-6) }
+.guide h2 { font-size: calc(.65 * var(--type-heading-size)); margin-bottom: var(--space-6) }
+.guide section + section { margin-top: var(--section-gap) }
+.palette, .contrast { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-4); padding: 0 }
+.palette li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--space-3) }
+.palette li::before {
+  content: ""; grid-row: span 2; height: var(--target); width: var(--target);
+  border-radius: 50%; background: var(--sample); box-shadow: var(--shadow-inset);
+}
+.contrast { margin-top: var(--space-6) }
+.contrast p { padding: var(--space-4); border-radius: var(--media-radius); box-shadow: var(--shadow-inset) }
+.guide #kit-form .shape-field { margin-top: 0 }
+.guide #kit-form { --pad: var(--panel-pad); --text-inset: var(--panel-text-inset); --tint: var(--modules-bg); position: static; max-width: 540px; width: 100%; margin: 0; padding: var(--space-5) var(--space-4) var(--space-6); box-shadow: none }
+.guide .accessories {
+  display: block;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-block: var(--space-8);
+}
+.palette code { color: var(--muted); font-size: var(--type-caption-size); overflow-wrap: anywhere }
+
+.guide nav { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6) }
+.guide nav a { text-decoration: underline; text-underline-offset: .2em }
+.guide nav + section { margin-top: var(--space-8) }
