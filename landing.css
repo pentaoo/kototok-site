@@ -15,6 +15,10 @@ a,button,input,label,summary,[tabindex] { -webkit-tap-highlight-color: transpare
 button,fieldset,dialog { padding: 0; border: 0; font: inherit }
 
 button { background: none; cursor: pointer; transition: scale var(--motion-press) var(--ease-out), color var(--motion-color), background-color var(--motion-color) }
+button, .button, .down, label[for=power], :is(.shape-options, .size-options, .pile-options, .colors) label {
+  -webkit-user-select: none;
+  user-select: none;
+}
 /* The product photos and list rows keep their own shape. */
 :where(button:not(.rug-fan__choice, .kit-card, .room-window, [data-module]), .skip, #toast) {
   border-radius: var(--pill);
