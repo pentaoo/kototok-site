@@ -144,14 +144,26 @@
       window.removeEventListener('resize', this.measure);
       this.layout.disconnect();
       this.viewport.disconnect();
+      this.releaseVideo();
+    }
+
+    // Keep scroll timing available when the caller switches to DOM frames.
+    releaseVideo() {
       this.preload?.disconnect();
+      this.loadNearby = null;
+      // A pending seek or context-loss event must not affect the photo animation.
+      this.mediaEvents?.abort();
       if (this.video) {
         this.video.removeAttribute('src');
         this.video.load();
         this.video.remove();
+        this.video = null;
+        this.duration = 0;
+        this.pending = false;
       }
       this.alphaCanvas?.remove();
       this.posterImg?.remove();
+      this.alphaCanvas = this.posterImg = this.gl = this.glE = null;
     }
 
     // mapa não linear: interpolação linear entre os pontos de data-timemap
@@ -173,10 +185,13 @@
       let target = this.progress;
       if (this.autoFinish && target >= this.autoFinish.from) {
         const { from, ms } = this.autoFinish;
-        this.releasedAt ??= now;
-        const t = (now - this.releasedAt) / ms;
-        target = (1 - target) * this.span <= 1 || t >= 1 ? 1 : from + (1 - from) * t;
-        if (target < 1) this.start();
+        if ((1 - target) * this.span <= 1) target = 1;
+        else {
+          this.releasedAt ??= now;
+          const t = (now - this.releasedAt) / ms;
+          target = t >= 1 ? 1 : from + (1 - from) * t;
+          if (target < 1) this.start();
+        }
       }
       const diff = target - this.sp;
       // Match the 60 Hz easing curve on high refresh displays and slower decoders.
@@ -200,12 +215,15 @@
     /* ---------------------------------- VÍDEO ---------------------------------- */
     setupVideo(src, poster) {
       const v = this.video = document.createElement('video');
+      this.mediaEvents = new AbortController();
+      const { signal } = this.mediaEvents;
       v.className = 'sv-media';
       v.muted = true; v.playsInline = true; v.preload = 'auto';
       v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.disablePictureInPicture = true;
       v.setAttribute('aria-hidden', 'true');
       v.style.objectFit = this.fit;
       const fail = () => {
+        if (signal.aborted) return;
         if (this.posterImg) this.posterImg.style.visibility = 'visible';
         this.el.classList.add('is-failed');
         this.el.dispatchEvent(new CustomEvent('sv:error'));
@@ -220,7 +238,7 @@
       const responsiveStream = this.el.hasAttribute('data-stream');
       const stream = responsiveStream || Number.isFinite(this.streamUntil);
       if (!stream && !mount()) return;
-      v.addEventListener('error', fail);
+      v.addEventListener('error', fail, { signal });
 
       v.addEventListener('loadedmetadata', () => {
         this.duration = v.duration - 0.001;
@@ -230,10 +248,12 @@
           this.measure();
         }
         this.start();
-      });
-      v.addEventListener('loadeddata', () => this.el.classList.add('is-ready'));
-      v.addEventListener('seeked', () => { if (this.pending) this.start(); });
-      v.addEventListener('loadeddata', () => this.start()); // 1º quadro certo ao abrir no meio
+      }, { signal });
+      v.addEventListener('loadeddata', () => {
+        this.el.classList.add('is-ready');
+        this.start();
+      }, { signal });
+      v.addEventListener('seeked', () => { if (this.pending) this.start(); }, { signal });
 
       // Só baixa quando a seção está a ~1,5 tela de distância (o 1º vídeo da página baixa na hora).
       const load = () => {
@@ -252,6 +272,7 @@
         else this.fetchVideo(src);
       };
       const io = this.preload = new IntersectionObserver((entries) => {
+        if (signal.aborted) return;
         this.loadNearby = entries[entries.length - 1].isIntersecting ? load : null;
         if (this.loadNearby) this.start();
       }, { rootMargin: this.el.dataset.preloadMargin || '150% 0px' });
@@ -259,8 +280,11 @@
       if (responsiveStream && this.portrait && location.protocol !== 'file:') {
         // A rotation below the film shouldn't download another crop until we return.
         const recheck = () => io.observe(this.el);
-        if (this.portrait.addEventListener) this.portrait.addEventListener('change', recheck);
-        else this.portrait.addListener(recheck);
+        if (this.portrait.addEventListener) this.portrait.addEventListener('change', recheck, { signal });
+        else {
+          this.portrait.addListener(recheck);
+          signal.addEventListener('abort', () => this.portrait.removeListener(recheck), { once: true });
+        }
       }
     }
 
@@ -279,7 +303,8 @@
       this.host.append(v);
       const gl = c.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: false });
       if (!gl) return false;
-      c.addEventListener('webglcontextlost', fail, { once: true });
+      const { signal } = this.mediaEvents;
+      c.addEventListener('webglcontextlost', fail, { once: true, signal });
       const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
       const pr = gl.createProgram();
       gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
@@ -299,14 +324,14 @@
       gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
       this.gl = gl; this.glE = gl.getUniformLocation(pr, 'e');
       const draw = () => this.drawAlpha();
-      v.addEventListener('seeked', draw);
-      v.addEventListener('loadeddata', draw);
+      v.addEventListener('seeked', draw, { signal });
+      v.addEventListener('loadeddata', draw, { signal });
       return true;
     }
 
     drawAlpha() {
       const v = this.video, gl = this.gl, c = this.alphaCanvas;
-      if (!gl || !v.videoWidth || v.readyState < 2) return;
+      if (!gl || !v?.videoWidth || v.readyState < 2) return;
       const w = v.videoWidth, h = v.videoHeight / 2;
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; gl.viewport(0, 0, w, h); }
       try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } catch (e) { return; }
@@ -319,7 +344,8 @@
     // Baixa o arquivo inteiro e toca da memória: busca local = sem espera de rede no scroll.
     fetchVideo(src) {
       const v = this.video;
-      fetch(src).then(async (res) => {
+      const { signal } = this.mediaEvents;
+      fetch(src, { signal }).then(async (res) => {
         if (!res.ok) throw new Error(res.status);
         const total = +res.headers.get('content-length') || 0;
         if (!res.body || !total) return res.blob();
@@ -332,10 +358,12 @@
         }
         return new Blob(chunks, { type: 'video/mp4' });
       }).then((blob) => {
+        if (signal.aborted) return;
         v.src = URL.createObjectURL(blob);
+        signal.addEventListener('abort', () => URL.revokeObjectURL(v.src), { once: true });
         this.el.style.setProperty('--load', 1);
         this.el.classList.add('is-loaded');
-      }).catch(() => { v.src = src; });
+      }).catch(() => { if (!signal.aborted) v.src = src; });
     }
 
     seek() {

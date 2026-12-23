@@ -482,7 +482,10 @@ figcaption p { font-size: 15px; color: var(--muted); margin-top: 10px; min-heigh
 :root:not(.pointing) .rug-fan__choice:focus-visible .rug-photo { transform: var(--lift); filter: var(--shadow) }
 @media (forced-colors: active) { .rug-fan__choice:focus-visible { outline: 2px solid Highlight } }
 .rug-fan__choice.in-flight .rug-photo { visibility: hidden }
-.rug-fan__controls > span { border: 0; padding: 0; background-color: transparent }
+.rug-fan__controls > span {
+  border: 0; padding: 0; background-color: transparent;
+  opacity: var(--fan-intro-opacity, 1);
+}
 .rug-fan__skip { border-radius: var(--pill); text-decoration: none; gap: 12px }
 .rug-fan.sv-static .rug-fan__sticky { padding-block: 6svh max(94px,9vw) }
 .rug-fan.sv-static .rug-fan__stage { max-width: 140svh }

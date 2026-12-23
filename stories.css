@@ -387,55 +387,51 @@
 .accessories .button { gap: 20px; padding-inline: 25px }
 .accessory-controls { display: flex; gap: 8px; margin-right: var(--side) }
 .accessory-controls button {
-  width: 46px; height: 46px; display: grid; place-items: center; background: var(--control-bg);
+  width: 44px; height: 44px; display: grid; place-items: center;
 }
-.accessory-controls button:disabled { color: #aaa; background: #f7f7f7; cursor: default }
+.accessory-controls button:disabled { color: #aaa; cursor: default }
 .accessory-list {
   grid-column: 1 / -1; display: grid; grid-auto-flow: column;
-  grid-auto-columns: 41%; gap: clamp(14px,1.8vw,40px);
+  gap: clamp(12px, 1.8vw, 40px);
   padding-inline: var(--side); scroll-padding-inline: var(--side);
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
 .accessory-list::-webkit-scrollbar { display: none }
-/* The whole card toggles the toy. Reserve the same space in every state. */
+/* Use the kit's compact toy layout, scaled to each card's width. */
+#modules { background: #f5f4f7 }
 #toys button {
-  --inset: clamp(18px, 1.85vw, 34px);
-  --control: clamp(38px, 2.85vw, 46px);
-  --gap: clamp(12px, 1.15vw, 22px);
+  --control: clamp(32px, 17cqi, 64px);
+  --inset: clamp(14px, 9cqi, 34px);
+  container-type: inline-size;
   scroll-snap-align: start; position: relative; display: flex; flex-direction: column;
-  align-items: stretch; justify-content: flex-start; gap: 0;
-  min-width: 0; padding: 0 var(--inset) var(--gap);
-  text-align: left; letter-spacing: -.023em; background: #f7f5f0;
-  border: 0; border-radius: var(--media-radius);
-  box-shadow: inset 0 0 0 1px transparent;
-  transition: background-color .16s, box-shadow .16s;
+  align-items: stretch; justify-content: space-between; gap: 0;
+  min-width: 0; padding: 0; text-align: left; letter-spacing: -.025em;
+  border: 0; border-radius: clamp(30px, 4.5vw, 72px);
+  background: #2116290b; transition: background-color .16s;
 }
 #toys button:last-child { scroll-snap-align: end }
 #toys img {
-  width: 100%; height: auto; aspect-ratio: 1.32; padding: 0;
-  object-fit: contain; background: none; pointer-events: none; translate: 0 4%;
+  width: 78%; height: clamp(106px, 72cqi, 420px); margin: clamp(8px, 4cqi, 22px) auto 0;
+  object-fit: contain; background: none; padding: 0; pointer-events: none;
+  filter: drop-shadow(0 max(5px, 3cqi) max(3px, 2cqi) #4123171c);
 }
 #toys button > span {
-  flex: 1; display: flex; flex-direction: column; line-height: 1.2;
-  font-size: clamp(19px,1.67vw,30px);
+  display: grid; grid-template-rows: minmax(max(36px, 2.4em), auto) minmax(max(32px, 2.15em), auto);
+  margin-inline: clamp(18px, 12cqi, 42px) calc(var(--control) + var(--inset) + 6px);
+  font-size: clamp(14px, 7cqi, 32px);
 }
-#toys .toy-name { font-size: inherit; text-wrap: balance }
-#toys small {
-  display: block; max-width: 34ch; margin: 8px 0 var(--gap);
-  font-size: clamp(15px,1.12vw,19px); line-height: 1.4; letter-spacing: 0;
-  text-wrap: pretty; color: var(--muted);
-}
+#toys .toy-name { align-self: end; font-size: inherit; line-height: 1.15; max-width: 6.5em; text-wrap: balance }
+#toys small { display: none }
 #toys .price {
-  display: flex; align-items: center; margin-top: auto;
-  border-top: 1px solid #14141421; padding-top: var(--gap);
-  min-height: calc(1px + var(--control) + var(--gap));
+  align-self: start; margin-top: max(4px, .25em);
+  font-weight: 400; font-size: max(13px, .875em); color: #504f53;
 }
 #toys .toy-toggle {
-  position: absolute; bottom: var(--gap); right: var(--inset);
-  width: var(--control); height: var(--control); padding: 9px;
+  position: absolute; bottom: var(--inset); right: var(--inset);
+  width: var(--control); height: var(--control); padding: calc(var(--control) * .21875);
   background: var(--paper); color: var(--ink); border-radius: 50%;
-  fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round;
   transition: color .15s, background-color .15s, scale .12s var(--ease-out);
 }
 #toys .toy-toggle path {
@@ -445,14 +441,12 @@
 #toys [aria-pressed=false] .check, #toys [aria-pressed=true] .plus {
   opacity: 0; scale: .25; filter: blur(4px);
 }
-#toys button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ink) }
+#toys button[aria-pressed=true] { background: #ffffff75 }
 #toys [aria-pressed=true] .toy-toggle { background: var(--ink); color: var(--paper) }
-#toys button:focus-visible { outline: none; background: #efece5 }
-#toys button:focus-visible .toy-toggle { outline: 2px solid var(--ink); outline-offset: 3px }
+#toys button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px }
 #toys button:active { scale: 1 }
-@media (hover: hover) and (pointer: fine) {
-  #toys button:hover { background: #f1eee7 }
-  #toys button[aria-pressed=false]:hover { box-shadow: inset 0 0 0 1px #1414143d }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not(.motion-reduced) #toys button:hover .toy-toggle { scale: 1.06 }
 }
 @media (prefers-reduced-motion: no-preference) {
   :root:not(.motion-reduced) #toys button:active .toy-toggle { scale: .96 }
@@ -461,28 +455,34 @@
   #toys button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -2px }
   #toys button:focus-visible { outline: 3px dashed ButtonText; outline-offset: -6px }
 }
-@media (max-width: 900px) {
-  #toys img { aspect-ratio: 1.17 }
-  #toys button > span { font-size: clamp(19px,5.25vw,24px) }
+/* Two complete choices on a phone, three as soon as they fit. */
+@media (max-width: 515px) {
+  #modules { --side: clamp(12px, (100vw - 308px) / 2, 41px); gap: 0 8px; padding-block: 36px }
+  #modules h2 { font: 500 15px/1.2 var(--sans); letter-spacing: -.015em }
+  #modules .button { margin-top: 16px }
+  #modules .accessory-controls .icon { width: 18px; height: 18px }
+  #toys {
+    /* Reveal the next card's rounded edge without showing a partial add button. */
+    --rail: min(24px, var(--side));
+    margin-inline: calc(var(--side) - var(--rail));
+    padding-inline: var(--rail); scroll-padding-inline: var(--rail);
+    grid-auto-columns: calc((100% - 12px) / 2);
+    mask-image: linear-gradient(to right, transparent, black 12px, black calc(100% - 12px), transparent);
+  }
+  #toys img { height: max(106px, 62cqi) }
 }
-@media (max-height: 690px) and (orientation: portrait) {
-  #modules { padding-block: 32px; gap: 16px 8px }
-  #toys img { aspect-ratio: 1.36 }
+@media (min-width: 516px) {
+  .accessory-controls { display: none }
+  .accessory-list { grid-template-columns: repeat(3, minmax(0, 1fr)); scroll-snap-type: none }
 }
 @media (min-width: 901px) {
   .accessories { grid-template-columns: 1fr auto; padding-inline: var(--side) }
   .accessories h2 { margin-left: 0 }
-  .accessory-controls { display: none }
-  .accessory-list { grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0,1fr)); padding: 0; scroll-snap-type: none }
-}
-@media (hover: hover) {
-  .accessory-controls button:enabled:hover { background: #e5e5e6 }
+  .accessory-list { padding: 0 }
 }
 @media (max-width: 900px) {
   .accessories { --side: var(--gutter); grid-template-columns: minmax(0, 1fr) auto; gap: 26px 8px }
   .accessories .button { grid-column: 1 / -1; grid-row: 3; margin-inline: var(--side); width: auto }
-  .accessory-list { grid-auto-columns: min(86%, 410px) }
-  .accessory-controls button { width: 44px; height: 44px }
 }
 
 /* The same single power control as in the opening film. */

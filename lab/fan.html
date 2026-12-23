@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Кототок · Вылет ковров</title>
+  <link rel="icon" href="../assets/kototok/monogram.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../landing.css?v=fan-intro">
+  <link rel="stylesheet" href="./lab.css">
+  <style>
+    body { grid-template-rows: minmax(0, 1fr) auto }
+    .tools { grid-row: 2; border-top: 1px solid var(--line); border-bottom: 0; gap: 10px; padding-bottom: max(12px,env(safe-area-inset-bottom)) }
+    .brand { font-size: 17px; letter-spacing: -.025em }
+    .styles { display: flex }
+    .views { gap: 8px }
+    .replay { display: flex; align-items: center; gap: 8px; padding-inline: 15px }
+    .replay svg { width: 19px }
+    @media (max-width: 1050px) {
+      .brand { display: none }
+      .tools { display: flex; justify-content: space-between }
+    }
+    @media (max-width: 640px) {
+      .replay span { display: none }
+      .replay { width: 44px; justify-content: center; padding: 0 }
+      .views { gap: 0 }
+      .styles button { padding-inline: clamp(9px, 3.2vw, 14px); font-size: 14px }
+    }
+    @media (max-width: 350px) { .tools { padding-inline: 4px; gap: 2px } }
+  </style>
+  <script src="./fan.js?v=2" defer></script>
+</head>
+<body>
+  <div class="tools" role="region" aria-label="Вылет ковров">
+    <div class="brand">Вылет ковров</div>
+    <div class="styles" role="group" aria-label="Вариант вылета">
+      <button data-take="soft">Веер</button>
+      <button data-take="arc">Дуга</button>
+      <button data-take="wave">Волна</button>
+    </div>
+    <div class="views">
+      <button class="replay" aria-label="Повторить" title="Повторить">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.25 8.25 0 1 1 .8 6M4 4.5V10h5.5"/></svg>
+        <span>Повторить</span>
+      </button>
+      <button class="phone" aria-label="Ширина телефона" title="Ширина телефона" aria-pressed="false">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 19h4"/></svg>
+      </button>
+      <a href="../#rug" target="_blank" rel="noopener" aria-label="Открыть вариант на сайте" title="Открыть вариант на сайте">
+        <span>На сайте</span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </a>
+    </div>
+  </div>
+  <main></main>
+</body>
+</html>

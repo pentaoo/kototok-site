@@ -6,7 +6,8 @@
   const skip = section.querySelector('.rug-fan__skip');
   const reducedMotion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const mobileSource = selection.querySelector('picture source');
-  const photoFan = !!mobileSource && matchMedia(mobileSource.media).matches;
+  const photoQuery = mobileSource && matchMedia(mobileSource.media);
+  let photoFan = !!photoQuery?.matches;
   const choices = selection.querySelectorAll('[data-rug]');
   section.classList.toggle('photo-fan', photoFan);
   const frameCount = 166;
@@ -20,6 +21,7 @@
     section.dataset.timemap = '0:0,0.08:0.028,1:1';
   }
   const autoFinish = { from: .08, ms: alternate ? (take === 'arc' ? 1380 : 1540) : 1480 };
+  let launched = false;
   let focusOnArrival = false;
   let videoFailed = false;
   let finished = false;
@@ -114,7 +116,7 @@
       return;
     }
     section.style.setProperty('--fan-settle', String(ease((t - .55) / .4)));
-    selection.style.setProperty('--fan-drop', String((1 - center) / 3));
+    selection.style.setProperty('--fan-drop', String((1 - center) * .4));
     choices.forEach((choice, index) => {
       const i = carousel ? Number(choice.style.getPropertyValue('--slot')) : index;
       const pose = rugFlight(take, i, t);
@@ -125,7 +127,41 @@
     });
   }
 
+  // Switch once. Returning to a wider viewport can reuse the same portraits.
+  function usePhotos() {
+    const player = section.scrollVideo;
+    player?.releaseVideo();
+    photoFan = true;
+    section.classList.add('photo-fan');
+    if (player?.visible || launched) section.classList.add('nearby');
+    for (const choice of choices) {
+      const image = choice.querySelector('img');
+      if (image.complete && image.naturalWidth) choice.classList.add('loaded');
+      else image.addEventListener('load', () => choice.classList.add('loaded'), { once: true });
+      if (section.classList.contains('nearby')) image.loading = 'eager';
+    }
+  }
+
+  // Seeking through an incomplete MP4 would freeze the throw on a slow link.
+  function launch() {
+    launched = true;
+    const video = section.scrollVideo.video;
+    if (!video) return;
+    const buffered = video.buffered;
+    if (buffered.length && buffered.start(0) <= .05 && buffered.end(0) >= video.duration * .9) return;
+    usePhotos();
+  }
+
+  function stopPlayer() {
+    section.scrollVideo?.finish();
+    section.scrollVideo = null;
+  }
+
   function showStill() {
+    if (!still) {
+      stopPlayer();
+      launched = false;
+    }
     section.classList.add('sv-static');
     if (still) still.hidden = false;
     showPicker(true);
@@ -146,8 +182,7 @@
     const distance = Math.max(0, Math.min(-top, section.scrollVideo.span));
     const position = scrollY - distance;
     settleRow();
-    section.scrollVideo.finish();
-    section.scrollVideo = null;
+    stopPlayer();
     scrollTo({ top: position, behavior: 'instant' });
   }
 
@@ -200,10 +235,20 @@
       if (!section.classList.contains('sv-static')) syncFrame(event.target.currentTime * 24);
     }, true);
   } else {
+    if (photoQuery && !photoFan) {
+      const onNarrow = () => {
+        if (finished || photoFan || !photoQuery.matches) return;
+        usePhotos();
+        section.scrollVideo?.start();
+      };
+      if (photoQuery.addEventListener) photoQuery.addEventListener('change', onNarrow);
+      else photoQuery.addListener(onNarrow);
+    }
     section.addEventListener('sv:progress', ({ detail }) => {
       if (finished || section.classList.contains('sv-static')) return;
       if (detail.smooth >= 1) return finishFan();
-      const t = detail.time / detail.duration;
+      if (!launched && detail.smooth >= autoFinish.from) launch();
+      const t = photoFan ? section.scrollVideo.timeAt(detail.smooth) : detail.time / detail.duration;
       if (alternate) flyRugs(t);
       else syncFrame(t * frameCount);
     });
