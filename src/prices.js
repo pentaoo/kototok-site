@@ -3,6 +3,13 @@ const kitPrices = (() => {
   const base = 7900;
   const perSquareMetre = { 3: 5000, 8: 6250, 16: 8750 };
   const toys = { chase: 1490, scratch: 2490, tease: 990 };
+  // Prices for accessories stay at face value. Only the final quote applies the gift.
+  const capacity = 10;
+  const energyKey = 'kototok-energy-v1';
+  let giftAvailable = false;
+  try { giftAvailable = localStorage.getItem(energyKey) === String(capacity); }
+  catch { /* Private browsing still allows an in-memory reward. */ }
+  const toyPrice = key => giftAvailable && key === 'tease' ? 'В подарок' : format(toys[key]);
   const motion = window.kototokMotion || matchMedia('(prefers-reduced-motion: reduce)');
   const roubles = new Intl.NumberFormat('ru-RU', { useGrouping: true });
   const format = amount => roubles.format(amount) + '\u00a0₽';
@@ -15,7 +22,8 @@ const kitPrices = (() => {
     // Round the cut to 100 ₽ once, before adding individually priced accessories.
     const fabric = Math.round(areaMm2 * rate / 1_000_000 / 100) * 100;
     const total = modules.reduce((sum, key) => sum + toys[key], base + fabric);
-    return { base, rate, fabric, total };
+    const gift = giftAvailable && modules.includes('tease') ? toys.tease : 0;
+    return { base, rate, fabric, gift, total: total - gift };
   }
 
   // The real text is always the final amount. A temporary, aria-hidden layer
@@ -62,7 +70,7 @@ const kitPrices = (() => {
       if (before[i] === after[i]) continue;
       // Both faces share a timeline so their edges never cross.
       const timing = {
-        duration: scrubbing ? 112 : 310,
+        duration: scrubbing ? 112 : 230,
         delay: scrubbing ? 0 : Math.max(0, places - 3 - i) * 11,
         fill: 'both',
       };
@@ -90,7 +98,11 @@ const kitPrices = (() => {
     };
   }
 
-  return { quote, toys, format, display, motion };
+  return {
+    quote, toys, format, display, motion, capacity, energyKey, toyPrice,
+    get hasGift() { return giftAvailable; },
+    unlockGift() { giftAvailable = true; },
+  };
 })();
 
 function createPricePanel(form, controls) {
@@ -124,7 +136,8 @@ function createPricePanel(form, controls) {
     line('Ворс ' + kit.pile + ' мм', cost.fabric, controls.dimensions(kit) + ' · ' + format(cost.rate) + '/м²');
     for (const [index, key] of kit.modules.entries()) {
       const name = controls.toyName(key);
-      const value = line(name, toys[key]);
+      const gift = key === 'tease' && cost.gift;
+      const value = line(name, gift ? 0 : toys[key], gift ? 'Подарок · экономия ' + format(gift) : '');
       const remove = removeButton.cloneNode(true);
       remove.setAttribute('aria-label', 'Убрать «' + name + '» из комплекта');
       remove.addEventListener('click', () => {
@@ -187,7 +200,10 @@ function createPricePanel(form, controls) {
   function update(kit, amount) {
     const previous = Number(price.dataset.amount);
     const valid = controls.sizeValid();
-    if (valid && amount === previous) return;
+    if (valid && amount === previous) {
+      if (!details.hidden) breakdown(kit, quote(kit));
+      return;
+    }
     clearTimeout(announce);
     clearTimeout(hideDelta);
     delta.classList.remove('visible');

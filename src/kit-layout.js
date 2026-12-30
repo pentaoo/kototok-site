@@ -11,7 +11,11 @@ function kitProjection(width, length, round, yaw, pitch) {
 // Millimetres on the rug, fractions of the view on the studio floor.
 function kitLayout(pose, w, h, round, ready, stage = { w, h }) {
   const { width, length, zoom } = pose;
-  const projection = kitProjection(width, length, round, ready ? pose.yaw : 0, ready ? pose.pitch : 0);
+  // The fallback photograph starts overhead. It still turns and tips with the
+  // same controls and release angles, even if WebGL never becomes available.
+  const yaw = ready ? pose.yaw : pose.yaw - (round ? 0 : KIT_HOME.yaw);
+  const pitch = ready ? pose.pitch : pose.pitch - KIT_HOME.pitch;
+  const projection = kitProjection(width, length, round, yaw, pitch);
   const { c, s, tilt, across, along } = projection;
   // Start with a common mm/px ruler, then ease larger cuts into the frame.
   // Only the hit targets follow the current angles. Reserve a full turn at
@@ -76,11 +80,17 @@ function stepKitFall(piece, layout, pose, dt, bottom, size) {
   if (piece.position.u != null) {
     const slope = pose.pitch - KIT_HOME.pitch;
     const gravity = 9810 * Math.sin(slope) * fall.direction;
-    fall.speed += Math.max(1800, gravity - 1850) * dt;
-    const travel = fall.direction * fall.speed * dt;
-    piece.position.u += s * travel / pose.width;
-    piece.position.v += c * travel / pose.length;
-    if (Math.cos(slope) > 0 && layout.inside(piece.position)) return;
+    if (Math.cos(slope) > 0) {
+      const acceleration = Math.max(1800, gravity - 1850);
+      const travel = fall.direction * (fall.speed + .5 * acceleration * dt) * dt;
+      fall.speed += acceleration * dt;
+      piece.position.u += s * travel / pose.width;
+      piece.position.v += c * travel / pose.length;
+      if (layout.inside(piece.position)) return;
+      // The slide has already advanced this frame. Do not apply another
+      // frame's worth of travel when switching from the rug to free fall.
+      dt = 0;
+    }
     fall.speed *= Math.max(0, -fall.direction * tilt);
     fall.behind = fall.direction > 0;
     fall.pitch = pose.pitch;
@@ -93,7 +103,7 @@ function stepKitFall(piece, layout, pose, dt, bottom, size) {
     fall.scale = scale * pose.zoom;
     fall.factor = layout.pieceFactor;
   }
+  piece.position.y += (fall.speed + .5 * 9810 * dt) * fall.scale * dt / h;
   fall.speed += 9810 * dt;
-  piece.position.y += fall.speed * fall.scale * dt / h;
   if (piece.position.y * h > bottom + size * fall.scale * fall.factor) piece.fall = null;
 }

@@ -1,5 +1,5 @@
 import * as T from '../vendor/three.module.min.js';
-import { makeCat } from './kit-cat.js?v=cat-coats';
+import { makeCat } from './kit-cat.js?v=cat-pet';
 import { cornerRadius, fabricSurface, makeFabric } from '../output/mobile-rugs/models/fabric.js?v=mobile-fan';
 import { buildParts, lightScene, tonePart } from '../output/mobile-rugs/models/parts.js';
 
@@ -64,7 +64,7 @@ export function createRugModel(view, portrait, catYaw, onLoss, onRestore) {
   const fabric = new T.Group();
   rug.add(fabric);
   scene.add(rug);
-  const { cat, setDetail, setCoat } = makeCat(portrait);
+  const { cat, setDetail, setCoat, setPet } = makeCat(portrait);
   cat.rotation.z = catYaw;
   const parts = { cat: new T.Group() };
   parts.cat.add(cat);
@@ -112,7 +112,7 @@ export function createRugModel(view, portrait, catYaw, onLoss, onRestore) {
     }
   }
 
-  function draw({ width, length, pitch, yaw, scale, centerX, centerY, canvas: bounds, toys, zoom, active }) {
+  function draw({ width, length, pitch, yaw, scale, centerX, centerY, canvas: bounds, toys, zoom, active, pet }) {
     const { h } = bounds;
     const w = zoom > 1.03 ? bounds.full : bounds.w;
     const dpr = Math.min(active ? 1.25 : 2.5, window.devicePixelRatio || 1, 2400 / Math.max(w, h));
@@ -143,6 +143,7 @@ export function createRugModel(view, portrait, catYaw, onLoss, onRestore) {
       }
       part.scale.setScalar((place.factor ?? 1) * (place.lift ? 1.04 : 1));
     }
+    setPet(pet);
     setDetail(active ? 0 : scale * parts.cat.scale.x * dpr * 500);
     camera.left = -(centerX + bounds.x) / scale;
     camera.right = camera.left + w / scale;

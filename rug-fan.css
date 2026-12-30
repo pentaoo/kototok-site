@@ -34,7 +34,7 @@
 .rug-fan__intro h2 {
   margin: 0;
   font: var(--type-heading);
-  letter-spacing: -.055em;
+  letter-spacing: var(--type-heading-tracking);
   text-wrap: balance;
 }
 

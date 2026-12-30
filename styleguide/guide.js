@@ -172,7 +172,7 @@ function showToyPrices(additions) {
   for (const button of additions) {
     const price = document.createElement('b');
     price.className = 'price';
-    price.textContent = kitPrices.format(kitPrices.toys[button.dataset.module]);
+    price.textContent = kitPrices.toyPrice(button.dataset.module);
     button.querySelector('span').append(price);
     button.insertAdjacentHTML('beforeend', `
       <svg class="toy-toggle" viewBox="0 0 24 24" aria-hidden="true">

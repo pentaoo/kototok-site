@@ -8,11 +8,11 @@
 .kit-zoom button { width: var(--icon-button-size); height: var(--icon-button-size); display: grid; place-items: center }
 .kit-zoom button:disabled { opacity: .32; cursor: default }
 .kit-zoom .icon { width: 21px; height: 21px; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
-@media (hover: hover) { .kit-zoom button:enabled:hover { background-color: #19171d0a } }
+@media (hover: hover) and (pointer: fine) { .kit-zoom button:enabled:hover { background-color: #19171d0a } }
 .cart-close, #reset-kit, #close-kit, .choose {
-  transition: scale var(--motion-color) ease-out, background-color var(--motion-reveal) ease, color var(--motion-reveal) ease;
+  transition: scale .1s var(--ease-out), background-color var(--motion-reveal) ease, color var(--motion-reveal) ease;
 }
-#reset-kit:active, #close-kit:active { scale: var(--press-scale) }
+#reset-kit:active, #close-kit:active { scale: var(--press-scale); transition-duration: var(--motion-press) }
 #kit-dialog { scroll-padding-bottom: max(84px, 68px + env(safe-area-inset-bottom)) }
 #kit-view {
   inset: 72px 6.5%;
@@ -32,16 +32,21 @@
 }
 #kit-view.zoomed canvas { width: 100vw }
 #kit-view.has-model canvas { opacity: 1 }
-#kit-view #kit-preview { pointer-events: auto; touch-action: none }
-#kit-view.has-model #kit-preview { opacity: 0; cursor: grab }
+#kit-view #kit-preview { pointer-events: auto; touch-action: none; cursor: grab }
+/* Keep the keyboard focus ring on the projected rug when the portrait is hidden. */
+#kit-view.has-model #kit-preview { filter: none }
+#kit-view.has-model #kit-preview img.current { opacity: 0 }
+#kit-view.has-model #kit-preview::before, #kit-view.has-model #kit-preview::after { display: none }
+#kit-view #kit-preview:focus-visible { outline-color: var(--focus-accent); border-radius: 10px }
+.pointing #kit-view :is(#kit-preview, [data-piece]):focus { outline: none }
 #kit-view [data-piece] {
-  position: absolute; translate: -50% -50%; z-index: 1;
+  position: absolute; top: 0; left: 0; translate: -50% -50%; z-index: 1;
   pointer-events: auto; touch-action: none; cursor: grab;
   -webkit-touch-callout: none; border-radius: 24%;
 }
 #kit-view [data-piece] img { transition: opacity .22s, scale .14s ease-out }
 #kit-view.has-model [data-piece] img { opacity: 0 }
-#kit-view.has-model #kit-preview:active, #kit-view [data-piece]:active { cursor: grabbing }
+#kit-view #kit-preview:active, #kit-view [data-piece]:active { cursor: grabbing }
 #kit-view [data-piece].held { z-index: 3 }
 @media (pointer: coarse) {
   #kit-view [data-piece]::before {
@@ -69,7 +74,7 @@
               radial-gradient(ellipse 4% 2.5% at 48.8% 21.1%, black 52%, transparent),
               radial-gradient(ellipse 3% 2% at 39% 24%, #000a 40%, transparent);
 }
-@media (hover: hover) { #kit-view:not(.has-model) .scale-cat:hover { scale: 1.025 } }
+@media (hover: hover) and (pointer: fine) { #kit-view:not(.has-model) .scale-cat:hover { scale: 1.025 } }
 [data-piece].held img, .scale-cat.held::after { scale: 1.055 }
 .scale-cat.held { filter: drop-shadow(0 12px 10px #251b1845) drop-shadow(0 3px 4px #251b1833) }
 #kit-view.has-model .scale-cat { filter: none; border-radius: 45% }
@@ -83,15 +88,15 @@
   box-shadow: 0 4px 14px #33203929, 0 6px 24px #ad88f24d;
 }
 #reset-kit span { font-size: 22px; line-height: 1; transform-origin: 50% 90% }
-#reset-kit.has-fallen { display: inline-flex; animation: call-cat .36s cubic-bezier(.22,1.55,.46,1) }
+#reset-kit.has-fallen { display: inline-flex; animation: call-cat .24s var(--ease-out) }
 #reset-kit.has-fallen span { animation: cat-peek 3.6s ease-in-out .45s infinite }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   #reset-kit.has-fallen:hover { scale: 1.055 }
   #reset-kit.has-fallen:hover span { animation-duration: 1.45s }
 }
 #reset-kit.has-fallen:active { scale: .94 }
 @keyframes call-cat {
-  from { opacity: 0; transform: scale(.72) }
+  from { opacity: 0; transform: translateY(5px) scale(.95) }
 }
 @keyframes cat-peek {
   0%, 32%, 100% { transform: none }
@@ -154,6 +159,10 @@
 .motion-reduced .kit-footer :is(#reset-kit, #reset-kit span, .paw-prints, .paw-prints svg),
 .motion-reduced #reset-kit::before { animation: none; transition: none }
 .motion-reduced #reset-kit.has-fallen, .motion-reduced #reset-kit + .paw-prints svg { scale: 1 }
+.motion-reduced #kit-view [data-piece].held img,
+.motion-reduced #kit-view .scale-cat:is(.held, :hover),
+.motion-reduced #kit-view .scale-cat.held::after { scale: 1 }
+.motion-reduced #toy-dialog, .motion-reduced #toy-dialog[open] { transform: none; animation: none }
 :root:not(.pointing) #reset-kit:focus-visible { outline-color: var(--focus-accent) }
 #cart-items .cart-rug {
   aspect-ratio: var(--ratio);
@@ -276,7 +285,7 @@
   width: 20px; height: 20px; stroke-linecap: round; stroke-linejoin: round;
   opacity: 0; scale: .25; filter: blur(4px);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   #kit-form .spec-row label:hover { background-color: white }
   :root:not(.motion-reduced) .unit > * {
     transition: opacity .12s var(--ease-out), scale .12s var(--ease-out), filter .12s var(--ease-out);
@@ -370,7 +379,7 @@
   #toy-dialog { padding: 18px }
   .toy-tones div { gap: 3px }
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .kit-card:hover { background-color: #00000008 }
   .toy-tones button:hover::before { transform: scale(1.07) }
 }
@@ -446,7 +455,7 @@
   }
   @starting-style { #toy-dialog[open] { opacity: 0; transform: scale(.97) } }
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   #kit-form :is(.shape-options, .pile-options, .size-options) input:not(:checked):hover + span { background-color: #f4f3f5 }
   #drop-toy:hover { background-color: #21162918 }
 }
@@ -454,6 +463,11 @@
   /* Let the magnified model continue under the translucent panel. */
   #kit-dialog[open] { overflow: clip }
   .kit-stage { overflow: visible }
+  @container (max-width: 625px) {
+    #close-kit { left: 16px; font-size: 0; gap: 0 }
+    #close-kit:not(.kit-tool) { padding-inline: 0 }
+    .kit-zoom { right: 12px }
+  }
   #kit-form {
     position: relative; z-index: 2; width: calc(100% - var(--air)); max-width: 556px;
     max-height: calc(100dvh - 2 * clamp(12px, 10dvh - 60px, var(--air))); margin: auto var(--air) auto 0;
@@ -486,7 +500,43 @@
   .kit-surface { background-color: var(--studio); transition: background-color .4s }
   #kit-form { --extra-pad: clamp(5px, 2vw, 12px); width: min(100% - 2 * var(--air), 550px); margin: 0 auto max(var(--air), env(safe-area-inset-bottom)) }
   #kit-form .kit-cards { margin-inline: calc(-1 * var(--content-pad)); padding-inline: var(--content-pad); scroll-padding-inline: var(--content-pad) }
+  @container (max-height: 300px) {
+    #kit-view { inset-block: 54px 22px }
+    .kit-footer { bottom: 16px }
+    .paw-prints { height: 54px }
+  }
+}
+/* In a landscape phone viewport a pinned preview plus the price bar would
+   leave less than one row of settings. Keep the preview beside the form. */
+@media (min-width: 540px) and (max-width: 760px) and (max-height: 480px) {
+  #kit-dialog[open] { display: grid; grid-template-columns: 1fr min(55%, 380px); overflow: clip; --pad: 12px }
+  .kit-stage { height: 100dvh }
+  .kit-zoom { right: 8px }
+  #kit-dialog .cart-button { right: clamp(4px, 10vw - 50px, 8px) }
+  #close-kit { left: clamp(4px, 10vw - 50px, 8px) }
+  #kit-form {
+    --extra-pad: 4px;
+    --control-height: var(--target);
+    margin-block: var(--air); max-height: calc(100dvh - 2 * var(--air));
+    overflow: auto; scrollbar-width: none; scroll-padding-bottom: 100px;
+  }
+  #kit-title { font-size: 32px }
+  #kit-form:has(.shape-field) fieldset { margin-top: 12px }
+  #kit-form legend { margin-bottom: 6px; font-size: var(--type-action-size) }
+  #kit-form .buy-area {
+    padding-top: 10px;
+    background: linear-gradient(transparent, #faf9fb 25%);
+  }
+  #kit-form .shape-options input + span { font-size: 14px }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   #kit-form, #toy-dialog { background: Canvas; color: CanvasText; backdrop-filter: none }
+}
+.turn-hint {
+  position: absolute; bottom: max(20px, 5cqh); color: var(--muted); text-align: center;
+  font: var(--type-caption); font-weight: var(--type-body-weight); pointer-events: none;
+}
+.kit-stage:has(#reset-kit.has-fallen, .kit-footer.recalling, #kit-view.zoomed) .turn-hint { display: none }
+@container (max-height: 345px), (max-width: 335px) {
+  .turn-hint { display: none }
 }

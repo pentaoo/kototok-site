@@ -1,4 +1,4 @@
-@import './typography.css';
+@import './typography.css?v=energy-1';
 
 /* Шрифты и пять ролей текста берём из typography.json через npm run typography.
    1. Палитра и шкала отступов. */

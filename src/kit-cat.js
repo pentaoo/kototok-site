@@ -144,6 +144,17 @@ function spline(stations, t) {
 
 function catGeometry() {
   const positions = [], uv = [], indices = [], grooming = [];
+  function finish() {
+    const geometry = new T.InstancedBufferGeometry();
+    geometry.instanceCount = 1;
+    geometry.setAttribute('grooming', new T.Float32BufferAttribute(grooming, 2));
+    geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    grooming.length = positions.length = uv.length = indices.length = 0;
+    return geometry;
+  }
   function surface(rows, cols, sample, closed = true) {
     const start = positions.length / 3;
     const stride = closed ? cols : cols + 1;
@@ -205,6 +216,7 @@ function catGeometry() {
 
   // The head has a separate local frame. Its brow and muzzle face the camera
   // in the opening view, but the entire frame turns with the rug.
+  const body = finish();
   const a = .60, b = .91;
   const U = new T.Vector3(cos(a), -sin(a), 0);
   const V = new T.Vector3(sin(a)*cos(b), cos(a)*cos(b), sin(b));
@@ -239,13 +251,7 @@ function catGeometry() {
       return [face(x,y,z), ...portrait(x*.95,-y*.95), Math.max(0,cos(angle)) * .8, 2.3];
     });
   }
-  const geometry = new T.InstancedBufferGeometry();
-  geometry.instanceCount = 1;
-  geometry.setAttribute('grooming', new T.Float32BufferAttribute(grooming, 2));
-  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
+  const head = finish();
   // Fade the tips and vary each arc so the whiskers stay fine at close range.
   const strands = [], colors = [];
   function whisker(root, bend, tip, opacity) {
@@ -271,7 +277,7 @@ function catGeometry() {
   }
   const whiskers = new T.BufferGeometry().setFromPoints(strands);
   whiskers.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
-  return { geometry, whiskers };
+  return { body, head, whiskers };
 }
 
 function contactShadow() {
@@ -306,12 +312,12 @@ function contactShadow() {
 }
 
 export function makeCat(portrait) {
-  const { geometry, whiskers } = catGeometry();
+  const { body, head, whiskers } = catGeometry();
   const cat = new T.Group();
   // Detailed silhouette only in close-up. No new meshes or shader switches
   // when crossing a level of detail, and no extra draw calls for the shells.
   function setDetail(pixels) {
-    geometry.instanceCount = pixels > 850 ? 5 : pixels > 480 ? 3 : 1;
+    body.instanceCount = head.instanceCount = pixels > 850 ? 5 : pixels > 480 ? 3 : 1;
   }
   const fur = coat(portrait);
   function setCoat(name) {
@@ -321,8 +327,19 @@ export function makeCat(portrait) {
     fur.uniforms.shadow.value.setHex(palette.shadow);
     fur.uniforms.highlight.value.setHex(palette.highlight);
   }
-  cat.add(contactShadow(), new T.Mesh(geometry, fur),
-    new T.LineSegments(whiskers,
-      new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })));
-  return { cat, setDetail, setCoat };
+  // Tilt around the base of the skull. Whiskers, ears and muzzle share a
+  // pivot while the paws and the contact shadow stay planted on the rug.
+  const neck = new T.Group();
+  const pivot = point(219, 204, 194);
+  const axis = new T.Vector3(-.82, -.37, .57).normalize();
+  neck.position.copy(pivot);
+  neck.add(new T.Mesh(head, fur), new T.LineSegments(whiskers,
+    new T.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })));
+  for (const part of neck.children) part.position.copy(pivot).negate();
+  function setPet(amount) {
+    neck.quaternion.setFromAxisAngle(axis, .29 * amount);
+    neck.position.z = pivot.z + 7 * amount;
+  }
+  cat.add(contactShadow(), new T.Mesh(body, fur), neck);
+  return { cat, setDetail, setCoat, setPet };
 }

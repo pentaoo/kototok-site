@@ -245,7 +245,7 @@ function createKitControls(form, saved, onEdit, onSizeDrag) {
     choice = spec.tones[key];
     const { name, description, option, tones } = toys[key];
     toyDialog.querySelector('#toy-title').textContent = name;
-    toyDialog.querySelector('#toy-price').textContent = kitPrices.format(kitPrices.toys[key]);
+    toyDialog.querySelector('#toy-price').textContent = kitPrices.toyPrice(key);
     toyDialog.querySelector('#toy-description').textContent = description;
     toyDialog.querySelector('#tone-title').textContent = option;
     palette.replaceChildren();
@@ -289,7 +289,7 @@ function createKitControls(form, saved, onEdit, onSizeDrag) {
     const label = document.querySelector('[data-module=' + key + '] .toy-name');
     toys[key].name = label.textContent;
     detail.querySelector('span').replaceWith(label.cloneNode(true));
-    detail.querySelector('.price').textContent = kitPrices.format(kitPrices.toys[key]);
+    detail.querySelector('.price').textContent = kitPrices.toyPrice(key);
     detail.addEventListener('click', () => edit(key));
     toggle.addEventListener('click', () => { input.checked = !input.checked; onEdit(); });
     cards[key] = { input, toggle, image: detail.querySelector('img') };

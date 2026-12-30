@@ -227,6 +227,13 @@
 
   section.addEventListener('sv:error', () => {
     if (finished) return;
+    // A failed clip or a lost WebGL context can still use the same camera
+    // track as phones. Keep the scroll span so the page doesn't jump.
+    if (!still && section.scrollVideo && !reducedMotion.matches) {
+      usePhotos();
+      section.scrollVideo.start();
+      return;
+    }
     videoFailed = true;
     showStill();
   }, { once: true });

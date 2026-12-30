@@ -28,13 +28,15 @@
     const left = animate && label.offsetLeft;
     const pose = animate && getComputedStyle(icon).transform;
     block.dataset.phase = phase;
+    block.dispatchEvent(new Event('kototok:phase'));
     const busy = phase === 'spark' || phase === 'play' || phase === 'flow';
     button.setAttribute('aria-disabled', String(busy));
     const [action, hint, status] = states[phase];
+    button.setAttribute('aria-label', action);
     label.textContent = isDetail() && phase === 'flow' ? 'Снимаем заряд' : action;
     gesture.textContent = hint;
     signal.textContent = status;
-    if (animate) {
+    if (animate && label.offsetWidth && button.offsetWidth > 96) {
       const shift = `translateX(${left - label.offsetLeft}px)`;
       const timing = { duration: 180, easing: 'cubic-bezier(.2, 0, 0, 1)' };
       icon.animate([{ transform: pose === 'none' ? shift : shift + ' ' + pose }, { transform: 'none' }], timing);
@@ -87,9 +89,8 @@
       const elbow = Math.min(1280, 930 + (755 - sy) * .9);
       light.style.offsetPath = `path("M${sx} ${sy} Q${elbow} ${sy + (755 - sy) * .4} 935 755")`;
     }
-    const [sparkTime, gameTime, flowTime] = isDetail()
-      ? [1900, motion.matches ? 1400 : 2100, 2000]
-      : [600, 0, 2400];
+    const [sparkTime, gameTime, flowTime] = motion.matches ? [320, 420, 360]
+      : isDetail() ? [950, 2100, 1400] : [520, 0, 1900];
     const totalTime = sparkTime + gameTime + flowTime;
     if (gameTime && !motion.matches) {
       pounce.classList.remove('playing');
@@ -101,18 +102,39 @@
     block.style.setProperty('--discharge-time', totalTime + 'ms');
     photo.classList.add('touched');
     show('spark');
-    if (gameTime) setTimeout(playGame, sparkTime);
+    // Advance one scene at a time, even when a background tab throttles timers.
     setTimeout(() => {
-      if (gameTime) pounce.pause();
-      show('flow');
-    }, sparkTime + gameTime);
-    setTimeout(() => show('ready'), totalTime);
+      if (gameTime) playGame();
+      setTimeout(() => {
+        pounce.pause();
+        pounce.classList.remove('playing');
+        show('flow');
+        setTimeout(() => show('ready'), flowTime);
+      }, gameTime);
+    }, sparkTime);
   }
 
   button.addEventListener('click', stroke);
   // Browsers can suppress click after a finger moves. Handle the photo on
   // release instead, leaving the keyboard and click to the native button.
-  let start;
+  // A short stroke with the pointer is enough, even without a click.
+  // Ignore stationary pointers and a pointer entering on a scroll.
+  let start, hover;
+  photo.addEventListener('pointerleave', () => { hover = null; });
+  photo.addEventListener('pointermove', event => {
+    if (event.buttons || event.pointerType !== 'mouse' || !['start','ready'].includes(block.dataset.phase) ||
+        !isDetail() || motion.matches) return;
+    const x = event.offsetX, y = event.offsetY;
+    if (x < photo.clientWidth * .54 || y > photo.clientHeight * .7) {
+      hover = null;
+      return;
+    }
+    if (!hover || event.timeStamp - hover.timeStamp > 900) hover = event;
+    if (Math.abs(event.clientX - hover.clientX) > 55 && event.timeStamp - hover.timeStamp > 110) {
+      hover = null;
+      stroke(event);
+    }
+  });
   photo.addEventListener('pointerdown', event => {
     start = null;
     if (!event.isPrimary || event.button !== 0) return;
@@ -178,14 +200,20 @@
     inView = entries[entries.length - 1].intersectionRatio >= .98;
   }, {threshold: .98}).observe(stage);
 
+  function releaseDetail() {
+    detail.scrollVideo?.finish();
+    detail.scrollVideo = null;
+    detail.classList.remove('is-ready');
+    detail.dataset.beat = 'pile';
+  }
+  detail.addEventListener('sv:error', releaseDetail);
+
   function update() {
     detail.classList.toggle('sv-static', motion.matches);
-    if (!motion.matches) {
-      if (!detail.scrollVideo) detail.scrollVideo = new window.ScrollVideo(detail);
-      else {
-        detail.scrollVideo.measure();
-        detail.scrollVideo.start();
-      }
+    // Stop in-flight range requests and orientation listeners with the film.
+    if (motion.matches) releaseDetail();
+    else if (!detail.scrollVideo && !detail.classList.contains('is-failed')) {
+      detail.scrollVideo = new window.ScrollVideo(detail);
     }
     // Let the neighbouring stages finish their own layout changes first.
     if (inView) requestAnimationFrame(() => detail.scrollIntoView({behavior: 'instant'}));
@@ -206,7 +234,7 @@
     loading: ['Загружаем…', 'Остановить загрузку'],
     running: ['Игра идёт', 'Приостановить игру'],
     paused: ['Продолжить', 'Продолжить игру'],
-    done: ['Можно гладить', 'Повторить игру'],
+    done: ['Заряд собран', 'Повторить игру'],
     error: ['Попробовать снова', 'Повторить загрузку'],
   };
   function show(state) {
@@ -237,9 +265,15 @@
       if (error.name !== 'AbortError') show('error');
     });
   });
-  video.addEventListener('playing', () => show('running'));
-  video.addEventListener('ended', () => show('done'));
-  video.addEventListener('error', () => show('error'));
+  // Events queued before a second tap can arrive after it. The actual media
+  // state takes precedence over the previous request.
+  video.addEventListener('playing', () => { if (!video.paused) show('running'); });
+  video.addEventListener('waiting', () => { if (!video.paused) show('loading'); });
+  video.addEventListener('pause', () => {
+    if (video.paused && !video.ended && !video.error) show('paused');
+  });
+  video.addEventListener('ended', () => { if (video.ended) show('done'); });
+  video.addEventListener('error', () => { if (video.error) show('error'); });
   // Pause under dialogs and in background tabs too. Resume only on a deliberate tap.
   const playHere = watchAutoplay(video, (_, allowed) => { if (!allowed) pause(); });
 })();

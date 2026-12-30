@@ -241,7 +241,8 @@ function setupHeroFilm() {
   let canPlay = false;
   let wanted = !reduced.matches;
   let attempt = 0;
-  let resumeAt = 0;
+  // Lead with the cat on the rug. The next loop includes the full prologue.
+  let resumeAt = wanted && !(location.hash && location.hash !== '#home') ? 7.45 : 0;
   film.muted = true;
   film.defaultMuted = true;
   start.hidden = true;
@@ -265,7 +266,9 @@ function setupHeroFilm() {
     film.dataset.wide = next.wide;
     film.dataset.tall = next.tall;
     film.setAttribute('aria-label', next.description);
-    if (!start.hidden) wanted = !reduced.matches;
+    // Playing a single film is not consent to autoplay the next one.
+    if (reduced.matches) wanted = false;
+    else if (!start.hidden) wanted = true;
     start.hidden = true;
     updateControl();
     sync();
@@ -284,16 +287,23 @@ function setupHeroFilm() {
   // Keep vertical scrolling, pinching and other controls independent of swipes.
   let touch;
   home.addEventListener('touchstart', event => {
-    touch = event.touches.length === 1 && !event.target.closest('a,button:not(#story)')
-      ? event.touches[0] : null;
+    touch = null;
+    if (event.touches.length !== 1 || event.target.closest('a,button:not(#story)')) return;
+    // WebKit may reuse a Touch object while the finger moves. Keep coordinates.
+    const { identifier, clientX, clientY } = event.touches[0];
+    touch = { identifier, clientX, clientY, time: event.timeStamp };
   }, { passive: true });
   home.addEventListener('touchcancel', () => { touch = null; });
   home.addEventListener('touchend', event => {
     if (!touch) return;
-    const dx = event.changedTouches[0].clientX - touch.clientX;
-    const dy = event.changedTouches[0].clientY - touch.clientY;
+    const start = touch;
     touch = null;
-    if (Math.abs(dx) > Math.max(44, Math.abs(dy) * 1.5)) {
+    const end = event.changedTouches[0];
+    if (event.touches.length || end.identifier !== start.identifier) return;
+    const dx = end.clientX - start.clientX;
+    const dy = end.clientY - start.clientY;
+    const flick = Math.abs(dx) > .11 * (event.timeStamp - start.time);
+    if (Math.abs(dx) > Math.max(flick ? 24 : 44, Math.abs(dy) * 1.5)) {
       if (event.cancelable) event.preventDefault();
       step(dx < 0 ? 1 : -1);
     }
@@ -309,11 +319,14 @@ function setupHeroFilm() {
 
   function sync() {
     const request = ++attempt;
+    const source = portrait.matches ? film.dataset.tall : film.dataset.wide;
     if (!wanted || !canPlay) {
       film.pause();
+      // A paused portrait frame is cropped beyond recognition in landscape.
+      // Reveal the matching cover and keep the playhead until the next tap.
+      if (film.hasAttribute('src') && film.getAttribute('src') !== source) release();
       return;
     }
-    const source = portrait.matches ? film.dataset.tall : film.dataset.wide;
     if (film.error || film.getAttribute('src') !== source) {
       const time = resumeAt || film.currentTime;
       resumeAt = 0;
@@ -329,12 +342,19 @@ function setupHeroFilm() {
     });
   }
 
+  function release() {
+    resumeAt = film.currentTime;
+    film.classList.remove('ready');
+    unloadFilm(film);
+  }
+
   function updateControl() {
     const playing = !film.paused && !film.ended && !film.error;
-    toggle.hidden = reduced.matches || !start.hidden;
+    toggle.hidden = !start.hidden;
     toggle.setAttribute('aria-label', playing ? 'Пауза' : 'Воспроизвести видео');
   }
   film.addEventListener('playing', () => {
+    if (film.paused || !wanted || !canPlay) return;
     start.hidden = true;
     updateControl();
     film.classList.add('ready');
@@ -353,11 +373,7 @@ function setupHeroFilm() {
   const playHere = watchAutoplay(home, (visible, allowed) => {
     canPlay = allowed;
     sync();
-    if (mobileMedia && !visible && film.hasAttribute('src')) {
-      resumeAt = film.currentTime;
-      film.classList.remove('ready');
-      unloadFilm(film);
-    }
+    if (mobileMedia && !visible && film.hasAttribute('src')) release();
   });
   start.addEventListener('click', () => {
     wanted = true;
@@ -483,6 +499,7 @@ function setupRoom() {
   let viewportWidth = innerWidth;
   const resumeAt = new Map();
   const finished = new Set();
+  let departing = -1;
   const clamp = n => Math.min(1, Math.max(0, n));
   videos.forEach(video => { video.muted = true; });
 
@@ -495,12 +512,20 @@ function setupRoom() {
     const distance = Math.abs(position - i);
     return distance < .8 ? 2 : distance < 1 ? 1 : 0;
   }
+  function rewindCloseUp(i) {
+    const video = videos[i];
+    if (video.loop && i !== last) return;
+    finished.delete(video);
+    resumeAt.delete(video);
+    if (video.hasAttribute('src')) video.currentTime = 0;
+  }
   function updatePlayback() {
     const ended = finished.has(videos[active]);
-    const playing = canPlay && !paused && !ended;
+    const failed = !!videos[active].error;
+    const playing = canPlay && !paused && !ended && !failed;
     videos.forEach((video, i) => {
       const range = mediaRange(progress, i);
-      if (mobileMedia && (!visible || !range) && video.hasAttribute('src')) {
+      if (mobileMedia && (!visible || (!range && i !== departing)) && video.hasAttribute('src')) {
         resumeAt.set(video, video.currentTime);
         unloadFilm(video);
       }
@@ -531,33 +556,37 @@ function setupRoom() {
       } else if (video.paused) {
         video.play().catch(error => {
           if (error.name !== 'AbortError' && i === active && video.paused && canPlay) {
-            paused = true;
+            // A broken file should not disable playback for the other scenes.
+            if (!video.error) paused = true;
             updatePlayback();
           }
         });
       }
     });
     play.classList.toggle('playing', playing);
-    const label = ended ? 'Смотреть ещё раз' : playing ? 'Приостановить видео' : 'Воспроизвести видео';
+    const label = failed ? 'Повторить загрузку' : ended ? 'Смотреть ещё раз'
+      : playing ? 'Приостановить видео' : 'Воспроизвести видео';
     if (play.getAttribute('aria-label') !== label) play.setAttribute('aria-label', label);
   }
 
   function paint(target, scrolling = false) {
     scheduled = false;
+    // On rotation an observer may see the new layout before resize restores
+    // the pinned chapter. Don't select a different film at this interim offset.
+    if (viewportWidth !== innerWidth) return;
     const rect = room.getBoundingClientRect();
     const height = stage.offsetHeight;
     const distance = rect.height - height;
-    if (viewportWidth === innerWidth) {
-      pinned = rect.top <= header.offsetHeight + 2 && rect.bottom >= header.offsetHeight + height - 2;
-    }
+    pinned = rect.top <= header.offsetHeight + 2 && rect.bottom >= header.offsetHeight + height - 2;
     const previous = progress;
     progress = reduced.matches || !distance ? (target ?? active) : last * clamp((header.offsetHeight - rect.top) / distance);
     if (scrolling && progress === previous) return;
-    if (wipe.length && Math.abs(progress - active) > .015) stopWipe();
+    const interrupted = wipe.length && Math.abs(progress - active) > .015;
+    if (interrupted) stopWipe();
     // Keep playback stable around the midpoint, independently of the moving edge.
     const previousActive = active;
     if (Math.abs(progress - active) >= .55) active = Math.round(progress);
-    let syncMedia = !scrolling || active !== previousActive;
+    let syncMedia = !scrolling || interrupted || active !== previousActive;
     scenes.forEach((scene, i) => {
       const edge = clamp((i - hold - progress) / (1 - 2 * hold));
       const leaving = clamp((progress - i - hold) / (1 - 2 * hold));
@@ -572,15 +601,13 @@ function setupRoom() {
       }
       if (mediaRange(progress, i) !== mediaRange(previous, i)) syncMedia = true;
       // Rewind the close-up while fully covered, never halfway through a wipe.
-      const video = videos[i];
-      if ((!video.loop || i === last) && Math.abs(previous - i) < 1 - hold && Math.abs(progress - i) >= 1 - hold) {
-        finished.delete(video);
-        resumeAt.delete(video);
-        if (video.hasAttribute('src')) video.currentTime = 0;
+      if (i !== departing && Math.abs(previous - i) < 1 - hold && Math.abs(progress - i) >= 1 - hold) {
+        rewindCloseUp(i);
       }
       if (previousActive !== active && (i === previousActive || i === active)) {
         scene.setAttribute('aria-hidden', String(i !== active));
         choices[i].setAttribute('aria-pressed', String(i === active));
+        if (i === previousActive && videos[i].error) unloadFilm(videos[i]);
         if (i === active) highlight(i);
       }
     });
@@ -603,19 +630,27 @@ function setupRoom() {
   function stopWipe() {
     wipe.forEach(animation => animation.cancel());
     wipe = [];
+    if (departing !== -1 && Math.abs(progress - departing) >= 1 - hold) rewindCloseUp(departing);
+    departing = -1;
     scenes.forEach(scene => scene.classList.remove('departing', 'arriving'));
   }
-  choices.forEach((choice, i) => choice.addEventListener('click', () => {
-    if (reduced.matches) return paint(i);
+  function select(i, animate) {
+    if (reduced.matches) {
+      if (i !== active) paused = true;
+      return paint(i);
+    }
     const previous = active;
     stopWipe();
+    // Preserve the actual outgoing frame until it is covered, including on
+    // phones where inactive films are usually unloaded immediately.
+    if (animate && previous !== i && stage.animate) departing = previous;
     jumpTo(i);
     paint();
-    if (previous === i || !stage.animate) return;
+    if (departing === -1) return;
     const old = scenes[previous], next = scenes[i];
     old.classList.add('departing');
     next.classList.add('arriving');
-    const timing = {duration: 420, easing: 'cubic-bezier(.22,.65,.22,1)'};
+    const timing = {duration: 280, easing: 'cubic-bezier(.23,1,.32,1)'};
     const direction = i > previous ? 1 : -1;
     const from = direction > 0 ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)';
     wipe = [
@@ -624,8 +659,22 @@ function setupRoom() {
       next.querySelector('.room-copy').animate({transform: ['translateY(' + direction * 100 + '%)', 'none']}, timing),
     ];
     const current = wipe;
-    wipe[0].onfinish = () => { if (wipe === current) stopWipe(); };
-  }));
+    wipe[0].onfinish = () => {
+      if (wipe !== current) return;
+      stopWipe();
+      updatePlayback();
+    };
+  }
+  choices.forEach((choice, i) => {
+    choice.addEventListener('click', event => select(i, event.detail > 0));
+    choice.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      const next = (i + (event.key === 'ArrowRight' ? 1 : -1) + choices.length) % choices.length;
+      choices[next].focus({preventScroll: true});
+      select(next, false);
+    });
+  });
   const variant = new URLSearchParams(location.search).get('day');
   const links = new Map([['morning',0],['steps',1],['feet',1],['day',1],['evening',2],['care',3]]);
   if (links.has(variant)) {
@@ -641,9 +690,12 @@ function setupRoom() {
       updatePlayback();
     }
   }));
+  videos.forEach(video => video.addEventListener('error', () => {
+    if (video.error && video === videos[active]) updatePlayback();
+  }));
   play.addEventListener('click', () => {
     if (videos[active].error) {
-      videos[active].removeAttribute('src');
+      unloadFilm(videos[active]);
       paused = true;
     }
     if (finished.delete(videos[active])) {
@@ -693,7 +745,7 @@ function showToyPrices(additions) {
   for (const button of additions) {
     const price = document.createElement('b');
     price.className = 'price';
-    price.textContent = kitPrices.format(kitPrices.toys[button.dataset.module]);
+    price.textContent = kitPrices.toyPrice(button.dataset.module);
     button.querySelector('span').append(price);
     button.insertAdjacentHTML('beforeend', `
       <svg class="toy-toggle" viewBox="0 0 24 24" aria-hidden="true">
@@ -773,6 +825,7 @@ const kitControls = createKitControls(form, saved, syncKit, previewSize);
 const kitView = createKitView(dialog, preview, kitControls.toyPreview);
 const updatePrice = createPricePanel(form, kitControls);
 const shadeCarousel = setupShadeCarousel();
+const orderPrice = $('#order-price');
 const fanPrice = kitAction.querySelector('.price');
 showToyPrices(additions);
 function syncKit(persist = true) {
@@ -780,6 +833,10 @@ function syncKit(persist = true) {
   const { total } = kitPrices.quote(kit);
   updatePrice(kit, total);
   kitPrices.display(fanPrice, total);
+  kitPrices.display(orderPrice, total);
+  orderPrice.hidden = false;
+  orderPrice.title = kitControls.describe(kit);
+  orderPrice.setAttribute('aria-label', kitControls.describe(kit) + ', ' + kitPrices.format(total));
   const color = kit.color;
   shadeCarousel.sync();
   const legacy = color === 'sunset';
@@ -795,6 +852,7 @@ function syncKit(persist = true) {
   const description = shapeName(kit.shape) + ' ковёр «' + colorName(color) + '»';
   preview.setAttribute('aria-label', [description, kitControls.describe(kit), kitControls.accessoryNames(kit)].filter(Boolean).join(', '));
   additions.forEach(button => button.setAttribute('aria-pressed', String(kit.modules.includes(button.dataset.module))));
+  document.dispatchEvent(new Event('kototok:kit'));
   if (persist) {
     try { localStorage.setItem(storageKey, JSON.stringify(kit)); }
     catch { /* The controls still work in memory. */ }
@@ -806,6 +864,10 @@ additions.forEach(button => button.addEventListener('click', () => {
   const item = accessories.find(input => input.value === button.dataset.module);
   item.checked = !item.checked;
   syncKit();
+  if (item.value === 'tease' && kitPrices.hasGift) {
+    notify(item.checked ? 'Игрушка добавлена в подарок' : 'Игрушка убрана из комплекта');
+    return;
+  }
   notify((item.checked ? 'Добавлено · +' : 'Убрано · −') + kitPrices.format(kitPrices.toys[item.value]));
 }));
 
@@ -945,6 +1007,7 @@ function setupShadeCarousel() {
 const kitStage = $('.kit-stage');
 // Keep the bag outside the scrolling glass panel on phones.
 const kitBag = dialog.querySelector('.cart-button');
+const sideBySidePhone = matchMedia('(min-width: 540px) and (max-width: 760px) and (max-height: 480px)');
 const stackedKit = matchMedia('(max-width: 760px), (max-aspect-ratio: 9/10)');
 function positionKitBag() {
   if (stackedKit.matches) kitStage.append(kitBag);
@@ -955,7 +1018,7 @@ positionKitBag();
 // Frost the pinned footer only while there are options underneath it.
 const buyArea = form.querySelector('.buy-area');
 function updateBuyArea() {
-  const scroll = stackedKit.matches ? dialog : form;
+  const scroll = stackedKit.matches && !sideBySidePhone.matches ? dialog : form;
   form.classList.toggle('scrolling', scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 1);
 }
 const panelResize = new ResizeObserver(updateBuyArea);
@@ -964,6 +1027,14 @@ panelResize.observe(buyArea);
 panelResize.observe(form.querySelector('.size-field'));
 form.addEventListener('scroll', updateBuyArea, { passive: true });
 dialog.addEventListener('scroll', updateBuyArea, { passive: true });
+const hint = $('.turn-hint');
+function dismissHint() {
+  hint.hidden = true;
+  preview.removeEventListener('pointerdown', dismissHint);
+  preview.removeEventListener('keydown', dismissHint);
+}
+preview.addEventListener('pointerdown', dismissHint);
+preview.addEventListener('keydown', dismissHint);
 let swipe;
 kitStage.addEventListener('pointerdown', event => {
   swipe = null;
@@ -998,7 +1069,7 @@ function fly(rect, reverse) {
   const x = rect && rect.left + rect.width / 2 - target.left - target.width / 2;
   const y = rect && rect.top + rect.height / 2 - target.top - target.height / 2;
   const offset = rect ? 'translate(' + x + 'px,' + y + 'px) scale(' + rect.width / target.width + ',' + rect.height / target.height + ')' : 'scale(.96)';
-  const duration = reverse ? 360 : 560;
+  const duration = reverse ? 250 : 400;
   const animate = (element, frames, fraction = 1, delay = 0) => {
     const animation = element.animate(frames, {
       duration: duration * fraction, delay: duration * delay, fill: 'both',
@@ -1015,7 +1086,7 @@ function fly(rect, reverse) {
     { opacity: 1, transform: 'scale(1.008)', offset: .72 },
     { opacity: 1, transform: 'none' },
   ], .76, reverse ? 0 : .24);
-  for (const control of all('#close-kit, .kit-zoom, .kit-footer, .kit-stage .cart-button')) {
+  for (const control of all('#close-kit, #kit-energy, .kit-zoom, .turn-hint, .kit-footer, .kit-stage .cart-button')) {
     animate(control, { opacity: [0, 1] }, .55, reverse ? 0 : .32);
   }
   return flight[0].finished;
@@ -1080,11 +1151,10 @@ dialog.addEventListener('cancel', event => {
 });
 
 const cart = $('#cart-dialog');
-cart.querySelector('form').addEventListener('submit', event => {
-  if (event.submitter?.value !== 'continue' || !dialog.open) return;
-  event.preventDefault();
+const cartContinue = $('#cart-continue');
+cartContinue.addEventListener('click', event => {
+  if (dialog.open) event.preventDefault();
   cart.close();
-  closeKit();
 });
 const cartKey = 'kototok-cart';
 const savedCart = readSaved(cartKey);
@@ -1096,48 +1166,93 @@ const items = Array.isArray(savedCart) ? savedCart.filter(item =>
   modules: accessories.map(input => input.value).filter(key => item.modules.includes(key)),
 })) : [];
 
+const cartCount = () => items.reduce((sum, item) => sum + item.quantity, 0);
+const rugForms = {one: 'ковёр', few: 'ковра', many: 'ковров'};
+const rugPlural = new Intl.PluralRules('ru');
+function cartCountLabel(count) {
+  return count + ' ' + rugForms[rugPlural.select(count)];
+}
 function updateCount() {
-  const count = items.reduce((sum, item) => sum + item.quantity, 0);
+  const count = cartCount();
   all('[data-open-cart]').forEach(button => {
     button.querySelector('span').hidden = !count;
     button.querySelector('span').textContent = count;
-    button.setAttribute('aria-label', count ? 'Корзина, товаров ' + count : 'Корзина');
+    button.setAttribute('aria-label', count ? 'Корзина, ' + cartCountLabel(count) : 'Корзина');
   });
 }
 updateCount();
 
-function renderCart(message) {
-  $('#cart-status').textContent = items.length ? message : 'В корзине пока пусто.';
+function renderCartExtras(row, item, gift, receipt) {
+  const offer = row.querySelector('.cart-gift');
+  offer.hidden = !kitPrices.hasGift || (receipt && !gift);
+  if (!offer.hidden) {
+    // A colour chosen in the studio survives removing and re-adding the gift.
+    const current = kitControls.current();
+    const toy = !gift && kitControls.same(item, current) ? current : item;
+    const button = offer.querySelector('button');
+    const src = kitControls.toyPreview('tease', toy.tones.tease).src;
+    const image = offer.querySelector('img');
+    if (image.getAttribute('src') !== src) image.src = src;
+    button.textContent = gift ? 'Убрать' : 'Добавить';
+    button.setAttribute('aria-label', button.textContent + ' подарок к ковру «' + colorName(item.color) + '»');
+    offer.querySelector('.cart-gift-title').textContent = kitControls.accessoryNames({...toy, modules: ['tease']});
+    offer.querySelector('.cart-gift-note').textContent = item.quantity > 1 ? 'В подарок к каждому ковру' : 'В подарок';
+  }
+  const extras = row.querySelector('.cart-extras');
+  const modules = gift ? item.modules.filter(key => key !== 'tease') : item.modules;
+  extras.textContent = kitControls.accessoryNames({...item, modules}) || 'Без аксессуаров';
+  extras.hidden = !modules.length && !offer.hidden;
+}
+
+function renderCart(message = '', receipt = false, animate = false) {
+  cart.classList.toggle('is-receipt', receipt);
+  $('#cart-title').textContent = receipt ? 'Заказ собран' : 'Корзина';
+  $('#cart-approval').hidden = !receipt;
+  $('#cart-status').hidden = receipt;
+  $('#cart-status').textContent = items.length ? message || cartCountLabel(cartCount()) : 'Кот есть. Осталось выбрать ковёр.';
+  $('#cart-cat').hidden = !!items.length;
+  $('#cart-checkout').hidden = !items.length || receipt;
+  $('#cart-copy').hidden = !receipt;
+  $('#cart-copy-status').textContent = '';
+  $('#cart-summary').hidden = true;
+  $('#cart-note').hidden = !items.length;
+  $('#cart-note').textContent = receipt ? 'Демозаказ без оплаты и доставки' : 'Без оплаты и доставки';
+  cartContinue.textContent = dialog.open ? 'Вернуться к ковру' : items.length ? 'К коврам' : 'Выбрать ковёр';
+  cartContinue.classList.toggle('button', !items.length);
   const list = $('#cart-items');
   // Keep the live rows on quantity changes so focus and price transitions survive.
   if (!cart.open) list.replaceChildren();
   let total = 0;
+  let saving = 0;
   items.forEach((item, index) => {
     let row = list.children[index];
     if (!row) {
       row = $('#cart-item').content.firstElementChild.cloneNode(true);
       const thumb = row.querySelector('.cart-rug');
       thumb.append(portrait(item.color));
-      kitControls.decorate(thumb, item);
       row.dataset.shape = item.shape;
       row.querySelector('h3').textContent = colorName(item.color);
-      row.querySelector('.cart-spec').textContent = shapeName(item.shape) + ' · ' + kitControls.describe(item);
-      row.querySelector('.cart-extras').textContent = kitControls.accessoryNames(item) || 'Без аксессуаров';
+      row.querySelector('.cart-spec').textContent = shapeName(item.shape) + '\n' + kitControls.describe(item);
       list.append(row);
     }
-    const unit = kitPrices.quote(item).total;
+    kitControls.decorate(row.querySelector('.cart-rug'), item);
+    const {total: unit, gift} = kitPrices.quote(item);
+    renderCartExtras(row, item, gift, receipt);
     const subtotal = unit * item.quantity;
     total += subtotal;
-    kitPrices.display(row.querySelector('.price'), subtotal, cart.open);
+    saving += gift * item.quantity;
+    kitPrices.display(row.querySelector('.price'), subtotal, animate);
     row.querySelector('.cart-cost small').textContent = item.quantity > 1 ? 'по ' + kitPrices.format(unit) : '';
-    row.querySelector('.cart-quantity span').textContent = item.quantity;
+    row.querySelector('.cart-quantity span').textContent = item.quantity + (receipt ? ' шт.' : '');
     row.querySelector('[data-cart="less"]').disabled = item.quantity === 1;
   });
+  $('#cart-saving').hidden = !saving;
+  $('#cart-saving').textContent = 'Вы сэкономили ' + kitPrices.format(saving);
   $('#cart-total').hidden = !items.length;
-  kitPrices.display($('#cart-total .price'), total, cart.open && !!items.length);
+  kitPrices.display($('#cart-total .price'), total, animate && !!items.length);
 }
 
-function saveCart(message = '', kit = null) {
+function saveCart(message = '', kit = null, animate = false) {
   try {
     localStorage.setItem(cartKey, JSON.stringify(items));
     if (kit) localStorage.setItem(storageKey, JSON.stringify(kit));
@@ -1145,38 +1260,65 @@ function saveCart(message = '', kit = null) {
     message = 'Хранение отключено. Корзина доступна, пока открыта страница.';
   }
   updateCount();
-  renderCart(message);
+  renderCart(message, false, animate);
 }
 
-function showCart() {
+function showCart(animate) {
   if (cart.open) return;
   cart.showModal();
   cart.scrollTop = 0;
-  if (canMove()) cart.animate({ transform: ['translateX(100%)', 'none'] },
-    { duration: 320, easing: 'cubic-bezier(.2,.72,.24,1)' });
+  if (animate && canMove()) cart.animate({ transform: ['translateX(100%)', 'none'] },
+    { duration: 280, easing: 'cubic-bezier(.32,.72,0,1)' });
 }
-all('[data-open-cart]').forEach(button => button.addEventListener('click', () => {
+all('[data-open-cart]').forEach(button => button.addEventListener('click', event => {
   if (closing) return;
   renderCart('');
-  showCart();
+  showCart(event.detail > 0);
 }));
 cart.addEventListener('click', event => {
   if (event.target === cart && event.clientX < cart.getBoundingClientRect().left) cart.close();
 });
+
+// Toggling a free toy can turn two different lines into one identical kit.
+function toggleGift(item) {
+  const current = kitControls.current();
+  const sync = kitControls.same(item, current);
+  const add = !item.modules.includes('tease');
+  if (add) item.modules.push('tease');
+  else item.modules = item.modules.filter(key => key !== 'tease');
+  if (sync) {
+    item.tones.tease = current.tones.tease;
+    accessories.find(input => input.value === 'tease').checked = add;
+    syncKit();
+  }
+  const duplicate = items.findIndex(other => other !== item && kitControls.same(other, item));
+  if (duplicate >= 0) {
+    item.quantity += items[duplicate].quantity;
+    items.splice(duplicate, 1);
+    $('#cart-items').children[duplicate].remove();
+  }
+  return add ? 'Подвесная игрушка добавлена в подарок' : 'Подарок убран';
+}
+
 $('#cart-items').addEventListener('click', event => {
   const button = event.target.closest('[data-cart]');
   if (!button) return;
   const index = [...$('#cart-items').children].indexOf(button.closest('li'));
+  const item = items[index];
   const action = button.dataset.cart;
+  let message = '';
   if (action === 'remove') {
     items.splice(index, 1);
     button.closest('li').remove();
-  } else items[index].quantity += action === 'more' ? 1 : -1;
-  saveCart();
-  const row = $('#cart-items').children[Math.min(index, items.length - 1)];
+  } else if (action === 'gift') {
+    if (!kitPrices.hasGift) return;
+    message = toggleGift(item);
+  } else item.quantity += action === 'more' ? 1 : -1;
+  saveCart(message, null, event.detail > 0);
+  const row = $('#cart-items').children[action === 'remove' ? Math.min(index, items.length - 1) : items.indexOf(item)];
   const target = row?.querySelector('[data-cart="' + action + '"]:enabled') ||
-    row?.querySelector('[data-cart="more"]') || $('#cart-dialog .cart-close');
-  target.focus({ preventScroll: true });
+    row?.querySelector('[data-cart="more"]') || cartContinue;
+  target.focus({ preventScroll: event.detail > 0 && action !== 'remove' });
 });
 form.addEventListener('submit', event => {
   event.preventDefault();
@@ -1186,7 +1328,45 @@ form.addEventListener('submit', event => {
   if (existing) existing.quantity++;
   else items.unshift({ ...kit, quantity: 1 });
   saveCart('Комплект добавлен', kit);
-  showCart();
+  showCart(document.documentElement.classList.contains('pointing'));
+});
+
+// The receipt is a read-only view. Keep the build in the basket for later.
+$('#cart-checkout').addEventListener('click', () => {
+  if (!items.length) return;
+  renderCart('', true);
+  cart.scrollTop = 0;
+  $('#cart-title').focus({preventScroll: true});
+  // Freeze the total at checkout even if a film unlocks a gift later.
+  const summary = ['Кототок · Демозаказ'];
+  let total = 0;
+  for (const item of items) {
+    const { total: unit, gift } = kitPrices.quote(item);
+    const subtotal = unit * item.quantity;
+    total += subtotal;
+    summary.push('', shapeName(item.shape) + ' ковёр «' + colorName(item.color) + '»', kitControls.describe(item));
+    const extras = item.modules.map(key => kitControls.accessoryNames({...item, modules: [key]}) +
+      (gift && key === 'tease' ? ' в подарок' : ''));
+    if (extras.length) summary.push(extras.join(', '));
+    if (gift) summary.push('Экономия ' + kitPrices.format(gift * item.quantity));
+    summary.push(item.quantity + ' × ' + kitPrices.format(unit) + ' = ' + kitPrices.format(subtotal));
+  }
+  summary.push('', 'Итого ' + kitPrices.format(total), location.origin + location.pathname + '#shades');
+  $('#cart-summary').value = summary.join('\n');
+});
+$('#cart-copy').addEventListener('click', async () => {
+  const status = $('#cart-copy-status');
+  const field = $('#cart-summary');
+  try {
+    await navigator.clipboard.writeText(field.value);
+    field.hidden = true;
+    status.textContent = 'Состав и сумма скопированы';
+  } catch {
+    status.textContent = 'Скопируйте выделенный текст';
+    field.hidden = false;
+    field.focus();
+    field.select();
+  }
 });
 
 $('#hear-signal').addEventListener('click', async () => {
@@ -1216,3 +1396,116 @@ $('#hear-signal').addEventListener('click', async () => {
     audio?.close();
   }
 });
+
+// A single fictional 10 Wh battery follows the visitor through all three scenes.
+(() => {
+  const { capacity, energyKey } = kitPrices;
+  const saved = readSaved(energyKey);
+  let energy = Number.isInteger(saved) && saved >= 0 && saved <= capacity ? saved : 0;
+  const meter = $('.energy');
+  const level = $('.energy-bar i');
+  const output = $('.energy-result');
+  const readings = all('[data-watt]');
+  const activity = $('#kit-energy');
+  const prompt = activity.querySelector('.kit-prompt');
+  const gift = form.querySelector('[name=module][value=tease]');
+  const claim = all('[data-gift]');
+  const section = $('#about');
+  const game = $('#hunt');
+  const hint = $('.charge-detail-copy[data-copy=start] p');
+  const invitation = hint.textContent;
+  const readyHint = $('[data-copy=ready] p');
+  let present = true;
+
+  function refreshGift() {
+    const available = kitPrices.hasGift;
+    const action = !present ? 'Кот сбежал' : !available ? 'Погладить' : gift.checked ? 'Подарок в комплекте' : 'Взять подарок';
+    prompt.textContent = action;
+    activity.dataset.gift = String(available);
+    activity.dataset.away = String(!present);
+    const help = !present ? 'Кот сбежал. Позвать обратно' : !available
+      ? 'Погладить кота или подвигать его по ковру. За 10 Вт·ч — игрушка в подарок'
+      : gift.checked ? 'Настроить игрушку в подарок' : 'Добавить подвесную игрушку в подарок';
+    activity.title = help;
+    activity.setAttribute('aria-label', energy + ' из ' + capacity + ' Вт·ч. ' + help);
+    readyHint.textContent = available ? 'Кант светится зелёным. Теперь можно гладить без искр.' :
+      'Кант светится зелёным. Погладьте ещё раз, теперь без искр.';
+    for (const button of claim) {
+      button.hidden = !available || (section.contains(button) && section.dataset.phase !== 'pet');
+      button.textContent = gift.checked ? 'Открыть комплект' : 'Забрать игрушку';
+    }
+    hint.textContent = available ? 'Шерсть наэлектризовалась. Погладьте кота, чтобы увидеть искру.' :
+      energy ? 'Продолжайте гладить кота. Полный заряд — и игрушка ваша.' : invitation;
+  }
+  function draw() {
+    for (const node of readings) node.textContent = energy + ' Вт·ч';
+    activity.querySelector('svg').style.setProperty('--level', energy / capacity);
+    level.style.transform = 'translateX(' + ((energy / capacity - 1) * 100) + '%)';
+    output.textContent = energy
+      ? (energy * 3) + ' мин тепла или ' + (energy * 5) + ' % заряда телефона'
+      : 'До подарка — 10 Вт·ч';
+    meter.classList.toggle('charged', energy === capacity);
+    refreshGift();
+  }
+  function add(amount) {
+    if (energy === capacity || amount <= 0) return;
+    energy = Math.min(capacity, energy + amount);
+    try { localStorage.setItem(energyKey, String(energy)); } catch { /* The game still works in this tab. */ }
+    if (energy === capacity) {
+      kitPrices.unlockGift();
+      for (const price of all('[data-module=tease] .price, [data-item=tease] .price')) {
+        price.textContent = kitPrices.toyPrice('tease');
+      }
+      syncKit(false);
+      if (cart.open && !cart.classList.contains('is-receipt')) renderCart('Игрушка в подарок');
+    }
+    draw();
+  }
+  function takeGift() {
+    if (!kitPrices.hasGift || gift.checked) return;
+    gift.checked = true;
+    syncKit();
+  }
+  for (const button of claim) {
+    button.addEventListener('click', () => {
+      takeGift();
+      openKit(button);
+    });
+  }
+  activity.addEventListener('click', event => {
+    if (!present) return $('#reset-kit').click();
+    if (energy < capacity) return document.dispatchEvent(new CustomEvent('kototok:pet', { detail: { keyboard: !event.detail } }));
+    if (gift.checked) form.querySelector('[data-item=tease]').click();
+    else takeGift();
+  });
+  document.addEventListener('kototok:kit', refreshGift);
+  document.addEventListener('kototok:cat', event => {
+    present = event.detail.present;
+    refreshGift();
+  });
+  document.addEventListener('kototok:pet', () => {
+    if (present) add(5);
+  });
+  document.addEventListener('kototok:play', () => {
+    if (present) add(1);
+  });
+  section.addEventListener('kototok:phase', () => {
+    if (['flow', 'pet'].includes(section.dataset.phase)) add(5);
+    refreshGift();
+  });
+
+  // Only progress in the actual hunt earns energy. A paused, stalled or
+  // restarted clip doesn't grant a second reward for the same frames.
+  let earned = 0;
+  game.addEventListener('timeupdate', () => {
+    if (!game.duration || game.seeking || game.paused) return;
+    const points = Math.floor(game.currentTime / game.duration * capacity);
+    if (points > earned) {
+      add(points - earned);
+      earned = points;
+    }
+  });
+  game.addEventListener('ended', () => add(capacity - earned));
+  activity.hidden = meter.hidden = false;
+  draw();
+})();

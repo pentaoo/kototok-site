@@ -33,12 +33,55 @@ function createKitView(dialog, preview, toyPreview) {
   const pointers = new Map();
   // Keep fallen accessories off screen even if toggled off and on again.
   const fallen = new Set();
-  const spawnDuration = 260;
+  const spawnDuration = 280;
   let recallMs = 0;
   let pawTimer;
+  let catPresent = true;
+  let lastPlay = -Infinity;
+  let pet = 0, petSpeed = 0;
   const hint = 'Перетаскивайте или двигайте стрелками. Двойной щелчок или Home вернёт на место';
-  cat.title = hint;
+  cat.title = 'Погладить кота. ' + hint;
+  cat.setAttribute('role', 'button');
+  cat.setAttribute('aria-description', cat.title);
   const pieces = { cat: { element: cat } };
+
+  function setCatPresent(present) {
+    if (catPresent === present) return;
+    catPresent = present;
+    cat.title = (present ? 'Погладить кота. ' : 'Вернуть кота на ковёр. ') + hint;
+    cat.setAttribute('aria-description', cat.title);
+    document.dispatchEvent(new CustomEvent('kototok:cat', { detail: { present } }));
+  }
+
+  function petCat(keyboard = false) {
+    if (fallen.size || recallMs || pinch || dragging?.moved) return;
+    if (!catPresent) return reset();
+    document.dispatchEvent(new CustomEvent('kototok:pet', { detail: { keyboard } }));
+  }
+  // A second stroke adds an impulse to the current pose, never restarts it.
+  document.addEventListener('kototok:pet', event => {
+    if (!dialog.open || !ready || !catPresent || motion.matches || event.detail?.keyboard) return;
+    petSpeed = 38 * (1 - .8 * pet);
+    schedule();
+  });
+  cat.addEventListener('click', event => {
+    // Assistive technology can activate the button without pointer events.
+    if (!event.detail && !event.pointerType) petCat(true);
+  });
+
+  // Only deliberate travel across the pile generates energy. A pointer event
+  // rate, an idle finger, a camera move or a falling cat must not count.
+  function trackCat(point, previous) {
+    const next = layout.locate(point);
+    if (next.u == null || fallen.has('cat') || recallMs) return;
+    setCatPresent(true);
+    const now = performance.now();
+    if (now - lastPlay < 250 ||
+        Math.hypot(point.x - previous.x, point.y - previous.y) * pose.zoom < 4) return;
+    lastPlay = now;
+    document.dispatchEvent(new CustomEvent('kototok:play'));
+    return true;
+  }
 
   function syncPieces() {
     for (const key of Object.keys(pieces)) {
@@ -80,12 +123,16 @@ function createKitView(dialog, preview, toyPreview) {
   function startSlide(direction) {
     recallMs = 0;
     footer.classList.remove('recalling');
+    // A finger can land on a piece while the previous turn is settling.
+    // Leaving that piece held would make it impossible to recall the others.
+    if (dragging?.key) cancelDrag();
     for (const [key, piece] of Object.entries(pieces)) {
-      if (key === dragging?.key || fallen.has(key)) continue;
+      if (fallen.has(key)) continue;
       fallen.add(key);
-      piece.position = { ...(piece.anchor || layout.initial(key)) };
+      piece.position = { ...(piece.position || layout.initial(key)) };
       piece.fall = { direction, speed: 0, pitch: home.pitch, yaw: home.yaw };
     }
+    setCatPresent(false);
   }
 
   function placePiece(key, dt) {
@@ -127,20 +174,22 @@ function createKitView(dialog, preview, toyPreview) {
     // Put the handle over the raised arc as well as its base at low angles.
     const rise = key === 'cat' ? 185 : key === 'tease' ? 156 : key === 'scratch' ? 88 : 38;
     const lift = ready ? Math.sin(pitch) * rise * unit / 2 : 0;
+    if (recallMs > 0) {
+      // Come back over the near edge at full size. The last part of the jump
+      // briefly clears the landing point, then settles with zero velocity.
+      const t = recallMs / spawnDuration;
+      const distance = canvas.h - canvas.y - screen.y + size * unit * zoom;
+      screen.y += distance * t * t * (1.8 * t - .8);
+    }
     element.style.width = piece.width * zoom + 'px';
     element.style.height = piece.height * zoom + 'px';
-    element.style.left = screen.x + 'px';
-    element.style.top = screen.y - lift * zoom + 'px';
+    element.style.transform = 'translate3d(' + screen.x + 'px,' + (screen.y - lift * zoom) + 'px,0)';
     // Objects behind the rug or options panel must not intercept a new drag.
     const outside = screen.x < -canvas.x || screen.x > w + canvas.x ||
       screen.y < -canvas.y || screen.y > canvas.h - canvas.y;
     const behind = !free && layout.tilt < 0;
     element.toggleAttribute('inert', dropped || recallMs > 0 || behind || outside && !held);
-    if (recallMs > 0) {
-      // A small overshoot as each 3D object settles on its own anchor.
-      const t = recallMs / spawnDuration;
-      return { ...anchor, factor: factor * (1 - t * t * (2.2 * t - 1.2)) };
-    }
+    if (recallMs > 0) return { ...screen, pitch, yaw, factor, held: true };
     if (!free) return { ...anchor, factor };
     return { ...screen, pitch, yaw, held, behind: airborne && piece.fall.behind,
       factor, lift: held && !motion.matches };
@@ -162,13 +211,22 @@ function createKitView(dialog, preview, toyPreview) {
     view.classList.toggle('zoomed', pose.zoom > 1.03);
     view.style.setProperty('--center', centerX + 'px');
     view.style.setProperty('--mid', centerY + 'px');
-    preview.style.width = across * magnified + 'px';
-    preview.style.height = (ready ? Math.max(44, along * magnified) : along * magnified) + 'px';
+    preview.style.width = (ready ? across : pose.width) * magnified + 'px';
+    preview.style.height = (ready ? Math.max(44, along * magnified) : pose.length * magnified) + 'px';
+    if (ready) preview.style.transform = '';
+    else {
+      // Keep a visible edge to grab even when a 15° key step lands at 90°.
+      const { c, s, tilt } = layout;
+      const depth = (tilt < 0 ? -1 : 1) * Math.max(.1, Math.abs(tilt));
+      preview.style.transform = 'matrix(' + [c, -s * depth, s, c * depth, 0, 0].join(',') + ')';
+    }
     const toys = { cat: placePiece('cat', dt) };
-    const showCall = fallen.has('cat') && toys.cat?.u == null;
-    if (showCall) resetButton.classList.add('has-fallen');
+    const outside = pieces.cat.position && pieces.cat.position.u == null;
+    const showCall = fallen.has('cat') ? toys.cat?.u == null : outside && !dragging?.key;
+    resetButton.classList.toggle('has-fallen', !!showCall);
+    if (!fallen.has('cat') && !recallMs && dragging?.key !== 'cat') setCatPresent(!outside);
     for (const key of kit.modules) toys[key] = placePiece(key, dt);
-    if (ready) model.draw({ ...pose, canvas, scale: magnified, centerX, centerY, toys, active });
+    if (ready) model.draw({ ...pose, canvas, scale: magnified, centerX, centerY, toys, active, pet });
   }
 
   function measure() {
@@ -207,15 +265,23 @@ function createKitView(dialog, preview, toyPreview) {
         moving = true;
       }
     }
-    if (ready && !fallen.size && pose.pitch !== previousPitch) {
+    if (!fallen.size && pose.pitch !== previousPitch) {
       const direction = Math.sign(pose.pitch - previousPitch);
       if (slideTurn(pose.pitch, direction) > slideTurn(previousPitch, direction)) startSlide(direction);
     }
     recallMs = motion.matches ? 0 : Math.max(0, recallMs - elapsed);
+    if (pet || petSpeed) {
+      // Exact critically damped spring at the current frame interval.
+      const dt = elapsed / 1000, decay = Math.exp(-14 * dt);
+      const impulse = petSpeed + 14 * pet;
+      pet = (pet + impulse * dt) * decay;
+      petSpeed = (petSpeed - impulse * 14 * dt) * decay;
+      if (motion.matches || !catPresent || pet < .003) pet = petSpeed = 0;
+    }
     const animating = moving || recallMs > 0 || pose.zoom !== target.zoom ||
       Object.values(pieces).some(piece => piece.fall);
     draw(elapsed / 1000, !!(animating || dragging || pinch));
-    if (animating) frame = requestAnimationFrame(tick);
+    if (animating || pet) frame = requestAnimationFrame(tick);
   }
   function schedule() {
     if (frame) return;
@@ -227,9 +293,7 @@ function createKitView(dialog, preview, toyPreview) {
     ready = value;
     view.classList.toggle('has-model', ready);
     preview.tabIndex = 0;
-    preview.title = ready
-      ? 'Тяните в любую сторону или нажимайте стрелки, чтобы вращать ковёр. При сильном наклоне к себе или от себя кот и игрушки соскользнут. Масштаб меняется колёсиком или двумя пальцами'
-      : 'Приближайте колёсиком или двумя пальцами';
+    preview.title = 'Тяните ковёр или нажимайте стрелки, чтобы его повернуть. При сильном наклоне кот и игрушки соскользнут. Меняйте масштаб колёсиком или двумя пальцами';
   }
 
   // A decoded, hidden image can still give WebGL an empty texture. Keep a
@@ -268,7 +332,7 @@ function createKitView(dialog, preview, toyPreview) {
   async function load() {
     const photo = cat.querySelector('img');
     const [{ createRugModel }, portrait] = await Promise.all([
-      import('./rug-model.js?v=piece-scale'), readPortrait(photo),
+      import('./rug-model.js?v=cat-pet'), readPortrait(photo),
     ]);
     model = createRugModel(view, portrait, CAT_YAW, () => {
       lost = true;
@@ -324,13 +388,13 @@ function createKitView(dialog, preview, toyPreview) {
   }
 
   function rotate(yaw, pitch) {
-    if (!ready) return;
     target.yaw = yaw;
     target.pitch = pitch;
     schedule();
   }
 
   function restorePieces() {
+    pet = petSpeed = 0;
     recallMs = 0;
     clearTimeout(pawTimer);
     footer.classList.remove('recalling');
@@ -345,9 +409,9 @@ function createKitView(dialog, preview, toyPreview) {
     restorePieces();
     Object.assign(target, home);
     if (recall) {
-      target.yaw = 0;
+      target.yaw = ready ? 0 : home.yaw;
       // Let the rug turn level before the pieces appear, using the same render loop.
-      if (!motion.matches) recallMs = 180 + spawnDuration;
+      if (!motion.matches) recallMs = 160 + spawnDuration;
       // With reduced motion show only a brief change of colour.
       footer.classList.add('recalling');
       pawTimer = setTimeout(() => footer.classList.remove('recalling'), recallMs || 220);
@@ -362,12 +426,12 @@ function createKitView(dialog, preview, toyPreview) {
   function updateZoomButtons() {
     for (const button of zoomButtons) button.disabled = button.dataset.zoom === '1' ? target.zoom >= 6 : target.zoom <= 1;
   }
-  function zoomTo(next, x = layout.cx, y = layout.cy) {
+  function zoomTo(next, x = layout.cx, y = layout.cy, origin = target, dx = 0, dy = 0) {
     next = clamp(next, 1, 6);
-    const ratio = next / target.zoom;
+    const ratio = next / origin.zoom;
     const limit = (next - 1) / 2;
-    target.panX = clamp(target.panX * ratio + (1 - ratio) * (x - layout.cx) / w, -limit, limit);
-    target.panY = clamp(target.panY * ratio + (1 - ratio) * (y - layout.cy) / h, -limit, limit);
+    target.panX = clamp(origin.panX * ratio + ((1 - ratio) * (x - layout.cx) + dx) / w, -limit, limit);
+    target.panY = clamp(origin.panY * ratio + ((1 - ratio) * (y - layout.cy) + dy) / h, -limit, limit);
     target.zoom = next;
     updateZoomButtons();
     schedule();
@@ -402,15 +466,23 @@ function createKitView(dialog, preview, toyPreview) {
   });
 
   function drop(piece, point) {
-    piece.position = layout.locate(constrain(piece, point));
+    const next = constrain(piece, point);
+    if (piece === pieces.cat && !dragging) {
+      trackCat(next, layout.project(piece.position || layout.initial('cat')));
+    }
+    piece.position = layout.locate(next);
     schedule();
   }
   view.addEventListener('keydown', event => {
     const piece = pieces[event.target.dataset.piece];
     if (!piece || dragging || fallen.has(event.target.dataset.piece)) return;
     const step = (event.shiftKey ? 30 : 8) / pose.zoom;
-    const { x, y } = piece;
+    const { x, y } = layout.project(piece.position || layout.initial(event.target.dataset.piece));
     switch (event.key) {
+      case 'Enter': case ' ':
+        if (piece !== pieces.cat) return;
+        if (!event.repeat) petCat(true);
+        break;
       case 'ArrowLeft': drop(piece, { x: x - step, y }); break;
       case 'ArrowRight': drop(piece, { x: x + step, y }); break;
       case 'ArrowDown': drop(piece, { x, y: y + step }); break;
@@ -430,6 +502,10 @@ function createKitView(dialog, preview, toyPreview) {
 
   function cancelDrag() {
     pieces[dragging?.key]?.element.classList.remove('held');
+    for (const [id, event] of pointers) {
+      if (event.target.hasPointerCapture(id)) event.target.releasePointerCapture(id);
+      else if (view.hasPointerCapture(id)) view.releasePointerCapture(id);
+    }
     dragging = pinch = null;
     pointers.clear();
   }
@@ -437,41 +513,56 @@ function createKitView(dialog, preview, toyPreview) {
     const [a, b] = pointers.values();
     return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
   }
-  view.addEventListener('pointerdown', event => {
+  view.parentElement.addEventListener('pointerdown', event => {
     if (event.button || pointers.size >= 2) return;
     const key = event.target.dataset.piece;
     const piece = pieces[key];
-    if (fallen.has(key) || (!piece && event.target !== preview)) return;
-    event.target.setPointerCapture(event.pointerId);
+    // A second finger often lands just outside a small rug on phones.
+    if (event.target.closest('button') || fallen.has(key) || (!pointers.size && !piece && event.target !== preview)) return;
+    const capture = view.contains(event.target) ? event.target : view;
+    capture.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, event);
     if (pointers.size === 2) {
       pieces[dragging?.key]?.element.classList.remove('held');
       dragging = null;
       const [a, b] = pointers.values();
       const rect = view.getBoundingClientRect();
-      pinch = { distance: pinchDistance(), zoom: pose.zoom,
+      pinch = { distance: pinchDistance(), zoom: pose.zoom, panX: pose.panX, panY: pose.panY,
         x: (a.clientX + b.clientX) / 2 - rect.left, y: (a.clientY + b.clientY) / 2 - rect.top };
       schedule();
       return;
     }
-    dragging = { id: event.pointerId, key, startX: event.clientX, startY: event.clientY, ...pose };
+    dragging = { id: event.pointerId, key, startX: event.clientX, startY: event.clientY,
+      started: event.timeStamp, threshold: event.pointerType === 'touch' ? 7 : 3, ...pose };
     if (piece) {
       dragging.origin = layout.toScreen(piece.x, piece.y);
+      dragging.previous = { x: piece.x, y: piece.y };
       dragging.orientation = piece.anchor.u == null ? home : { pitch: pose.pitch, yaw: pose.yaw };
     }
   });
   view.addEventListener('pointermove', event => {
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, event);
-    if (pinch) return zoomTo(pinch.zoom * pinchDistance() / pinch.distance, pinch.x, pinch.y);
+    if (pinch) {
+      const [a, b] = pointers.values();
+      const rect = view.getBoundingClientRect();
+      const dx = (a.clientX + b.clientX) / 2 - rect.left - pinch.x;
+      const dy = (a.clientY + b.clientY) / 2 - rect.top - pinch.y;
+      zoomTo(pinch.zoom * pinchDistance() / pinch.distance, pinch.x, pinch.y, pinch, dx, dy);
+      return;
+    }
     if (event.pointerId !== dragging?.id) return;
     const dx = event.clientX - dragging.startX;
     const dy = event.clientY - dragging.startY;
     if (dragging.key) {
-      if (!dragging.moved && Math.hypot(dx, dy) < 3) return;
+      if (!dragging.moved && Math.hypot(dx, dy) < dragging.threshold) return;
       dragging.moved = true;
       dragging.x = dragging.origin.x + dx;
       dragging.y = dragging.origin.y + dy;
+      if (dragging.key === 'cat') {
+        const point = constrain(pieces.cat, layout.fromScreen(dragging.x, dragging.y));
+        if (trackCat(point, dragging.previous)) dragging.previous = point;
+      }
       event.target.classList.add('held');
       schedule();
       return;
@@ -484,6 +575,10 @@ function createKitView(dialog, preview, toyPreview) {
     if (!pointers.delete(event.pointerId)) return;
     if (dragging?.moved && event.type === 'pointerup') {
       drop(pieces[dragging.key], layout.fromScreen(dragging.x, dragging.y));
+    } else if (dragging?.key === 'cat' && event.type === 'pointerup' &&
+        event.timeStamp - dragging.started < 600 &&
+        Math.hypot(event.clientX - dragging.startX, event.clientY - dragging.startY) < dragging.threshold) {
+      petCat();
     }
     cancelDrag();
     schedule();
@@ -495,6 +590,7 @@ function createKitView(dialog, preview, toyPreview) {
     cancelDrag();
     cancelAnimationFrame(frame);
     frame = 0;
+    setCatPresent(true);
   });
   return { update, resize, prepare };
 }
